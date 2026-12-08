@@ -1,0 +1,17 @@
+<UserControl x:Class="GUI.Views.ucHeThong"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource AppFontFamily}">
+    <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
+        <StackPanel>
+            <TextBlock Text="Hệ thống"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="Quản lý tài khoản phân quyền &amp; Backup/Restore SQL Server."
+                       FontSize="13.5"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Margin="0,6,0,0" />
+        </StackPanel>
+    </Border>
+</UserControl>
