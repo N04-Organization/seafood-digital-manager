@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using GUI.BLL;
 using GUI.DTO;
 
@@ -76,6 +78,201 @@ public partial class frmThemSuaMatHang : Window
 
         CapNhatTrangThaiNguongSi();
         CapNhatBienLaiDuKien();
+
+        Loaded += (_, _) =>
+        {
+            Control dau = _laThemMoi ? cbo_MaSKU : txt_TenMH;
+            FocusControl(dau);
+        };
+        PreviewKeyDown += FrmThemSuaMatHang_PreviewKeyDown;
+    }
+
+    private Control[][] LayLuoiDieuHuong() =>
+    [
+        [cbo_MaSKU, txt_TenMH],
+        [cbo_MaNhom, cbo_MaKhoBe, cbo_PhanLoaiHang],
+        [txt_GiaNhapGanNhat, txt_GiaBanLe, txt_GiaBanSi],
+        [txt_SoLuongTon, txt_NguongTonToiThieu],
+        [btn_HuyBo, btn_LuuMatHang]
+    ];
+
+    private static void FocusControl(Control ctrl)
+    {
+        ctrl.Focus();
+        if (ctrl is TextBox tb)
+            tb.CaretIndex = tb.Text.Length;
+    }
+
+    private void FrmThemSuaMatHang_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // 1. Khi một ComboBox đang xổ danh sách:
+        //    - ↑/↓ chọn dòng bên trong (xoay vòng đầu <-> cuối)
+        //    - ←/→ tự đóng danh sách và nhảy sang ô trái / phải
+        //    - Esc chỉ đóng danh sách, không đóng cửa sổ
+        ComboBox? openCombo = cbo_MaSKU.IsDropDownOpen ? cbo_MaSKU
+                            : cbo_MaNhom.IsDropDownOpen ? cbo_MaNhom
+                            : cbo_MaKhoBe.IsDropDownOpen ? cbo_MaKhoBe
+                            : cbo_PhanLoaiHang.IsDropDownOpen ? cbo_PhanLoaiHang
+                            : null;
+        if (openCombo is not null)
+        {
+            if (e.Key is Key.Down or Key.Up && openCombo.Items.Count > 0)
+            {
+                int count = openCombo.Items.Count;
+                int curItemIdx = Keyboard.FocusedElement is ComboBoxItem focusedItem
+                    ? openCombo.ItemContainerGenerator.IndexFromContainer(focusedItem)
+                    : Math.Max(0, openCombo.SelectedIndex);
+                if (curItemIdx < 0) curItemIdx = Math.Max(0, openCombo.SelectedIndex);
+
+                int nextIdx = e.Key == Key.Down
+                    ? (curItemIdx + 1) % count
+                    : (curItemIdx - 1 + count) % count;
+
+                if (openCombo.ItemContainerGenerator.ContainerFromIndex(nextIdx) is ComboBoxItem nextItem)
+                {
+                    nextItem.BringIntoView();
+                    nextItem.Focus();
+                    e.Handled = true;
+                }
+            }
+            else if (e.Key == Key.Enter)
+            {
+                if (Keyboard.FocusedElement is ComboBoxItem focusedItem)
+                {
+                    int idx = openCombo.ItemContainerGenerator.IndexFromContainer(focusedItem);
+                    if (idx >= 0) openCombo.SelectedIndex = idx;
+                }
+                openCombo.IsDropDownOpen = false;
+                e.Handled = true;
+            }
+            else if (e.Key is Key.Left or Key.Right)
+            {
+                Control[][] grid = LayLuoiDieuHuong();
+                (int r, int c) = TimViTriControl(grid, openCombo);
+                if (r >= 0)
+                {
+                    Control? ke = TimControlTrongHang(grid[r], c, e.Key == Key.Left ? -1 : 1);
+                    if (ke is not null)
+                    {
+                        openCombo.IsDropDownOpen = false;
+                        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusControl(ke));
+                        e.Handled = true;
+                    }
+                }
+            }
+            return;
+        }
+
+        // 2. Esc: đóng popup quay lại danh sách mặt hàng
+        if (e.Key == Key.Escape)
+        {
+            DialogResult = false;
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter))
+            return;
+
+        Control[][] rows = LayLuoiDieuHuong();
+        (int rowIdx, int colIdx) = TimViTriDangFocus(rows);
+        if (rowIdx < 0)
+            return;
+
+        Control current = rows[rowIdx][colIdx];
+
+        // 3. Phím Enter
+        if (e.Key == Key.Enter)
+        {
+            if (current is ComboBox cbo && !cbo.IsEditable)
+            {
+                cbo.IsDropDownOpen = true;
+                e.Handled = true;
+            }
+            else if (current is TextBox || (current is ComboBox { IsEditable: true }))
+            {
+                Control? tiepTheo = TimControlKeTiepTheoThuTu(rows, rowIdx, colIdx);
+                if (tiepTheo is not null)
+                {
+                    FocusControl(tiepTheo);
+                    e.Handled = true;
+                }
+            }
+            return;
+        }
+
+        // 4. Phím ← / → trong cùng hàng
+        if (e.Key is Key.Left or Key.Right)
+        {
+            // Nếu đang ở ô nhập chữ (TextBox hoặc phần nhập của ComboBox IsEditable):
+            // chỉ nhảy sang ô khác khi con trỏ đã ở đầu (←) hoặc cuối (→) chuỗi
+            if (Keyboard.FocusedElement is TextBox activeTb)
+            {
+                if (e.Key == Key.Left && activeTb.CaretIndex > 0)
+                    return;
+                if (e.Key == Key.Right && activeTb.CaretIndex < activeTb.Text.Length)
+                    return;
+            }
+
+            Control? ke = TimControlTrongHang(rows[rowIdx], colIdx, e.Key == Key.Left ? -1 : 1);
+            if (ke is not null)
+            {
+                FocusControl(ke);
+                e.Handled = true;
+            }
+            return;
+        }
+
+        // 5. Phím ↑ / ↓ giữa các hàng
+        int dir = e.Key == Key.Up ? -1 : 1;
+        for (int r = rowIdx + dir; r >= 0 && r < rows.Length; r += dir)
+        {
+            Control[] targetRow = rows[r].Where(x => x.IsEnabled && x.IsVisible).ToArray();
+            if (targetRow.Length == 0) continue;
+
+            int targetCol = Math.Clamp(colIdx, 0, targetRow.Length - 1);
+            FocusControl(targetRow[targetCol]);
+            e.Handled = true;
+            return;
+        }
+    }
+
+    private static (int Row, int Col) TimViTriControl(Control[][] rows, Control target)
+    {
+        for (int r = 0; r < rows.Length; r++)
+            for (int c = 0; c < rows[r].Length; c++)
+                if (rows[r][c] == target)
+                    return (r, c);
+        return (-1, -1);
+    }
+
+    private static (int Row, int Col) TimViTriDangFocus(Control[][] rows)
+    {
+        for (int r = 0; r < rows.Length; r++)
+            for (int c = 0; c < rows[r].Length; c++)
+                if (rows[r][c].IsKeyboardFocusWithin)
+                    return (r, c);
+        return (-1, -1);
+    }
+
+    private static Control? TimControlTrongHang(Control[] row, int curCol, int step)
+    {
+        for (int c = curCol + step; c >= 0 && c < row.Length; c += step)
+            if (row[c].IsEnabled && row[c].IsVisible)
+                return row[c];
+        return null;
+    }
+
+    private static Control? TimControlKeTiepTheoThuTu(Control[][] rows, int curRow, int curCol)
+    {
+        Control? cungHang = TimControlTrongHang(rows[curRow], curCol, 1);
+        if (cungHang is not null) return cungHang;
+
+        for (int r = curRow + 1; r < rows.Length; r++)
+            foreach (Control ctrl in rows[r])
+                if (ctrl.IsEnabled && ctrl.IsVisible)
+                    return ctrl;
+        return null;
     }
 
     private void cbo_MaSKU_SelectionChanged(object sender, SelectionChangedEventArgs e)

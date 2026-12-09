@@ -8,6 +8,62 @@
         ResizeMode="NoResize"
         Background="{StaticResource SurfaceWhiteBrush}"
         FontFamily="{StaticResource AppFontFamily}">
+    <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Style.Triggers>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
+                    <Setter Property="BorderThickness" Value="1.5" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PopupPrimaryBtnStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="RenderTransform">
+                <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value>
+            </Setter>
+            <Setter Property="Effect">
+                <Setter.Value><DropShadowEffect BlurRadius="0" ShadowDepth="0" Opacity="0" Color="#0070F4" /></Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.35" Color="#0070F4" /></Setter.Value></Setter>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4" Color="#0070F4" /></Setter.Value></Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PopupSecondaryBtnStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="RenderTransform">
+                <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value>
+            </Setter>
+            <Setter Property="Effect">
+                <Setter.Value><DropShadowEffect BlurRadius="0" ShadowDepth="0" Opacity="0" Color="#3B82F6" /></Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="#3B82F6" />
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.22" Color="#3B82F6" /></Setter.Value></Setter>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="#0070F4" />
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3" Color="#0070F4" /></Setter.Value></Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
     <StackPanel Margin="22">
         <TextBlock x:Name="lbl_TieuDe"
                    Text="Thêm mặt hàng thủy hải sản mới"
@@ -46,8 +102,6 @@
                          Height="34"
                          Padding="10,0"
                          VerticalContentAlignment="Center"
-                         BorderBrush="{StaticResource BorderLightBrush}"
-                         BorderThickness="1"
                          FontSize="13" />
             </StackPanel>
         </Grid>
@@ -114,8 +168,6 @@
                          Padding="10,0"
                          HorizontalContentAlignment="Right"
                          VerticalContentAlignment="Center"
-                         BorderBrush="{StaticResource BorderLightBrush}"
-                         BorderThickness="1"
                          FontSize="13"
                          TextChanged="Gia_TextChanged" />
             </StackPanel>
@@ -127,8 +179,6 @@
                          Padding="10,0"
                          HorizontalContentAlignment="Right"
                          VerticalContentAlignment="Center"
-                         BorderBrush="{StaticResource BorderLightBrush}"
-                         BorderThickness="1"
                          FontSize="13"
                          FontWeight="SemiBold"
                          TextChanged="Gia_TextChanged" />
@@ -141,8 +191,6 @@
                          Padding="10,0"
                          HorizontalContentAlignment="Right"
                          VerticalContentAlignment="Center"
-                         BorderBrush="{StaticResource BorderLightBrush}"
-                         BorderThickness="1"
                          FontSize="13"
                          FontWeight="SemiBold"
                          TextChanged="Gia_TextChanged" />
@@ -177,8 +225,6 @@
                          Padding="10,0"
                          HorizontalContentAlignment="Right"
                          VerticalContentAlignment="Center"
-                         BorderBrush="{StaticResource BorderLightBrush}"
-                         BorderThickness="1"
                          FontSize="13" />
             </StackPanel>
 
@@ -189,8 +235,6 @@
                          Padding="10,0"
                          HorizontalContentAlignment="Right"
                          VerticalContentAlignment="Center"
-                         BorderBrush="{StaticResource BorderLightBrush}"
-                         BorderThickness="1"
                          FontSize="13" />
             </StackPanel>
         </Grid>
@@ -198,12 +242,12 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="btn_HuyBo"
                     Content="Hủy"
-                    Style="{StaticResource SecondaryButtonStyle}"
+                    Style="{StaticResource PopupSecondaryBtnStyle}"
                     Margin="0,0,8,0"
                     Click="btn_HuyBo_Click" />
             <Button x:Name="btn_LuuMatHang"
                     Content="Lưu mặt hàng"
-                    Style="{StaticResource PrimaryButtonStyle}"
+                    Style="{StaticResource PopupPrimaryBtnStyle}"
                     Click="btn_LuuMatHang_Click" />
         </StackPanel>
     </StackPanel>

@@ -70,7 +70,8 @@ public partial class MainWindow : Window
                 DependencyObject? cur = focused;
                 while (cur is not null)
                 {
-                    if (cur is ComboBox { IsDropDownOpen: true })
+                    if (cur is ComboBox { IsDropDownOpen: true }
+                        || (cur is ComboBoxItem cbi && ItemsControl.ItemsControlFromItemContainer(cbi) is ComboBox { IsDropDownOpen: true }))
                         return;
                     cur = VisualTreeHelper.GetParent(cur);
                 }

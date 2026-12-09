@@ -33,6 +33,320 @@ public partial class ucHangHoaGia : UserControl
 
         Loaded += ucHangHoaGia_Loaded;
         Unloaded += ucHangHoaGia_Unloaded;
+        PreviewKeyDown += UcHangHoaGia_PreviewKeyDown;
+    }
+
+    private void UcHangHoaGia_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // F3: nhảy nhanh vào ô tìm kiếm của Tab đang mở
+        if (e.Key == Key.F3)
+        {
+            if (tab_Chinh.SelectedItem == tab_MatHang)
+                txt_TimMatHang.Focus();
+            else if (tab_Chinh.SelectedItem == tab_BangGiaNgay)
+                txt_TimBangGia.Focus();
+            e.Handled = true;
+            return;
+        }
+
+        // Khi ComboBox lọc trên Tab 1 đang xổ danh sách:
+        // - Phím ↑/↓ chọn dòng bên trong (xuống hết dòng cuối tự vòng lên dòng đầu và ngược lại)
+        // - Phím ←/→ tự đóng danh sách và nhảy thẳng sang ô lọc bên trái / phải
+        ComboBox? openTab1Combo = cbo_LocNhomHang.IsDropDownOpen ? cbo_LocNhomHang
+                                : cbo_LocKhoBe.IsDropDownOpen ? cbo_LocKhoBe
+                                : cbo_LocTrangThai.IsDropDownOpen ? cbo_LocTrangThai
+                                : null;
+        if (openTab1Combo is not null)
+        {
+            if (e.Key is Key.Down or Key.Up && openTab1Combo.Items.Count > 0)
+            {
+                int count = openTab1Combo.Items.Count;
+                int curItemIdx = Keyboard.FocusedElement is ComboBoxItem focusedItem
+                    ? openTab1Combo.ItemContainerGenerator.IndexFromContainer(focusedItem)
+                    : Math.Max(0, openTab1Combo.SelectedIndex);
+                if (curItemIdx < 0) curItemIdx = Math.Max(0, openTab1Combo.SelectedIndex);
+
+                int nextIdx = e.Key == Key.Down
+                    ? (curItemIdx + 1) % count
+                    : (curItemIdx - 1 + count) % count;
+
+                if (openTab1Combo.ItemContainerGenerator.ContainerFromIndex(nextIdx) is ComboBoxItem nextItem)
+                {
+                    nextItem.BringIntoView();
+                    nextItem.Focus();
+                    e.Handled = true;
+                }
+            }
+            else if (e.Key == Key.Enter)
+            {
+                if (Keyboard.FocusedElement is ComboBoxItem focusedItem)
+                {
+                    int idx = openTab1Combo.ItemContainerGenerator.IndexFromContainer(focusedItem);
+                    if (idx >= 0) openTab1Combo.SelectedIndex = idx;
+                }
+                openTab1Combo.IsDropDownOpen = false;
+                e.Handled = true;
+            }
+            else if (e.Key is Key.Left or Key.Right)
+            {
+                Control[] filterRow = [txt_TimMatHang, cbo_LocNhomHang, cbo_LocKhoBe, cbo_LocTrangThai, btn_LamMoiLoc];
+                int idx = Array.IndexOf(filterRow, openTab1Combo);
+                int nextIdx = e.Key == Key.Left ? idx - 1 : idx + 1;
+                if (nextIdx >= 0 && nextIdx < filterRow.Length)
+                {
+                    openTab1Combo.IsDropDownOpen = false;
+                    Control target = filterRow[nextIdx];
+                    Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => target.Focus());
+                    e.Handled = true;
+                }
+            }
+            return;
+        }
+
+        if (cbo_LocNhomBangGia.IsDropDownOpen)
+            return;
+
+        if (Keyboard.FocusedElement is DependencyObject foc)
+        {
+            DependencyObject? cur = foc;
+            while (cur is not null)
+            {
+                if (cur is ComboBox { IsDropDownOpen: true }
+                    || (cur is ComboBoxItem cbi && ItemsControl.ItemsControlFromItemContainer(cbi) is ComboBox { IsDropDownOpen: true }))
+                    return;
+                cur = VisualTreeHelper.GetParent(cur);
+            }
+        }
+
+        // Trong các TextBox khác (ngoài ô tìm kiếm Tab 1) thì không cướp phím mũi tên
+        if (Keyboard.FocusedElement is TextBox tb && tb != txt_TimMatHang)
+            return;
+
+        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.Delete))
+            return;
+
+        // 1. Di chuyển giữa 3 Tab chức năng (Danh mục Mặt hàng / Bảng giá ngày & Biên lãi / Nhóm hàng & Kho bể)
+        TabItem[] tabs = [tab_MatHang, tab_BangGiaNgay, tab_NhomKho];
+        int tabIdx = Array.FindIndex(tabs, t => t.IsFocused);
+        if (tabIdx >= 0)
+        {
+            if (e.Key == Key.Left && tabIdx > 0)
+            {
+                tab_Chinh.SelectedIndex = tabIdx - 1;
+                tabs[tabIdx - 1].Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Right && tabIdx < tabs.Length - 1)
+            {
+                tab_Chinh.SelectedIndex = tabIdx + 1;
+                tabs[tabIdx + 1].Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Down)
+            {
+                if (tab_Chinh.SelectedItem == tab_MatHang)
+                    txt_TimMatHang.Focus();
+                else if (tab_Chinh.SelectedItem == tab_BangGiaNgay && dg_BangGiaNgay.Items.Count > 0)
+                    FocusDataGridRow(dg_BangGiaNgay, Math.Max(0, dg_BangGiaNgay.SelectedIndex));
+                else if (tab_Chinh.SelectedItem == tab_NhomKho && dg_NhomHang.Items.Count > 0)
+                    FocusDataGridRow(dg_NhomHang, Math.Max(0, dg_NhomHang.SelectedIndex));
+                e.Handled = true;
+            }
+            return;
+        }
+
+        // 2. Điều hướng trong Tab 1 (Danh mục Mặt hàng)
+        if (tab_Chinh.SelectedItem == tab_MatHang)
+        {
+            // Hàng 1: Thanh tìm kiếm & bộ lọc (Tìm theo mã/tên -> Nhóm hàng -> Kho/bể -> Trạng thái -> Đặt lại lọc)
+            Control[] filterControls = [txt_TimMatHang, cbo_LocNhomHang, cbo_LocKhoBe, cbo_LocTrangThai, btn_LamMoiLoc];
+            int filterIdx = Array.FindIndex(filterControls, c => c.IsKeyboardFocusWithin);
+            if (filterIdx >= 0)
+            {
+                if (e.Key == Key.Up)
+                {
+                    tab_MatHang.Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Down)
+                {
+                    btn_ThemMatHang.Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Left && filterIdx > 0)
+                {
+                    filterControls[filterIdx - 1].Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Right && filterIdx < filterControls.Length - 1)
+                {
+                    // Trong ô tìm kiếm: chỉ nhảy sang ô lọc bên phải khi con trỏ ở cuối chữ (hoặc ô trống)
+                    if (filterControls[filterIdx] is TextBox searchBox && searchBox.CaretIndex < searchBox.Text.Length)
+                        return;
+
+                    filterControls[filterIdx + 1].Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Enter && filterControls[filterIdx] is ComboBox combo)
+                {
+                    combo.IsDropDownOpen = true;
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            // Hàng 2: Các nút thao tác CRUD
+            Button[] crudBtns = [btn_ThemMatHang, btn_SuaMatHang, btn_KhoaMatHang, btn_XemLichSuGia];
+            int btnIdx = Array.FindIndex(crudBtns, b => b.IsFocused);
+            if (btnIdx >= 0)
+            {
+                if (e.Key == Key.Left && btnIdx > 0)
+                {
+                    crudBtns[btnIdx - 1].Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Right && btnIdx < crudBtns.Length - 1)
+                {
+                    crudBtns[btnIdx + 1].Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Up)
+                {
+                    txt_TimMatHang.Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Down && dg_MatHang.Items.Count > 0)
+                {
+                    FocusDataGridRow(dg_MatHang, Math.Max(0, dg_MatHang.SelectedIndex));
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            if (dg_MatHang.IsKeyboardFocusWithin)
+            {
+                int cur = dg_MatHang.SelectedIndex;
+                int total = dg_MatHang.Items.Count;
+                if (e.Key == Key.Up)
+                {
+                    if (cur > 0)
+                        FocusDataGridRow(dg_MatHang, cur - 1);
+                    else
+                        btn_ThemMatHang.Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Down && cur < total - 1)
+                {
+                    FocusDataGridRow(dg_MatHang, cur + 1);
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Enter && dg_MatHang.SelectedItem is MatHangDTO)
+                {
+                    btn_SuaMatHang_Click(btn_SuaMatHang, new RoutedEventArgs());
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Delete && _vaiTroHienTai == "ChuSoHuu" && dg_MatHang.SelectedItem is MatHangDTO mhXoa)
+                {
+                    XoaMatHang(mhXoa);
+                    e.Handled = true;
+                }
+                return;
+            }
+        }
+        // 3. Điều hướng trong Tab 2 (Bảng giá ngày & Biên lãi)
+        else if (tab_Chinh.SelectedItem == tab_BangGiaNgay && dg_BangGiaNgay.IsKeyboardFocusWithin)
+        {
+            int cur = dg_BangGiaNgay.SelectedIndex;
+            int total = dg_BangGiaNgay.Items.Count;
+            if (e.Key == Key.Up)
+            {
+                if (cur > 0)
+                    FocusDataGridRow(dg_BangGiaNgay, cur - 1);
+                else
+                    tab_BangGiaNgay.Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Down && cur < total - 1)
+            {
+                FocusDataGridRow(dg_BangGiaNgay, cur + 1);
+                e.Handled = true;
+            }
+            return;
+        }
+        // 4. Điều hướng trong Tab 3 (Nhóm hàng & Kho bể)
+        else if (tab_Chinh.SelectedItem == tab_NhomKho)
+        {
+            if (dg_NhomHang.IsKeyboardFocusWithin)
+            {
+                int cur = dg_NhomHang.SelectedIndex;
+                if (e.Key == Key.Up)
+                {
+                    if (cur > 0) FocusDataGridRow(dg_NhomHang, cur - 1);
+                    else tab_NhomKho.Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Down && cur < dg_NhomHang.Items.Count - 1)
+                {
+                    FocusDataGridRow(dg_NhomHang, cur + 1);
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Right && dg_KhoBe.Items.Count > 0)
+                {
+                    FocusDataGridRow(dg_KhoBe, Math.Max(0, dg_KhoBe.SelectedIndex));
+                    e.Handled = true;
+                }
+                return;
+            }
+            if (dg_KhoBe.IsKeyboardFocusWithin)
+            {
+                int cur = dg_KhoBe.SelectedIndex;
+                if (e.Key == Key.Up)
+                {
+                    if (cur > 0) FocusDataGridRow(dg_KhoBe, cur - 1);
+                    else tab_NhomKho.Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Down && cur < dg_KhoBe.Items.Count - 1)
+                {
+                    FocusDataGridRow(dg_KhoBe, cur + 1);
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Left && dg_NhomHang.Items.Count > 0)
+                {
+                    FocusDataGridRow(dg_NhomHang, Math.Max(0, dg_NhomHang.SelectedIndex));
+                    e.Handled = true;
+                }
+                return;
+            }
+        }
+
+        // Chưa focus vào đâu mà bấm phím mũi tên -> đứng ngay tại Tab đang chọn
+        if (e.Key is Key.Down or Key.Up or Key.Left or Key.Right)
+        {
+            if (tab_Chinh.SelectedItem is TabItem activeTab)
+                activeTab.Focus();
+            else
+                tab_MatHang.Focus();
+            e.Handled = true;
+        }
+    }
+
+    private static void FocusDataGridRow(DataGrid grid, int index)
+    {
+        if (grid.Items.Count == 0) return;
+        index = Math.Clamp(index, 0, grid.Items.Count - 1);
+        grid.SelectedIndex = index;
+        grid.ScrollIntoView(grid.Items[index]);
+        grid.UpdateLayout();
+        if (grid.ItemContainerGenerator.ContainerFromIndex(index) is DataGridRow row)
+        {
+            row.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            row.Focus();
+        }
+        else
+        {
+            grid.Focus();
+        }
     }
 
     private void ucHangHoaGia_Loaded(object sender, RoutedEventArgs e)
@@ -44,6 +358,14 @@ public partial class ucHangHoaGia : UserControl
         {
             LamMoiTatCaDuLieu(phatSuKien: false);
         }
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (tab_Chinh.SelectedItem is TabItem activeTab)
+                activeTab.Focus();
+            else
+                tab_MatHang.Focus();
+        });
     }
 
     private void ucHangHoaGia_Unloaded(object sender, RoutedEventArgs e)
@@ -264,6 +586,7 @@ public partial class ucHangHoaGia : UserControl
         btn_ThemMatHang.Visibility = quyenSua;
         btn_SuaMatHang.Visibility = quyenSua;
         btn_KhoaMatHang.Visibility = quyenSua;
+        col_XoaMatHang.Visibility = quyenSua;
 
         btn_LuuBangGiaNgay.IsEnabled = laChuSoHuu;
         btn_DatLaiBangGia.IsEnabled = laChuSoHuu;
@@ -397,6 +720,39 @@ public partial class ucHangHoaGia : UserControl
             dangChon.NgayCapNhatGia = DateTime.Now;
 
             LamMoiTatCaDuLieu();
+        }
+    }
+
+    private void btn_XoaMatHang_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vaiTroHienTai != "ChuSoHuu") return;
+        if (sender is Button { DataContext: MatHangDTO mh })
+        {
+            XoaMatHang(mh);
+            e.Handled = true;
+        }
+    }
+
+    private void XoaMatHang(MatHangDTO dangChon)
+    {
+        MessageBoxResult xacNhan = MessageBox.Show(
+            $"Bạn có chắc chắn muốn xóa mặt hàng \"{dangChon.TenMH}\" ({dangChon.MaSKU}) khỏi danh mục?\n\nLưu ý: Thao tác này không thể hoàn tác.",
+            "Xác nhận xóa mặt hàng",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (xacNhan != MessageBoxResult.Yes)
+            return;
+
+        int viTriCu = dg_MatHang.SelectedIndex;
+        _dsMatHang.Remove(dangChon);
+        _dsLichSuGia.RemoveAll(ls => string.Equals(ls.MaSKU, dangChon.MaSKU, StringComparison.OrdinalIgnoreCase));
+        LamMoiTatCaDuLieu();
+
+        if (dg_MatHang.Items.Count > 0)
+        {
+            int viTriMoi = Math.Clamp(viTriCu, 0, dg_MatHang.Items.Count - 1);
+            FocusDataGridRow(dg_MatHang, viTriMoi);
         }
     }
 
