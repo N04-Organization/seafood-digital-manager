@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using GUI.BLL;
@@ -42,11 +43,9 @@ public partial class ucThuMua : UserControl
         {
             cbo_MaMH.Items.Add(sp.MaSKU);
             cbo_TenMH.Items.Add(sp.TenSKU);
-            // Lấy giá theo ngày tương ứng từ danh mục POS (ưu tiên GiaBanSi cho giá thu mua/sỉ hoặc GiaBanLe)
             cbo_Giabanngay.Items.Add(sp.GiaBanSi.ToString("N0"));
         }
 
-        // Chọn dòng đầu tiên -> Cả 3 tự nhảy đồng loạt
         if (cbo_MaMH.Items.Count > 0)
         {
             cbo_MaMH.SelectedIndex = 0;
@@ -55,6 +54,9 @@ public partial class ucThuMua : UserControl
         // --- TRẠNG THÁI BAN ĐẦU ---
         pnl_Chitiet.IsEnabled = false;
         pnl_DanhSach.Visibility = Visibility.Collapsed;
+
+        // Nạp lại danh sách phiếu đã lập
+        NapDanhSachPhieuDaLap();
 
         // Mặc định nhấn Enter sẽ kích hoạt nút Lập
         btn_Lap.IsDefault = true;
@@ -95,10 +97,19 @@ public partial class ucThuMua : UserControl
     // Nút Lập phiếu
     private void btn_Lap_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(txt_Maphieu.Text))
+        string maPhieu = txt_Maphieu.Text.Trim();
+        if (string.IsNullOrWhiteSpace(maPhieu))
         {
             MessageBox.Show("Vui lòng nhập Mã phiếu trước khi lập!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             txt_Maphieu.Focus();
+            return;
+        }
+
+        if (ThuMuaBLL.DaTonTaiMaPhieu(maPhieu))
+        {
+            MessageBox.Show($"Mã phiếu [{maPhieu}] đã tồn tại trong lịch sử. Vui lòng nhập mã phiếu khác!", "Trùng mã phiếu", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_Maphieu.Focus();
+            txt_Maphieu.SelectAll();
             return;
         }
 
@@ -171,8 +182,12 @@ public partial class ucThuMua : UserControl
             return;
         }
 
+        string maPhieu = txt_Maphieu.Text.Trim();
+        string thuongLai = cbo_Thuonglai.SelectedItem?.ToString() ?? cbo_Thuonglai.Text;
+        DateTime ngayNhap = dtp_NgayMua.SelectedDate ?? DateTime.Now;
+
         MessageBoxResult xacNhan = MessageBox.Show(
-            $"Xác nhận hoàn thành phiếu [{txt_Maphieu.Text}] của [{cbo_Thuonglai.Text}]?\nTổng giá trị: {_tongTienPhieu:N0} đ",
+            $"Xác nhận hoàn thành phiếu [{maPhieu}] của [{thuongLai}]?\nTổng giá trị: {_tongTienPhieu:N0} đ",
             "Xác nhận hoàn thành phiếu",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question
@@ -180,15 +195,39 @@ public partial class ucThuMua : UserControl
 
         if (xacNhan == MessageBoxResult.Yes)
         {
-            // Cộng số lượng (kg) của từng mặt hàng vào tồn kho chung
+            // 1. Lưu phiếu thu mua đã lập vào lịch sử (bộ nhớ + file JSON)
+            PhieuThuMuaDTO phieuMoi = new()
+            {
+                MaPhieu = maPhieu,
+                ThuongLai = thuongLai,
+                NgayNhap = ngayNhap,
+                TongSoLuongKg = Math.Round(_dsChiTiet.Sum(x => x.Soluong), 3),
+                TongTien = _tongTienPhieu,
+                ChiTiet = _dsChiTiet.Select(x => new ChiTietThuMuaItem
+                {
+                    STT = x.STT,
+                    MaMH = x.MaMH,
+                    TenMH = x.TenMH,
+                    Soluong = x.Soluong,
+                    Giabanngay = x.Giabanngay,
+                    Thanhtien = x.Thanhtien
+                }).ToList()
+            };
+
+            ThuMuaBLL.LuuPhieuMoi(phieuMoi);
+
+            // 2. Cộng số lượng (kg) của từng mặt hàng vào tồn kho chung
             foreach (ChiTietThuMuaItem item in _dsChiTiet)
             {
                 TinhGiaPOSBLL.CongTonKhoSauThuMua(item.MaMH, (decimal)item.Soluong);
             }
 
-            MessageBox.Show("Đã hoàn thành phiếu thu mua và cập nhật tồn kho!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+            // 3. Cập nhật bảng lịch sử phiếu đã lập ngay bên dưới
+            NapDanhSachPhieuDaLap();
 
-            // Reset toàn bộ giao diện về trạng thái ban đầu
+            MessageBox.Show("Đã hoàn thành phiếu thu mua, lưu lịch sử và cập nhật tồn kho!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+
+            // Reset toàn bộ giao diện nhập phiếu về trạng thái ban đầu
             txt_Maphieu.Clear();
             cbo_Thuonglai.SelectedIndex = 0;
             dtp_NgayMua.SelectedDate = DateTime.Now;
@@ -211,14 +250,53 @@ public partial class ucThuMua : UserControl
             txt_Maphieu.Focus();
         }
     }
-}
 
-public class ChiTietThuMuaItem
-{
-    public int STT { get; set; }
-    public string MaMH { get; set; } = string.Empty;
-    public string TenMH { get; set; } = string.Empty;
-    public double Soluong { get; set; }
-    public string Giabanngay { get; set; } = string.Empty;
-    public string Thanhtien { get; set; } = string.Empty;
+    // Nạp và lọc danh sách phiếu thu mua đã lập
+    private void NapDanhSachPhieuDaLap()
+    {
+        string tuKhoa = txt_TimPhieu.Text.Trim();
+        List<PhieuThuMuaDTO> tatCa = ThuMuaBLL.LayDanhSachPhieuDaLap();
+
+        List<PhieuThuMuaDTO> ketQua = string.IsNullOrWhiteSpace(tuKhoa)
+            ? tatCa
+            : tatCa.Where(p =>
+                p.MaPhieu.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase) ||
+                p.ThuongLai.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        dg_PhieuDaLap.ItemsSource = null;
+        dg_PhieuDaLap.ItemsSource = ketQua;
+
+        double tongChi = ketQua.Sum(p => p.TongTien);
+        lbl_ThongKePhieuDaLap.Text = $"{ketQua.Count} phiếu • Tổng chi: {tongChi:N0} đ";
+
+        pnl_ChiTietPhieuDaLap.Visibility = Visibility.Collapsed;
+    }
+
+    private void txt_TimPhieu_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        NapDanhSachPhieuDaLap();
+    }
+
+    private void dg_PhieuDaLap_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (dg_PhieuDaLap.SelectedItem is PhieuThuMuaDTO phieu)
+        {
+            lbl_TieuDeChiTietPhieu.Text = $"Chi tiết phiếu {phieu.MaPhieu} — {phieu.ThuongLai} ({phieu.NgayNhapHienThi})";
+            dg_ChiTietPhieuDaLap.ItemsSource = null;
+            dg_ChiTietPhieuDaLap.ItemsSource = phieu.ChiTiet;
+            pnl_ChiTietPhieuDaLap.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            pnl_ChiTietPhieuDaLap.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void btn_DongChiTietPhieu_Click(object sender, RoutedEventArgs e)
+    {
+        dg_PhieuDaLap.SelectedItem = null;
+        pnl_ChiTietPhieuDaLap.Visibility = Visibility.Collapsed;
+    }
 }
