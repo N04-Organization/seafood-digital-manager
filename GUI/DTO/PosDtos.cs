@@ -193,9 +193,12 @@ public class DoanhThuNhomDTO
     public string MaNhom { get; set; } = string.Empty;
     public string TenNhom { get; set; } = string.Empty;
     public decimal DoanhThu { get; set; }
+    public decimal TongKgDaBan { get; set; }
     public double ChieuRongThanh { get; set; }
     public string MauHex { get; set; } = "#0070F4";
+    public string MauNenBadgeHex { get; set; } = "#DBEAFE";
 
     public string DoanhThuHienThi => $"{DoanhThu:N0} đ";
+    public string KgBadgeHienThi => $"{TongKgDaBan:0.#} kg";
 }
 

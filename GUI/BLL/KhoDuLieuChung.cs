@@ -17,6 +17,15 @@ public static class KhoDuLieuChung
         ["NH-VIP"] = "#EC4899"
     };
 
+    private static readonly Dictionary<string, string> MauNenBadgeTheoNhom = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["NH-TOM"] = "#DBEAFE",
+        ["NH-CUA"] = "#E0F2FE",
+        ["NH-CA"] = "#D1FAE5",
+        ["NH-TL"] = "#EDE9FE",
+        ["NH-VIP"] = "#FCE7F3"
+    };
+
     public static List<NhomHangDTO> DsNhomHang { get; private set; } = new();
     public static List<KhoBeDTO> DsKhoBe { get; private set; } = new();
     public static List<MatHangDTO> DsMatHang { get; private set; } = new();
@@ -24,6 +33,7 @@ public static class KhoDuLieuChung
     public static List<ChoDuyetHoanHangDTO> DsHoanHang { get; private set; } = new();
     public static List<ChungTuGanNhatDTO> DsHoaDonDaTao { get; private set; } = new();
     public static Dictionary<string, decimal> DoanhThuTheoNhom { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
+    public static Dictionary<string, decimal> KgDaBanTheoNhom { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public static decimal DoanhThuHomNay { get; private set; }
     public static int SoDonBanLeHomNay { get; private set; }
@@ -106,6 +116,14 @@ public static class KhoDuLieuChung
             ["NH-TL"] = 4200000m,
             ["NH-VIP"] = 2700000m
         };
+        KgDaBanTheoNhom = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["NH-TOM"] = 52.4m,
+            ["NH-CUA"] = 26.8m,
+            ["NH-CA"] = 21.5m,
+            ["NH-TL"] = 18.0m,
+            ["NH-VIP"] = 2.1m
+        };
         DoanhThuHomNay = DoanhThuTheoNhom.Values.Sum();
         SoDonBanLeHomNay = 18;
         SoDonBanSiHomNay = 6;
@@ -177,17 +195,20 @@ public static class KhoDuLieuChung
         foreach (NhomHangDTO nhom in DsNhomHang)
         {
             DoanhThuTheoNhom.TryGetValue(nhom.MaNhom, out decimal doanhThu);
+            KgDaBanTheoNhom.TryGetValue(nhom.MaNhom, out decimal tongKg);
             double width = doanhThu <= 0m
                 ? 0d
-                : Math.Max(12d, (double)(doanhThu / maxDoanhThu) * 300d);
+                : Math.Max(12d, (double)(doanhThu / maxDoanhThu) * 260d);
 
             ketQua.Add(new DoanhThuNhomDTO
             {
                 MaNhom = nhom.MaNhom,
                 TenNhom = nhom.TenNhom,
                 DoanhThu = doanhThu,
+                TongKgDaBan = tongKg,
                 ChieuRongThanh = Math.Round(width, 1),
-                MauHex = MauTheoNhom.TryGetValue(nhom.MaNhom, out string? hex) ? hex : "#0070F4"
+                MauHex = MauTheoNhom.TryGetValue(nhom.MaNhom, out string? hex) ? hex : "#0070F4",
+                MauNenBadgeHex = MauNenBadgeTheoNhom.TryGetValue(nhom.MaNhom, out string? bgHex) ? bgHex : "#DBEAFE"
             });
         }
 
@@ -212,6 +233,9 @@ public static class KhoDuLieuChung
 
             DoanhThuTheoNhom.TryGetValue(dong.MaNhom, out decimal hienTai);
             DoanhThuTheoNhom[dong.MaNhom] = hienTai + dong.ThanhTien;
+
+            KgDaBanTheoNhom.TryGetValue(dong.MaNhom, out decimal kgHienTai);
+            KgDaBanTheoNhom[dong.MaNhom] = kgHienTai + dong.SoLuongKg;
         }
 
         DoanhThuHomNay += chungTu.TongTien;
