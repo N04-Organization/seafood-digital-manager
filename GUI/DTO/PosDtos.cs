@@ -1,0 +1,204 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
+namespace GUI.DTO;
+
+public class SanPhamPOSDTO
+{
+    public string MaSKU { get; set; } = string.Empty;
+    public string TenSKU { get; set; } = string.Empty;
+    public string MaNhom { get; set; } = string.Empty;
+    public string TenNhom { get; set; } = string.Empty;
+    public decimal? NguongKgGiaSi { get; set; }
+    public decimal GiaBanLe { get; set; }
+    public decimal GiaBanSi { get; set; }
+    public decimal SoLuongTon { get; set; }
+    public decimal NguongTonToiThieu { get; set; }
+    public string KhoBeMacDinh { get; set; } = string.Empty;
+    public string MauNhomHex { get; set; } = "#0070F4";
+
+    public string MoTaGiaSi => NguongKgGiaSi.HasValue
+        ? $"Sỉ ≥ {NguongKgGiaSi.Value:0.#}kg: {GiaBanSi:N0}"
+        : "Chỉ bán lẻ";
+
+    public string TonKhoHienThi => $"{SoLuongTon:0.#} kg";
+}
+
+public class DongGioHangDTO : INotifyPropertyChanged
+{
+    private int _stt;
+    private string _tenSKU = string.Empty;
+    private string _tenNhom = string.Empty;
+    private decimal _soLuongKg;
+    private decimal _donGiaApDung;
+    private bool _dangApGiaSi;
+    private decimal _thanhTien;
+
+    public int STT
+    {
+        get => _stt;
+        set => SetField(ref _stt, value);
+    }
+
+    public string MaSKU { get; init; } = string.Empty;
+
+    public string TenSKU
+    {
+        get => _tenSKU;
+        set => SetField(ref _tenSKU, value);
+    }
+
+    public string MaNhom { get; set; } = string.Empty;
+
+    public string TenNhom
+    {
+        get => _tenNhom;
+        set => SetField(ref _tenNhom, value);
+    }
+
+    public decimal? NguongKgGiaSi { get; set; }
+    public decimal GiaBanLe { get; set; }
+    public decimal GiaBanSi { get; set; }
+
+    public decimal SoLuongKg
+    {
+        get => _soLuongKg;
+        set => SetField(ref _soLuongKg, value);
+    }
+
+    public decimal DonGiaApDung
+    {
+        get => _donGiaApDung;
+        set
+        {
+            if (SetField(ref _donGiaApDung, value))
+            {
+                OnPropertyChanged(nameof(DonGiaHienThi));
+            }
+        }
+    }
+
+    public bool DangApGiaSi
+    {
+        get => _dangApGiaSi;
+        set
+        {
+            if (SetField(ref _dangApGiaSi, value))
+            {
+                OnPropertyChanged(nameof(NhanGiaApDung));
+            }
+        }
+    }
+
+    public decimal ThanhTien
+    {
+        get => _thanhTien;
+        set => SetField(ref _thanhTien, value);
+    }
+
+    public string NhanGiaApDung => DangApGiaSi ? "Giá sỉ" : "Giá lẻ";
+    public string DonGiaHienThi => $"{DonGiaApDung:N0}";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+        {
+            return false;
+        }
+
+        field = value;
+        OnPropertyChanged(propertyName);
+        return true;
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+}
+
+public class HoaDonTamDTO
+{
+    public int Id { get; set; }
+    public string TieuDe { get; set; } = string.Empty;
+    public string KhachHang { get; set; } = "Khách lẻ";
+    public string GhiChu { get; set; } = string.Empty;
+    public string PhuongThucTT { get; set; } = "Tiền mặt";
+    public ObservableCollection<DongGioHangDTO> GioHang { get; } = new();
+}
+
+public class DongHoaDonInDTO
+{
+    public string TenSKU { get; set; } = string.Empty;
+    public decimal SoLuongKg { get; set; }
+    public decimal DonGiaApDung { get; set; }
+    public decimal ThanhTien { get; set; }
+    public bool DangApGiaSi { get; set; }
+
+    public string SoLuongHienThi => $"{SoLuongKg: 0.0} kg";
+    public string DonGiaHienThi => $"{DonGiaApDung:N0}";
+    public string ThanhTienHienThi => $"{ThanhTien:N0}";
+}
+
+public class ChungTuGanNhatDTO
+{
+    public string MaChungTu { get; set; } = string.Empty;
+    public string LoaiChungTu { get; set; } = string.Empty;
+    public string TrangThai { get; set; } = string.Empty;
+    public string KhachHang { get; set; } = string.Empty;
+    public string PhuongThucTT { get; set; } = string.Empty;
+    public DateTime ThoiGian { get; set; }
+    public decimal TongTrongLuongKg { get; set; }
+    public decimal TongTien { get; set; }
+    public decimal TienKhachDua { get; set; }
+    public decimal TienThua { get; set; }
+    public string MaSoThue { get; set; } = string.Empty;
+    public string GhiChu { get; set; } = string.Empty;
+    public string NoiDungTomTat { get; set; } = string.Empty;
+    public List<DongHoaDonInDTO> DanhSachDong { get; set; } = new();
+}
+
+public class CanhBaoTonKhoDTO
+{
+    public string MaSKU { get; set; } = string.Empty;
+    public string TenSKU { get; set; } = string.Empty;
+    public string KhoBeMacDinh { get; set; } = string.Empty;
+    public decimal SoLuongTon { get; set; }
+    public decimal NguongTonToiThieu { get; set; }
+
+    public string TonHienThi => $"{SoLuongTon:0.#} kg";
+    public string NguongHienThi => $"Ngưỡng tối thiểu: {NguongTonToiThieu:0.#} kg";
+}
+
+public class ChoDuyetHoanHangDTO
+{
+    public string MaHoaDon { get; set; } = string.Empty;
+    public string MaSKU { get; set; } = string.Empty;
+    public string TenKhachHang { get; set; } = string.Empty;
+    public DateTime NgayGui { get; set; }
+    public decimal SoLuongHoanKg { get; set; }
+    public decimal GiaTriDuKien { get; set; }
+    public string LyDoHoan { get; set; } = string.Empty;
+    public string ChiTietSanPham { get; set; } = string.Empty;
+    public int TrangThai { get; set; }
+
+    public string SoLuongHoanHienThi => $"{SoLuongHoanKg:0.#} kg";
+}
+
+public class DoanhThuNhomDTO
+{
+    public string MaNhom { get; set; } = string.Empty;
+    public string TenNhom { get; set; } = string.Empty;
+    public decimal DoanhThu { get; set; }
+    public decimal TongKgDaBan { get; set; }
+    public double ChieuRongThanh { get; set; }
+    public string MauHex { get; set; } = "#0070F4";
+    public string MauNenBadgeHex { get; set; } = "#DBEAFE";
+
+    public string DoanhThuHienThi => $"{DoanhThu:N0} đ";
+    public string KgBadgeHienThi => $"{TongKgDaBan:0.#} kg";
+}
+

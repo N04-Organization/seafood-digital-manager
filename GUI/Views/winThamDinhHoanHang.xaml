@@ -1,0 +1,94 @@
+<Window x:Class="GUI.Views.winThamDinhHoanHang"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Thẩm định hoàn hàng sỉ (3 hướng)"
+        Width="490"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource SurfaceWhiteBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <StackPanel Margin="20">
+        <TextBlock Text="Thẩm định phiếu hoàn hàng sỉ"
+                   FontSize="17"
+                   FontWeight="Bold"
+                   Foreground="{StaticResource TextPrimaryBrush}" />
+        <TextBlock x:Name="lbl_ThongTinHoaDon"
+                   FontSize="13"
+                   Foreground="{StaticResource PrimaryBlueBrush}"
+                   FontWeight="SemiBold"
+                   Margin="0,4,0,12" />
+
+        <Border Background="#F8FAFC"
+                BorderBrush="{StaticResource BorderLightBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="12"
+                Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock x:Name="lbl_ChiTietSanPham"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="lbl_LyDoHoan"
+                           FontSize="12.5"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="Chọn hướng xử lý thẩm định (Maker-Checker):"
+                   FontSize="13"
+                   FontWeight="SemiBold"
+                   Foreground="{StaticResource TextPrimaryBrush}"
+                   Margin="0,0,0,8" />
+
+        <RadioButton x:Name="rad_TaiNhapBe"
+                     GroupName="HuongThamDinh"
+                     IsChecked="True"
+                     FontSize="13"
+                     Margin="0,0,0,6"
+                     Content="1. Hàng còn sống khỏe — Tái nhập kho bể &amp; giảm trừ công nợ" />
+        <RadioButton x:Name="rad_HaCapThanhLy"
+                     GroupName="HuongThamDinh"
+                     FontSize="13"
+                     Margin="0,0,0,6"
+                     Content="2. Hàng ngộp/yếu — Hạ cấp ướp đá thanh lý &amp; đối trừ giá trị" />
+        <RadioButton x:Name="rad_HuyBoHaoHut"
+                     GroupName="HuongThamDinh"
+                     FontSize="13"
+                     Margin="0,0,0,12"
+                     Content="3. Hư hỏng hoàn toàn — Xuất hủy hao hụt &amp; ghi nhận chi phí" />
+
+        <TextBlock Text="Ghi chú thẩm định:"
+                   FontSize="12.5"
+                   Foreground="{StaticResource TextSecondaryBrush}"
+                   Margin="0,0,0,4" />
+        <TextBox x:Name="txt_GhiChuThamDinh"
+                 Height="58"
+                 TextWrapping="Wrap"
+                 AcceptsReturn="True"
+                 VerticalScrollBarVisibility="Auto"
+                 Padding="8,6"
+                 BorderBrush="{StaticResource BorderLightBrush}"
+                 BorderThickness="1"
+                 FontSize="13" />
+
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,16,0,0">
+            <Button x:Name="btn_HuyBo"
+                    Content="Đóng"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="btn_HuyBo_Click" />
+            <Button x:Name="btn_XacNhanThamDinh"
+                    Content="Xác nhận duyệt hoàn"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Click="btn_XacNhanThamDinh_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>
+
