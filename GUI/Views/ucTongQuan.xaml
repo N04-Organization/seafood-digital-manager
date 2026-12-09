@@ -260,16 +260,16 @@
                 <!-- Thẻ KPI hôm nay -->
                 <Border Style="{StaticResource CardBorderStyle}">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,14">
-                            <TextBlock Text="Kết quả hoạt động hôm nay"
-                                       FontSize="16"
-                                       FontWeight="Bold"
-                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                        <DockPanel Margin="0,0,0,14" LastChildFill="True">
                             <TextBlock DockPanel.Dock="Right"
                                        Text="Cập nhật theo dữ liệu điều hành tại cửa hàng"
                                        FontSize="12"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        VerticalAlignment="Center" />
+                            <TextBlock Text="Kết quả hoạt động hôm nay"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
                         </DockPanel>
 
                         <UniformGrid Columns="4">
@@ -355,7 +355,7 @@
                                                FontWeight="Bold"
                                                Foreground="#D97706"
                                                Margin="0,6,0,2" />
-                                    <TextBlock Text="Trạng thái TrangThai = 2"
+                                    <TextBlock Text="Chờ Chủ sở hữu thẩm định"
                                                FontSize="11.5"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
@@ -372,11 +372,6 @@
                                        FontSize="15.5"
                                        FontWeight="Bold"
                                        Foreground="{StaticResource TextPrimaryBrush}" />
-                            <TextBlock DockPanel.Dock="Right"
-                                       Text="Đơn vị: VNĐ"
-                                       FontSize="12"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       VerticalAlignment="Center" />
                         </DockPanel>
 
                         <ItemsControl x:Name="ic_DoanhThuNhom">

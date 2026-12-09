@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using GUI.DTO;
 
 namespace GUI.Views.Popups;
@@ -21,6 +22,15 @@ public partial class frmLichSuGia : Window
 
         dg_LichSuGia.ItemsSource = lichSuSku;
         lbl_KhongCoLichSu.Visibility = lichSuSku.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                Close();
+                e.Handled = true;
+            }
+        };
     }
 
     private void btn_Dong_Click(object sender, RoutedEventArgs e)
