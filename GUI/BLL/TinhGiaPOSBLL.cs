@@ -121,6 +121,44 @@ public static class TinhGiaPOSBLL
             .ToList();
     }
 
+    // Cau noi dong bo ton kho Thu mua sang KhoDuLieuChung (Tong quan, Hang hoa, POS)
+    private static List<SanPhamPOSDTO>? _khoSanPhamChung;
+
+    public static event Action? TonKhoChanged;
+
+    public static List<SanPhamPOSDTO> LayDanhSachSanPhamChung()
+    {
+        _khoSanPhamChung = KhoDuLieuChung.LayDanhSachSanPhamPOS();
+        return _khoSanPhamChung;
+    }
+
+    public static void CongTonKhoSauThuMua(string maSKU, decimal soLuongNhapKg)
+    {
+        if (string.IsNullOrWhiteSpace(maSKU) || soLuongNhapKg <= 0m)
+        {
+            return;
+        }
+
+        MatHangDTO? mh = KhoDuLieuChung.DsMatHang.FirstOrDefault(m =>
+            string.Equals(m.MaSKU, maSKU, StringComparison.OrdinalIgnoreCase));
+
+        if (mh is not null)
+        {
+            mh.SoLuongTon = Math.Round(mh.SoLuongTon + soLuongNhapKg, 3);
+            KhoDuLieuChung.ThongBaoThayDoi();
+        }
+
+        SanPhamPOSDTO? sp = _khoSanPhamChung?.FirstOrDefault(x =>
+            string.Equals(x.MaSKU, maSKU, StringComparison.OrdinalIgnoreCase));
+
+        if (sp is not null)
+        {
+            sp.SoLuongTon = Math.Round(sp.SoLuongTon + soLuongNhapKg, 3);
+        }
+
+        TonKhoChanged?.Invoke();
+    }
+
     // shortcut: dữ liệu mẫu cục bộ cho đến khi kết nối DAL/SQL Server ở giai đoạn tích hợp.
     public static List<SanPhamPOSDTO> TaoDuLieuMauSanPham()
     {
