@@ -121,27 +121,42 @@ public static class TinhGiaPOSBLL
             .ToList();
     }
 
-    // Kho dữ liệu sản phẩm dùng chung cho toàn bộ các màn hình (Tổng quan, Thu mua, POS)
+    // Cau noi dong bo ton kho Thu mua sang KhoDuLieuChung (Tong quan, Hang hoa, POS)
     private static List<SanPhamPOSDTO>? _khoSanPhamChung;
 
     public static event Action? TonKhoChanged;
 
     public static List<SanPhamPOSDTO> LayDanhSachSanPhamChung()
     {
-        _khoSanPhamChung ??= TaoDuLieuMauSanPham();
+        _khoSanPhamChung = KhoDuLieuChung.LayDanhSachSanPhamPOS();
         return _khoSanPhamChung;
     }
 
     public static void CongTonKhoSauThuMua(string maSKU, decimal soLuongNhapKg)
     {
-        SanPhamPOSDTO? sp = LayDanhSachSanPhamChung()
-            .FirstOrDefault(x => x.MaSKU.Equals(maSKU, StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrWhiteSpace(maSKU) || soLuongNhapKg <= 0m)
+        {
+            return;
+        }
+
+        MatHangDTO? mh = KhoDuLieuChung.DsMatHang.FirstOrDefault(m =>
+            string.Equals(m.MaSKU, maSKU, StringComparison.OrdinalIgnoreCase));
+
+        if (mh is not null)
+        {
+            mh.SoLuongTon = Math.Round(mh.SoLuongTon + soLuongNhapKg, 3);
+            KhoDuLieuChung.ThongBaoThayDoi();
+        }
+
+        SanPhamPOSDTO? sp = _khoSanPhamChung?.FirstOrDefault(x =>
+            string.Equals(x.MaSKU, maSKU, StringComparison.OrdinalIgnoreCase));
 
         if (sp is not null)
         {
-            sp.SoLuongTon += soLuongNhapKg;
-            TonKhoChanged?.Invoke();
+            sp.SoLuongTon = Math.Round(sp.SoLuongTon + soLuongNhapKg, 3);
         }
+
+        TonKhoChanged?.Invoke();
     }
 
     // shortcut: dữ liệu mẫu cục bộ cho đến khi kết nối DAL/SQL Server ở giai đoạn tích hợp.

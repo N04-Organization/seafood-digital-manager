@@ -1,0 +1,113 @@
+<Window x:Class="GUI.Views.Popups.frmLichSuGia"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lịch sử cập nhật giá theo ngày"
+        Width="780"
+        Height="470"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        Background="{StaticResource WorkspaceBgBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Thẻ thông tin mặt hàng -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="16,12">
+            <DockPanel LastChildFill="True">
+                <Border DockPanel.Dock="Right"
+                        Background="#EFF6FF"
+                        CornerRadius="8"
+                        Padding="12,6"
+                        VerticalAlignment="Center">
+                    <TextBlock x:Name="lbl_TongLanCapNhat"
+                               Text="0 lần điều chỉnh"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource PrimaryBlueBrush}" />
+                </Border>
+                <StackPanel>
+                    <TextBlock x:Name="lbl_TieuDeSKU"
+                               Text="Lịch sử giá"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock x:Name="lbl_ThongTinGiaHienTai"
+                               FontSize="12.5"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Bảng lịch sử điều chỉnh giá -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="12">
+            <Grid>
+                <DataGrid x:Name="dg_LichSuGia"
+                          Style="{StaticResource DashboardDataGridStyle}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Ngày cập nhật"
+                                            Binding="{Binding NgayHienThi}"
+                                            Width="125" />
+                        <DataGridTextColumn Header="Giá nhập"
+                                            Binding="{Binding GiaNhapHienThi}"
+                                            Width="95" />
+                        <DataGridTextColumn Header="Giá bán lẻ"
+                                            Binding="{Binding GiaBanLeHienThi}"
+                                            Width="100" />
+                        <DataGridTextColumn Header="Biến động lẻ"
+                                            Binding="{Binding ChenhLechLeHienThi}"
+                                            Width="100">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding LaTangGiaLe}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource DangerStrongBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding LaGiamGiaLe}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource SuccessStrongBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Giá bán sỉ"
+                                            Binding="{Binding GiaBanSiHienThi}"
+                                            Width="95" />
+                        <DataGridTextColumn Header="Biên lãi"
+                                            Binding="{Binding BienLaiLeHienThi}"
+                                            Width="75" />
+                        <DataGridTextColumn Header="Người sửa"
+                                            Binding="{Binding NguoiCapNhat}"
+                                            Width="95" />
+                        <DataGridTextColumn Header="Ghi chú"
+                                            Binding="{Binding GhiChu}"
+                                            Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock x:Name="lbl_KhongCoLichSu"
+                           Text="Chưa có lịch sử điều chỉnh giá cho mặt hàng này."
+                           FontSize="13.5"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="Collapsed" />
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="btn_Dong"
+                    Content="Đóng"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Click="btn_Dong_Click" />
+        </StackPanel>
+    </Grid>
+</Window>
