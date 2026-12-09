@@ -54,6 +54,11 @@ public partial class winHoaDonThanhToan : Window
         lbl_MaSoHoaDon.Text = _chungTu.MaChungTu;
         lbl_NoiDungCKQr.Text = noiDungCK;
 
+        bool laDonXuatGiao = _chungTu.MaChungTu.StartsWith("HBS", StringComparison.OrdinalIgnoreCase)
+            || _chungTu.TrangThai.Contains("Đang giao", StringComparison.OrdinalIgnoreCase)
+            || _chungTu.PhuongThucTT.Contains("Ghi nợ", StringComparison.OrdinalIgnoreCase)
+            || _chungTu.PhuongThucTT.Contains("Xuất đi giao", StringComparison.OrdinalIgnoreCase);
+
         if (_laChuyenKhoan)
         {
             pnl_TienMat.Visibility = Visibility.Collapsed;
@@ -61,6 +66,11 @@ public partial class winHoaDonThanhToan : Window
             lbl_TenNganHang.Text = VietQRBLL.TenNganHangMacDinh;
             //lbl_SoTaiKhoan.Text = $"{VietQRBLL.SoTaiKhoanMacDinh} - {VietQRBLL.ChuTaiKhoanMacDinh}";
             lbl_NoiDungCK.Text = noiDungCK;
+        }
+        else if (laDonXuatGiao)
+        {
+            pnl_TienMat.Visibility = Visibility.Collapsed;
+            pnl_ChuyenKhoan.Visibility = Visibility.Collapsed;
         }
         else
         {
@@ -84,10 +94,10 @@ public partial class winHoaDonThanhToan : Window
             btn_XacNhanThanhToan.Visibility = Visibility.Visible;
             btn_Dong.Visibility = Visibility.Collapsed;
 
-            btn_XacNhanThanhToan.Content = _laChuyenKhoan
-                ? "Xác nhận đã nhận tiền"
-                : (_chungTu.MaChungTu.StartsWith("HBS", StringComparison.OrdinalIgnoreCase)
-                    ? "Xác nhận xuất giao"
+            btn_XacNhanThanhToan.Content = laDonXuatGiao
+                ? "Xác nhận xuất giao"
+                : (_laChuyenKhoan
+                    ? "Xác nhận đã nhận tiền"
                     : "Hoàn tất thanh toán");
         }
         else

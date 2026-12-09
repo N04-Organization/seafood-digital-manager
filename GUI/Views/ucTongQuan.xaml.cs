@@ -4,6 +4,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using GUI.BLL;
 using GUI.DTO;
+using GUI.Services;
+using Seafood.Shared.Contracts;
 
 namespace GUI.Views;
 
@@ -44,6 +46,11 @@ public partial class ucTongQuan : UserControl
 
     private void KhoDuLieuChung_DuLieuThayDoi()
     {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(NapDuLieuDieuHanh);
+            return;
+        }
         NapDuLieuDieuHanh();
     }
 
@@ -253,26 +260,69 @@ public partial class ucTongQuan : UserControl
         }
     }
 
-    private void MoPopupThamDinh(ChoDuyetHoanHangDTO don)
+    private async void MoPopupThamDinh(ChoDuyetHoanHangDTO don)
     {
-        winThamDinhHoanHang popup = new(don)
+        if (!SessionContext.IsOwner)
         {
-            Owner = Window.GetWindow(this)
-        };
+            MessageBox.Show("Chỉ Chủ sở hữu mới có quyền phê duyệt hoặc từ chối hàng hoàn.", "Phân quyền", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
 
-        if (popup.ShowDialog() == true)
+        try
         {
-            KhoDuLieuChung.DuyetHoanHang(don, popup.MaHuongXuLy);
+            HoaDonDetailDto detail = await ApiClient.Instance.GetOrderDetailAsync(don.MaHD);
+            List<ChiTietHoaDonDto> dongHoan = detail.ChiTiet.Where(x => x.SoLuongHoan > 0m).ToList();
+            if (dongHoan.Count == 0)
+            {
+                MessageBox.Show("Hóa đơn này không còn dòng hàng hoàn nào chờ duyệt.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+                await KhoDuLieuChung.NapTuApiAsync();
+                return;
+            }
 
-            string ghiChuTon = popup.MaHuongXuLy == 1
-                ? $"\nĐã cộng lại +{don.SoLuongHoanHienThi} vào tồn kho bể."
-                : string.Empty;
+            List<MatHangDTO> dsMaThanhLy = KhoDuLieuChung.DsMatHang
+                .Where(m => m.DangKinhDoanh && m.GiaNhapGanNhat > 0m)
+                .ToList();
 
+            winThamDinhHoanHang popup = new(don, dsMaThanhLy)
+            {
+                Owner = Window.GetWindow(this)
+            };
+
+            if (popup.ShowDialog() != true) return;
+
+            if (popup.LaTuChoiNghiemThu)
+            {
+                await ApiClient.Instance.RejectInspectionAsync(don.MaHD, popup.GhiChuThamDinh);
+                await KhoDuLieuChung.NapTuApiAsync();
+                MessageBox.Show($"Đã từ chối nghiệm thu đơn {don.MaHoaDon} và trả về trạng thái Đang giao.", "Đã từ chối", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            List<XuLyHangHoanItemRequest> dsXuLy = dongHoan
+                .Select(ct => new XuLyHangHoanItemRequest(
+                    ct.MaCTHD,
+                    ct.SoLuongHoan,
+                    popup.MaHuongXuLy,
+                    popup.MaHuongXuLy == 2 ? popup.MaMHDichDaChon : null,
+                    string.IsNullOrWhiteSpace(popup.GhiChuThamDinh) ? null : popup.GhiChuThamDinh))
+                .ToList();
+
+            await ApiClient.Instance.ApproveReturnAsync(don.MaHD, new DuyetHoanHangRequest(
+                DaThanhToanChot: null,
+                HinhThucTTChot: null,
+                GhiChuDuyet: string.IsNullOrWhiteSpace(popup.GhiChuThamDinh) ? null : popup.GhiChuThamDinh,
+                DanhSachXuLy: dsXuLy));
+
+            await KhoDuLieuChung.NapTuApiAsync();
             MessageBox.Show(
-                $"Đã duyệt hoàn hàng cho {don.MaHoaDon}.\nHướng xử lý: {popup.HuongXuLyDaChon}{ghiChuTon}",
+                $"Đã duyệt hoàn hàng cho {don.MaHoaDon}!\nHướng xử lý: {popup.HuongXuLyDaChon}\nTồn kho, Sổ cái Thẻ kho & Công nợ đã được chốt đồng bộ.",
                 "Hoàn tất thẩm định",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể thẩm định hoàn hàng", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

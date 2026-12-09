@@ -6,11 +6,14 @@ namespace GUI.DTO;
 
 public class SanPhamPOSDTO
 {
+    public int MaMH { get; set; }
     public string MaSKU { get; set; } = string.Empty;
     public string TenSKU { get; set; } = string.Empty;
+    public int MaNhomId { get; set; }
     public string MaNhom { get; set; } = string.Empty;
     public string TenNhom { get; set; } = string.Empty;
     public decimal? NguongKgGiaSi { get; set; }
+    public decimal GiaThuMua { get; set; }
     public decimal GiaBanLe { get; set; }
     public decimal GiaBanSi { get; set; }
     public decimal SoLuongTon { get; set; }
@@ -20,7 +23,7 @@ public class SanPhamPOSDTO
 
     public string MoTaGiaSi => NguongKgGiaSi.HasValue
         ? $"Sỉ ≥ {NguongKgGiaSi.Value:0.#}kg: {GiaBanSi:N0}"
-        : "Chỉ bán lẻ";
+        : $"Sỉ ĐL: {GiaBanSi:N0}";
 
     public string TonKhoHienThi => $"{SoLuongTon:0.#} kg";
 }
@@ -41,6 +44,7 @@ public class DongGioHangDTO : INotifyPropertyChanged
         set => SetField(ref _stt, value);
     }
 
+    public int MaMH { get; init; }
     public string MaSKU { get; init; } = string.Empty;
 
     public string TenSKU
@@ -124,7 +128,9 @@ public class HoaDonTamDTO
 {
     public int Id { get; set; }
     public string TieuDe { get; set; } = string.Empty;
-    public string KhachHang { get; set; } = "Khách lẻ";
+    public int? MaKH { get; set; }
+    public string KhachHang { get; set; } = "Khách lẻ vãng lai";
+    public string NguoiGiaoHang { get; set; } = string.Empty;
     public string GhiChu { get; set; } = string.Empty;
     public string PhuongThucTT { get; set; } = "Tiền mặt";
     public ObservableCollection<DongGioHangDTO> GioHang { get; } = new();
@@ -138,13 +144,14 @@ public class DongHoaDonInDTO
     public decimal ThanhTien { get; set; }
     public bool DangApGiaSi { get; set; }
 
-    public string SoLuongHienThi => $"{SoLuongKg: 0.0} kg";
+    public string SoLuongHienThi => $"{SoLuongKg:0.###} kg";
     public string DonGiaHienThi => $"{DonGiaApDung:N0}";
     public string ThanhTienHienThi => $"{ThanhTien:N0}";
 }
 
 public class ChungTuGanNhatDTO
 {
+    public long MaHD { get; set; }
     public string MaChungTu { get; set; } = string.Empty;
     public string LoaiChungTu { get; set; } = string.Empty;
     public string TrangThai { get; set; } = string.Empty;
@@ -163,6 +170,7 @@ public class ChungTuGanNhatDTO
 
 public class CanhBaoTonKhoDTO
 {
+    public int MaMH { get; set; }
     public string MaSKU { get; set; } = string.Empty;
     public string TenSKU { get; set; } = string.Empty;
     public string KhoBeMacDinh { get; set; } = string.Empty;
@@ -175,6 +183,7 @@ public class CanhBaoTonKhoDTO
 
 public class ChoDuyetHoanHangDTO
 {
+    public long MaHD { get; set; }
     public string MaHoaDon { get; set; } = string.Empty;
     public string MaSKU { get; set; } = string.Empty;
     public string TenKhachHang { get; set; } = string.Empty;
@@ -185,7 +194,7 @@ public class ChoDuyetHoanHangDTO
     public string ChiTietSanPham { get; set; } = string.Empty;
     public int TrangThai { get; set; }
 
-    public string SoLuongHoanHienThi => $"{SoLuongHoanKg:0.#} kg";
+    public string SoLuongHoanHienThi => $"{SoLuongHoanKg:0.###} kg";
 }
 
 public class DoanhThuNhomDTO
@@ -201,4 +210,3 @@ public class DoanhThuNhomDTO
     public string DoanhThuHienThi => $"{DoanhThu:N0} đ";
     public string KgBadgeHienThi => $"{TongKgDaBan:0.#} kg";
 }
-

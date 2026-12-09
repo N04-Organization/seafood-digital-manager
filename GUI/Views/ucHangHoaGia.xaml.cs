@@ -5,7 +5,9 @@ using System.Windows.Input;
 using System.Windows.Media;
 using GUI.BLL;
 using GUI.DTO;
+using GUI.Services;
 using GUI.Views.Popups;
+using Seafood.Shared.Contracts;
 
 namespace GUI.Views;
 
@@ -14,10 +16,9 @@ public partial class ucHangHoaGia : UserControl
     private List<NhomHangDTO> _dsNhomHang = new();
     private List<KhoBeDTO> _dsKhoBe = new();
     private List<MatHangDTO> _dsMatHang = new();
-    private List<LichSuGiaDTO> _dsLichSuGia = new();
     private List<BangGiaNgayItemDTO> _dsBangGiaNgay = new();
 
-    private string _vaiTroHienTai = "ChuSoHuu";
+    private string _vaiTroHienTai = SessionContext.VaiTro;
     private bool _dangNapBoLoc;
     private bool _dangDongBoGiaInline;
     private bool _dangTuCapNhat;
@@ -528,23 +529,27 @@ public partial class ucHangHoaGia : UserControl
 
     private void KhoDuLieuChung_DuLieuThayDoi()
     {
-        if (_dangTuCapNhat)
+        if (_dangTuCapNhat) return;
+        if (!Dispatcher.CheckAccess())
         {
+            Dispatcher.Invoke(() =>
+            {
+                TaiDuLieuTuKhoChung();
+                LamMoiTatCaDuLieu();
+            });
             return;
         }
-
-        LamMoiTatCaDuLieu(phatSuKien: false);
+        TaiDuLieuTuKhoChung();
+        LamMoiTatCaDuLieu();
     }
 
-    /// <summary>
-    /// Điểm tải dữ liệu dùng chung từ KhoDuLieuChung (thay bằng lệnh gọi BLL/DAL SQL Server ở bước sau).
-    /// </summary>
-    private void TaiDuLieuMock()
+    private void TaiDuLieuMock() => TaiDuLieuTuKhoChung();
+
+    private void TaiDuLieuTuKhoChung()
     {
         _dsNhomHang = KhoDuLieuChung.DsNhomHang;
         _dsKhoBe = KhoDuLieuChung.DsKhoBe;
         _dsMatHang = KhoDuLieuChung.DsMatHang;
-        _dsLichSuGia = KhoDuLieuChung.DsLichSuGia;
     }
 
     private void KhoiTaoBoLoc()
@@ -595,17 +600,10 @@ public partial class ucHangHoaGia : UserControl
         cbo_LocKhoBe.SelectedValue = dsKhoLoc.Any(x => x.MaKhoBe == khoDangChon) ? khoDangChon! : "ALL";
     }
 
-    private void LamMoiTatCaDuLieu(bool phatSuKien = true)
+    private void LamMoiTatCaDuLieu(bool phatSuKien = false)
     {
-        if (phatSuKien)
-        {
-            PhatThayDoiDuLieuChung();
-        }
-        else
-        {
-            HangHoaGiaBLL.DongBoThongKeNhomVaKhoBe(_dsNhomHang, _dsKhoBe, _dsMatHang);
-        }
-
+        TaiDuLieuTuKhoChung();
+        HangHoaGiaBLL.DongBoThongKeNhomVaKhoBe(_dsNhomHang, _dsKhoBe, _dsMatHang);
         NapLaiBoLocNhomVaKho();
 
         dg_NhomHang.ItemsSource = null;
@@ -620,19 +618,18 @@ public partial class ucHangHoaGia : UserControl
         _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
     }
 
-    private void PhatThayDoiDuLieuChung()
+    private async Task DongBoLaiTuApiAsync()
     {
         _dangTuCapNhat = true;
         try
         {
-            KhoDuLieuChung.ThongBaoThayDoi();
+            await KhoDuLieuChung.NapTuApiAsync();
         }
         finally
         {
             _dangTuCapNhat = false;
         }
-
-        _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
+        LamMoiTatCaDuLieu();
     }
 
     private void CapNhatKpiTongQuan()
@@ -669,6 +666,7 @@ public partial class ucHangHoaGia : UserControl
             .Where(m => m.DangKinhDoanh)
             .Select(m => new BangGiaNgayItemDTO
             {
+                MaMH = m.MaMH,
                 MaSKU = m.MaSKU,
                 TenMH = m.TenMH,
                 MaNhom = m.MaNhom,
@@ -726,11 +724,11 @@ public partial class ucHangHoaGia : UserControl
     public void ApDungPhanQuyen(string vaiTro)
     {
         _vaiTroHienTai = vaiTro;
-        bool laChuSoHuu = vaiTro == "ChuSoHuu";
+        bool laChuSoHuu = vaiTro == UserRoles.ChuSoHuu;
 
         lbl_TrangThaiQuyen.Text = laChuSoHuu
             ? "Quyền: Chủ sở hữu (Toàn quyền)"
-            : "Quyền: Nhân viên (Chỉ xem)";
+            : "Quyền: Nhân viên (Chỉ xem giá bán)";
         bd_QuyenHan.Background = laChuSoHuu
             ? new SolidColorBrush(Color.FromRgb(239, 246, 255))
             : new SolidColorBrush(Color.FromRgb(254, 243, 199));
@@ -739,7 +737,10 @@ public partial class ucHangHoaGia : UserControl
         btn_ThemMatHang.Visibility = quyenSua;
         btn_SuaMatHang.Visibility = quyenSua;
         btn_KhoaMatHang.Visibility = quyenSua;
-        col_XoaMatHang.Visibility = quyenSua;
+        btn_XemLichSuGia.Visibility = quyenSua;
+        col_GiaNhap.Visibility = quyenSua;
+        col_XoaMatHang.Visibility = Visibility.Collapsed; // DB V3 cấm xóa vật lý MatHang
+        tab_BangGiaNgay.Visibility = quyenSua;
 
         btn_LuuBangGiaNgay.IsEnabled = laChuSoHuu;
         btn_DatLaiBangGia.IsEnabled = laChuSoHuu;
@@ -786,50 +787,54 @@ public partial class ucHangHoaGia : UserControl
         ApDungLocMatHang();
     }
 
-    private void btn_ThemMatHang_Click(object sender, RoutedEventArgs e)
+    private async void btn_ThemMatHang_Click(object sender, RoutedEventArgs e)
     {
         frmThemSuaMatHang popup = new(_dsNhomHang, _dsKhoBe, _dsMatHang)
         {
             Owner = Window.GetWindow(this)
         };
 
-        if (popup.ShowDialog() == true && popup.MatHangKetQua is not null)
+        if (popup.ShowDialog() != true || popup.MatHangKetQua is null) return;
+
+        MatHangDTO moi = popup.MatHangKetQua;
+        btn_ThemMatHang.IsEnabled = false;
+        try
         {
-            _dsMatHang.Insert(0, popup.MatHangKetQua);
-            _dsLichSuGia.Insert(0, new LichSuGiaDTO
+            CreatedIdResponse created = await ApiClient.Instance.CreateProductAsync(new CreateMatHangRequest(
+                moi.MaSKU, moi.TenMH, moi.MaNhomId, moi.MaBeId,
+                moi.NguongTonToiThieu, moi.GiaNhapGanNhat, moi.GiaBanSi, moi.GiaBanLe));
+
+            if (moi.SoLuongTon > 0m)
             {
-                MaSKU = popup.MatHangKetQua.MaSKU,
-                NgayCapNhat = DateTime.Now,
-                GiaNhap = popup.MatHangKetQua.GiaNhapGanNhat,
-                GiaBanLeCu = popup.MatHangKetQua.GiaBanLe,
-                GiaBanLeMoi = popup.MatHangKetQua.GiaBanLe,
-                GiaBanSiCu = popup.MatHangKetQua.GiaBanSi,
-                GiaBanSiMoi = popup.MatHangKetQua.GiaBanSi,
-                NguoiCapNhat = "Chủ sở hữu",
-                GhiChu = "Khởi tạo mặt hàng mới"
-            });
-            LamMoiTatCaDuLieu();
+                decimal giaVonKhoiTao = moi.GiaNhapGanNhat > 0m ? moi.GiaNhapGanNhat : moi.GiaBanSi;
+                await ApiClient.Instance.AdjustStockAsync(new DieuChinhTonRequest(
+                    "TonDauKy",
+                    $"Nhập tồn đầu kỳ khi tạo SKU {moi.MaSKU}",
+                    [new DieuChinhTonItemRequest(created.Id, moi.SoLuongTon, giaVonKhoiTao)]));
+            }
+
+            await DongBoLaiTuApiAsync();
+            MessageBox.Show($"Đã thêm mặt hàng {moi.MaSKU} thành công!", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể thêm mặt hàng", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            btn_ThemMatHang.IsEnabled = true;
         }
     }
 
-    private void btn_SuaMatHang_Click(object sender, RoutedEventArgs e)
-    {
-        MoPopupSuaMatHang();
-    }
+    private void btn_SuaMatHang_Click(object sender, RoutedEventArgs e) => MoPopupSuaMatHang();
 
     private void dg_MatHang_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (_vaiTroHienTai == "ChuSoHuu")
-        {
+        if (_vaiTroHienTai == UserRoles.ChuSoHuu)
             MoPopupSuaMatHang();
-        }
-        else
-        {
-            btn_XemLichSuGia_Click(sender, e);
-        }
     }
 
-    private void MoPopupSuaMatHang()
+    private async void MoPopupSuaMatHang()
     {
         if (dg_MatHang.SelectedItem is not MatHangDTO dangChon)
         {
@@ -842,43 +847,32 @@ public partial class ucHangHoaGia : UserControl
             Owner = Window.GetWindow(this)
         };
 
-        if (popup.ShowDialog() == true && popup.MatHangKetQua is not null)
+        if (popup.ShowDialog() != true || popup.MatHangKetQua is null) return;
+
+        MatHangDTO moi = popup.MatHangKetQua;
+        try
         {
-            MatHangDTO moi = popup.MatHangKetQua;
-            if (dangChon.GiaBanLe != moi.GiaBanLe || dangChon.GiaBanSi != moi.GiaBanSi)
+            await ApiClient.Instance.UpdateProductAsync(dangChon.MaMH, new UpdateMatHangRequest(
+                moi.MaSKU, moi.TenMH, moi.MaNhomId, moi.MaBeId, moi.NguongTonToiThieu, dangChon.DangKinhDoanh));
+
+            if (dangChon.GiaNhapGanNhat != moi.GiaNhapGanNhat
+                || dangChon.GiaBanLe != moi.GiaBanLe
+                || dangChon.GiaBanSi != moi.GiaBanSi)
             {
-                _dsLichSuGia.Insert(0, new LichSuGiaDTO
-                {
-                    MaSKU = dangChon.MaSKU,
-                    NgayCapNhat = DateTime.Now,
-                    GiaNhap = moi.GiaNhapGanNhat,
-                    GiaBanLeCu = dangChon.GiaBanLe,
-                    GiaBanLeMoi = moi.GiaBanLe,
-                    GiaBanSiCu = dangChon.GiaBanSi,
-                    GiaBanSiMoi = moi.GiaBanSi,
-                    NguoiCapNhat = "Chủ sở hữu",
-                    GhiChu = "Cập nhật từ hồ sơ mặt hàng"
-                });
+                await ApiClient.Instance.UpdatePriceAsync(dangChon.MaMH, new UpdatePriceRequest(
+                    moi.GiaNhapGanNhat, moi.GiaBanSi, moi.GiaBanLe));
             }
 
-            dangChon.TenMH = moi.TenMH;
-            dangChon.MaNhom = moi.MaNhom;
-            dangChon.MaKhoBe = moi.MaKhoBe;
-            dangChon.PhanLoaiHang = moi.PhanLoaiHang;
-            dangChon.GiaNhapGanNhat = moi.GiaNhapGanNhat;
-            dangChon.GiaBanLe = moi.GiaBanLe;
-            dangChon.GiaBanSi = moi.GiaBanSi;
-            dangChon.SoLuongTon = moi.SoLuongTon;
-            dangChon.NguongTonToiThieu = moi.NguongTonToiThieu;
-            dangChon.NgayCapNhatGia = DateTime.Now;
-
-            LamMoiTatCaDuLieu();
+            await DongBoLaiTuApiAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể cập nhật mặt hàng", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private void btn_XoaMatHang_Click(object sender, RoutedEventArgs e)
     {
-        if (_vaiTroHienTai != "ChuSoHuu") return;
         if (sender is Button { DataContext: MatHangDTO mh })
         {
             XoaMatHang(mh);
@@ -888,28 +882,14 @@ public partial class ucHangHoaGia : UserControl
 
     private void XoaMatHang(MatHangDTO dangChon)
     {
-        MessageBoxResult xacNhan = MessageBox.Show(
-            $"Bạn có chắc chắn muốn xóa mặt hàng \"{dangChon.TenMH}\" ({dangChon.MaSKU}) khỏi danh mục?\n\nLưu ý: Thao tác này không thể hoàn tác.",
-            "Xác nhận xóa mặt hàng",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-
-        if (xacNhan != MessageBoxResult.Yes)
-            return;
-
-        int viTriCu = dg_MatHang.SelectedIndex;
-        _dsMatHang.Remove(dangChon);
-        _dsLichSuGia.RemoveAll(ls => string.Equals(ls.MaSKU, dangChon.MaSKU, StringComparison.OrdinalIgnoreCase));
-        LamMoiTatCaDuLieu();
-
-        if (dg_MatHang.Items.Count > 0)
-        {
-            int viTriMoi = Math.Clamp(viTriCu, 0, dg_MatHang.Items.Count - 1);
-            FocusDataGridRow(dg_MatHang, viTriMoi);
-        }
+        MessageBox.Show(
+            $"Hệ thống bảo toàn lịch sử sổ cái nên không xóa vật lý mặt hàng \"{dangChon.TenMH}\".\nVui lòng dùng nút \"Khóa / Mở bán\" để ngừng kinh doanh.",
+            "Quy tắc toàn vẹn dữ liệu",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
     }
 
-    private void btn_KhoaMatHang_Click(object sender, RoutedEventArgs e)
+    private async void btn_KhoaMatHang_Click(object sender, RoutedEventArgs e)
     {
         if (dg_MatHang.SelectedItem is not MatHangDTO dangChon)
         {
@@ -919,12 +899,19 @@ public partial class ucHangHoaGia : UserControl
 
         string hanhDong = dangChon.DangKinhDoanh ? "khóa (ngừng bán)" : "mở bán lại";
         if (MessageBox.Show($"Bạn muốn {hanhDong} mặt hàng {dangChon.TenMH} ({dangChon.MaSKU})?", "Xác nhận", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-        {
             return;
-        }
 
-        dangChon.DangKinhDoanh = !dangChon.DangKinhDoanh;
-        LamMoiTatCaDuLieu();
+        try
+        {
+            await ApiClient.Instance.UpdateProductAsync(dangChon.MaMH, new UpdateMatHangRequest(
+                dangChon.MaSKU, dangChon.TenMH, dangChon.MaNhomId, dangChon.MaBeId,
+                dangChon.NguongTonToiThieu, !dangChon.DangKinhDoanh));
+            await DongBoLaiTuApiAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể đổi trạng thái mặt hàng", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void btn_XemLichSuGia_Click(object sender, RoutedEventArgs e)
@@ -942,21 +929,24 @@ public partial class ucHangHoaGia : UserControl
     {
         if (sender is Button { Tag: BangGiaNgayItemDTO item })
         {
-            MatHangDTO? mh = _dsMatHang.FirstOrDefault(x => string.Equals(x.MaSKU, item.MaSKU, StringComparison.OrdinalIgnoreCase));
-            if (mh is not null)
-            {
-                MoPopupLichSuGia(mh);
-            }
+            MatHangDTO? mh = _dsMatHang.FirstOrDefault(x => x.MaMH == item.MaMH);
+            if (mh is not null) MoPopupLichSuGia(mh);
         }
     }
 
-    private void MoPopupLichSuGia(MatHangDTO mh)
+    private async void MoPopupLichSuGia(MatHangDTO mh)
     {
-        frmLichSuGia popup = new(mh, _dsLichSuGia)
+        try
         {
-            Owner = Window.GetWindow(this)
-        };
-        popup.ShowDialog();
+            List<LichSuBangGiaDto> apiRows = await ApiClient.Instance.GetPriceHistoryAsync(mh.MaMH);
+            List<LichSuGiaDTO> dsLichSu = HangHoaGiaBLL.ChuyenDoiLichSuGia(mh.MaSKU, apiRows);
+            frmLichSuGia popup = new(mh, dsLichSu) { Owner = Window.GetWindow(this) };
+            popup.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể tải lịch sử giá", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void BoLocBangGia_Changed(object sender, TextChangedEventArgs e)
@@ -1066,7 +1056,7 @@ public partial class ucHangHoaGia : UserControl
         KhoiTaoBangGiaNgay();
     }
 
-    private void btn_LuuBangGiaNgay_Click(object sender, RoutedEventArgs e)
+    private async void btn_LuuBangGiaNgay_Click(object sender, RoutedEventArgs e)
     {
         List<BangGiaNgayItemDTO> dongThayDoi = _dsBangGiaNgay.Where(x => x.DaThayDoi).ToList();
         if (dongThayDoi.Count == 0)
@@ -1075,7 +1065,7 @@ public partial class ucHangHoaGia : UserControl
             return;
         }
 
-        if (dongThayDoi.Any(x => x.GiaBanLeMoi <= 0m || (x.CoTheSuaGiaSi && x.GiaBanSiMoi <= 0m)))
+        if (dongThayDoi.Any(x => x.GiaBanLeMoi <= 0m || x.GiaBanSiMoi <= 0m))
         {
             MessageBox.Show("Giá bán lẻ và giá bán sỉ phải lớn hơn 0 đ.", "Kiểm tra bảng giá", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -1086,25 +1076,30 @@ public partial class ucHangHoaGia : UserControl
         {
             string dsTen = string.Join(", ", dongBanLo.Select(x => x.MaSKU));
             if (MessageBox.Show($"Các mặt hàng sau đang có biên lãi bán lẻ ≤ 0% ({dsTen}). Bạn có chắc muốn áp dụng bảng giá ngày?", "Cảnh báo bán lỗ", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-            {
                 return;
-            }
         }
 
-        int soCapNhat = HangHoaGiaBLL.CapNhatBangGiaNgay(
-            _dsMatHang,
-            _dsBangGiaNgay,
-            _dsLichSuGia,
-            "Chủ sở hữu",
-            txt_GhiChuBangGia.Text,
-            DateTime.Now);
+        btn_LuuBangGiaNgay.IsEnabled = false;
+        try
+        {
+            foreach (BangGiaNgayItemDTO item in dongThayDoi)
+            {
+                await ApiClient.Instance.UpdatePriceAsync(item.MaMH, new UpdatePriceRequest(
+                    item.GiaNhapGanNhat, item.GiaBanSiMoi, item.GiaBanLeMoi));
+            }
 
-        txt_GhiChuBangGia.Text = string.Empty;
-        PhatThayDoiDuLieuChung();
-        ApDungLocMatHang();
-        CapNhatTrangThaiBangGia();
-
-        MessageBox.Show($"Đã lưu bảng giá ngày cho {soCapNhat} mặt hàng và ghi nhận vào Lịch sử giá.", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+            txt_GhiChuBangGia.Text = string.Empty;
+            await DongBoLaiTuApiAsync();
+            MessageBox.Show($"Đã lưu bảng giá ngày cho {dongThayDoi.Count} mặt hàng và ghi nhận vào Lịch sử bảng giá SQL Server.", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể lưu bảng giá", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            btn_LuuBangGiaNgay.IsEnabled = _vaiTroHienTai == UserRoles.ChuSoHuu;
+        }
     }
 
     private void dg_NhomHang_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1117,39 +1112,35 @@ public partial class ucHangHoaGia : UserControl
         }
     }
 
-    private void btn_ThemNhomHang_Click(object sender, RoutedEventArgs e)
+    private async void btn_ThemNhomHang_Click(object sender, RoutedEventArgs e)
     {
-        string ma = txt_MaNhom.Text.Trim().ToUpperInvariant();
         string ten = txt_TenNhom.Text.Trim();
-        if (string.IsNullOrEmpty(ma) || string.IsNullOrEmpty(ten))
+        if (string.IsNullOrEmpty(ten))
         {
-            MessageBox.Show("Vui lòng nhập đầy đủ Mã nhóm và Tên nhóm hàng.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        if (_dsNhomHang.Any(x => string.Equals(x.MaNhom, ma, StringComparison.OrdinalIgnoreCase)))
-        {
-            MessageBox.Show($"Mã nhóm '{ma}' đã tồn tại.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Vui lòng nhập Tên nhóm hàng (Mã nhóm được CSDL tự sinh).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!TryParseNguongSi(txt_NguongKgGiaSi.Text, out decimal? nguongSi))
         {
-            MessageBox.Show("Ngưỡng kg giá sỉ phải là số dương (hoặc để trống nếu chỉ bán lẻ).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Ngưỡng kg giá sỉ phải là số dương (hoặc để trống nếu không tự nhảy giá sỉ cho khách lẻ).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        _dsNhomHang.Add(new NhomHangDTO
+        try
         {
-            MaNhom = ma,
-            TenNhom = ten,
-            NguongKgGiaSi = nguongSi
-        });
-
-        LamMoiTatCaDuLieu();
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(null, ten, nguongSi, null, true));
+            txt_TenNhom.Clear();
+            txt_NguongKgGiaSi.Clear();
+            await DongBoLaiTuApiAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể thêm nhóm hàng", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
-    private void btn_LuuNhomHang_Click(object sender, RoutedEventArgs e)
+    private async void btn_LuuNhomHang_Click(object sender, RoutedEventArgs e)
     {
         if (dg_NhomHang.SelectedItem is not NhomHangDTO nhomChon)
         {
@@ -1166,22 +1157,25 @@ public partial class ucHangHoaGia : UserControl
 
         if (!TryParseNguongSi(txt_NguongKgGiaSi.Text, out decimal? nguongSi))
         {
-            MessageBox.Show("Ngưỡng kg giá sỉ phải là số dương (hoặc để trống nếu chỉ bán lẻ).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Ngưỡng kg giá sỉ phải là số dương (hoặc để trống).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        nhomChon.TenNhom = ten;
-        nhomChon.NguongKgGiaSi = nguongSi;
-        LamMoiTatCaDuLieu();
+        try
+        {
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(nhomChon.MaNhomId, ten, nguongSi, nhomChon.MoTa, true));
+            await DongBoLaiTuApiAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể cập nhật nhóm hàng", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private static bool TryParseNguongSi(string? input, out decimal? nguongSi)
     {
         nguongSi = null;
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            return true;
-        }
+        if (string.IsNullOrWhiteSpace(input)) return true;
 
         string clean = input.Trim().Replace(',', '.');
         if (decimal.TryParse(clean, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal val) && val > 0m)
@@ -1200,45 +1194,45 @@ public partial class ucHangHoaGia : UserControl
             txt_MaKhoBe.Text = kho.MaKhoBe;
             txt_TenKhoBe.Text = kho.TenKhoBe;
             cbo_LoaiKhoBe.SelectedItem = kho.LoaiKhoBe;
-            txt_SucChuaKg.Text = kho.SucChuaKg.ToString("0.###", CultureInfo.InvariantCulture);
+            txt_SucChuaKg.Text = kho.SucChuaKg > 0m ? kho.SucChuaKg.ToString("0.###", CultureInfo.InvariantCulture) : string.Empty;
         }
     }
 
-    private void btn_ThemKhoBe_Click(object sender, RoutedEventArgs e)
+    private async void btn_ThemKhoBe_Click(object sender, RoutedEventArgs e)
     {
-        string ma = txt_MaKhoBe.Text.Trim().ToUpperInvariant();
         string ten = txt_TenKhoBe.Text.Trim();
-        if (string.IsNullOrEmpty(ma) || string.IsNullOrEmpty(ten))
+        if (string.IsNullOrEmpty(ten))
         {
-            MessageBox.Show("Vui lòng nhập đầy đủ Mã và Tên kho/bể.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        if (_dsKhoBe.Any(x => string.Equals(x.MaKhoBe, ma, StringComparison.OrdinalIgnoreCase)))
-        {
-            MessageBox.Show($"Mã kho/bể '{ma}' đã tồn tại.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Vui lòng nhập Tên kho/bể (Mã kho bể được CSDL tự sinh).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         string cleanSucChua = txt_SucChuaKg.Text.Trim().Replace(',', '.');
-        if (!decimal.TryParse(cleanSucChua, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal sucChua) || sucChua <= 0m)
+        decimal sucChua = 0m;
+        if (!string.IsNullOrEmpty(cleanSucChua)
+            && (!decimal.TryParse(cleanSucChua, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out sucChua) || sucChua <= 0m))
         {
             MessageBox.Show("Sức chứa tối đa (kg) phải là số dương.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        _dsKhoBe.Add(new KhoBeDTO
-        {
-            MaKhoBe = ma,
-            TenKhoBe = ten,
-            LoaiKhoBe = cbo_LoaiKhoBe.SelectedItem?.ToString() ?? "Bể nước mặn",
-            SucChuaKg = sucChua
-        });
+        string loai = cbo_LoaiKhoBe.SelectedItem?.ToString() ?? "Bể nước mặn";
+        string moTa = HangHoaGiaBLL.MaHoaMoTaKhoBe(loai, sucChua);
 
-        LamMoiTatCaDuLieu();
+        try
+        {
+            await ApiClient.Instance.SaveTankAsync(new SaveKhoBeRequest(null, ten, moTa, true));
+            txt_TenKhoBe.Clear();
+            txt_SucChuaKg.Clear();
+            await DongBoLaiTuApiAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể thêm kho bể", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
-    private void btn_LuuKhoBe_Click(object sender, RoutedEventArgs e)
+    private async void btn_LuuKhoBe_Click(object sender, RoutedEventArgs e)
     {
         if (dg_KhoBe.SelectedItem is not KhoBeDTO khoChon)
         {
@@ -1248,17 +1242,26 @@ public partial class ucHangHoaGia : UserControl
 
         string ten = txt_TenKhoBe.Text.Trim();
         string cleanSucChua = txt_SucChuaKg.Text.Trim().Replace(',', '.');
-        if (string.IsNullOrEmpty(ten) ||
-            !decimal.TryParse(cleanSucChua, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal sucChua) ||
-            sucChua <= 0m)
+        decimal sucChua = 0m;
+        if (string.IsNullOrEmpty(ten)
+            || (!string.IsNullOrEmpty(cleanSucChua)
+                && (!decimal.TryParse(cleanSucChua, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out sucChua) || sucChua <= 0m)))
         {
             MessageBox.Show("Vui lòng nhập Tên kho/bể và Sức chứa (kg) hợp lệ.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        khoChon.TenKhoBe = ten;
-        khoChon.LoaiKhoBe = cbo_LoaiKhoBe.SelectedItem?.ToString() ?? "Bể nước mặn";
-        khoChon.SucChuaKg = sucChua;
-        LamMoiTatCaDuLieu();
+        string loai = cbo_LoaiKhoBe.SelectedItem?.ToString() ?? "Bể nước mặn";
+        string moTa = HangHoaGiaBLL.MaHoaMoTaKhoBe(loai, sucChua);
+
+        try
+        {
+            await ApiClient.Instance.SaveTankAsync(new SaveKhoBeRequest(khoChon.MaBeId, ten, moTa, true));
+            await DongBoLaiTuApiAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể cập nhật kho bể", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 }

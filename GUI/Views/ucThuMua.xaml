@@ -73,6 +73,10 @@
                              Grid.Row="2" Grid.Column="0"
                              Height="34"
                              Padding="8,0"
+                             IsReadOnly="True"
+                             Background="#F8FAFC"
+                             Foreground="{StaticResource TextSecondaryBrush}"
+                             Text="(Tự động sinh PTM...)"
                              VerticalContentAlignment="Center"
                              BorderBrush="{StaticResource BorderLightBrush}"
                              TabIndex="0" />
@@ -81,6 +85,8 @@
                               Grid.Row="2" Grid.Column="2"
                               Height="34"
                               Padding="8,0"
+                              DisplayMemberPath="TenNCC"
+                              SelectedValuePath="MaNCC"
                               VerticalContentAlignment="Center"
                               TabIndex="1" />
 
@@ -149,7 +155,7 @@
                                Foreground="{StaticResource TextPrimaryBrush}"
                                Margin="0,0,0,6" />
                     <TextBlock Grid.Row="1" Grid.Column="6"
-                               Text="Giá bán ngày (đ)"
+                               Text="Đơn giá thu mua (đ/kg)"
                                FontWeight="SemiBold"
                                Foreground="{StaticResource TextPrimaryBrush}"
                                Margin="0,0,0,6" />
@@ -179,14 +185,14 @@
                              BorderBrush="{StaticResource BorderLightBrush}"
                              TabIndex="2" />
 
-                    <ComboBox x:Name="cbo_Giabanngay"
-                              Grid.Row="2" Grid.Column="6"
-                              Height="34"
-                              Padding="8,0"
-                              VerticalContentAlignment="Center"
-                              IsEnabled="False"
-                              IsTabStop="False"
-                              SelectionChanged="cbo_Giabanngay_SelectionChanged" />
+                    <TextBox x:Name="txt_DonGiaNhap"
+                             Grid.Row="2" Grid.Column="6"
+                             Height="34"
+                             Padding="8,0"
+                             HorizontalContentAlignment="Right"
+                             VerticalContentAlignment="Center"
+                             BorderBrush="{StaticResource BorderLightBrush}"
+                             TabIndex="3" />
 
                     <!-- Nút Thêm -->
                     <Button x:Name="btn_Them"
@@ -230,10 +236,41 @@
                             <DataGridTextColumn Header="Mã MH" Binding="{Binding MaMH}" Width="*" />
                             <DataGridTextColumn Header="Tên MH" Binding="{Binding TenMH}" Width="1.6*" />
                             <DataGridTextColumn Header="Số lượng (kg)" Binding="{Binding Soluong}" Width="*" />
-                            <DataGridTextColumn Header="Giá bán ngày" Binding="{Binding Giabanngay}" Width="1.2*" />
+                            <DataGridTextColumn Header="Đơn giá nhập" Binding="{Binding Giabanngay}" Width="1.2*" />
                             <DataGridTextColumn Header="Thành tiền" Binding="{Binding Thanhtien}" Width="1.3*" />
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <!-- Cụm thanh toán phiếu thu mua -->
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Hình thức thanh toán" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <ComboBox x:Name="cbo_HinhThucTT" Height="34" VerticalContentAlignment="Center"
+                                      SelectionChanged="cbo_HinhThucTT_SelectionChanged" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Số tiền trả ngay (đ)" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBox x:Name="txt_DaThanhToan" Height="34" Padding="8,0"
+                                     HorizontalContentAlignment="Right" VerticalContentAlignment="Center"
+                                     BorderBrush="{StaticResource BorderLightBrush}" Text="0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Ghi chú phiếu thu mua" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBox x:Name="txt_GhiChuThuMua" Height="34" Padding="8,0"
+                                     VerticalContentAlignment="Center"
+                                     BorderBrush="{StaticResource BorderLightBrush}" />
+                        </StackPanel>
+                    </Grid>
 
                     <!-- Nút Hoàn thành phiếu -->
                     <Button x:Name="btn_Hoanthanhphieu"

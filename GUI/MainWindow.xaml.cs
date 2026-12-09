@@ -5,17 +5,19 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GUI.BLL;
+using GUI.Services;
 using GUI.Views;
+using Seafood.Shared.Contracts;
 
 namespace GUI;
 
 public partial class MainWindow : Window
 {
-    private readonly Dictionary<Button, Func<UserControl>> _dsManHinh;
+    private readonly Dictionary<Button, (Type ViewType, Func<UserControl> Factory)> _dsManHinh;
     private readonly Dictionary<Type, UserControl> _cacheManHinh = new();
     private Button? _btnDangChon;
     private Button? _btnTruocKhiPOS;
-    private string _vaiTroHienTai = "ChuSoHuu";
+    private string _vaiTroHienTai = UserRoles.NhanVien;
     private readonly DispatcherTimer _dongHo = new();
 
     public event EventHandler? DoiMatKhauRequested;
@@ -25,17 +27,17 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        // Điểm đăng ký tập trung các màn hình con: thành viên chỉ cần gắn UserControl tại đây.
-        _dsManHinh = new Dictionary<Button, Func<UserControl>>
+        // Điểm đăng ký tập trung các màn hình con (kèm Type để tra cache KHÔNG khởi tạo thừa)
+        _dsManHinh = new Dictionary<Button, (Type, Func<UserControl>)>
         {
-            [btn_NavTongQuan] = () => new ucTongQuan(),
-            [btn_NavHangHoa] = () => new ucHangHoaGia(),
-            [btn_NavThuMua] = () => new ucThuMua(),
-            [btn_NavDonHang] = () => new ucDonHang(),
-            [btn_NavDoiTac] = () => new ucDoiTac(),
-            [btn_NavCongNo] = () => new ucCongNoThuChi(),
-            [btn_NavBaoCao] = () => new ucBaoCao(),
-            [btn_NavHeThong] = () => new ucHeThong()
+            [btn_NavTongQuan] = (typeof(ucTongQuan), () => new ucTongQuan()),
+            [btn_NavHangHoa]  = (typeof(ucHangHoaGia), () => new ucHangHoaGia()),
+            [btn_NavThuMua]   = (typeof(ucThuMua), () => new ucThuMua()),
+            [btn_NavDonHang]  = (typeof(ucDonHang), () => new ucDonHang()),
+            [btn_NavDoiTac]   = (typeof(ucDoiTac), () => new ucDoiTac()),
+            [btn_NavCongNo]   = (typeof(ucCongNoThuChi), () => new ucCongNoThuChi()),
+            [btn_NavBaoCao]   = (typeof(ucBaoCao), () => new ucBaoCao()),
+            [btn_NavHeThong]  = (typeof(ucHeThong), () => new ucHeThong())
         };
 
         KhoDuLieuChung.DuLieuThayDoi += CapNhatCanhBaoTuKhoChung;
@@ -43,9 +45,10 @@ public partial class MainWindow : Window
         {
             KhoDuLieuChung.DuLieuThayDoi -= CapNhatCanhBaoTuKhoChung;
             _dongHo.Stop();
+            _cacheManHinh.Clear();
         };
 
-        ApDungPhanQuyen(_vaiTroHienTai);
+        ApDungPhanQuyen(SessionContext.VaiTro, SessionContext.HoTen);
         CapNhatCanhBaoTuKhoChung();
         KhoiDongDongHo();
     }
@@ -62,7 +65,6 @@ public partial class MainWindow : Window
     {
         Key phim = e.Key == Key.System ? e.SystemKey : e.Key;
 
-        // Esc: Đang ở POS -> quay lại quản lý; đang ở phân hệ khác -> quay về Tổng quan
         if (phim == Key.Escape)
         {
             if (Keyboard.FocusedElement is DependencyObject focused)
@@ -92,7 +94,6 @@ public partial class MainWindow : Window
             }
         }
 
-        // F10: Bật/tắt nhanh chế độ Bán hàng POS
         if (phim == Key.F10 && btn_MoBanHangPOS.Visibility == Visibility.Visible)
         {
             if (cc_MainContent.Content is ucBanHangPOS)
@@ -103,7 +104,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Ctrl + 1 -> Ctrl + 8: Chuyển nhanh giữa 8 phân hệ
         if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
         {
             Button? nutDich = phim switch
@@ -119,11 +119,11 @@ public partial class MainWindow : Window
                 _ => null
             };
 
-            if (nutDich is not null && nutDich.Visibility == Visibility.Visible && _dsManHinh.TryGetValue(nutDich, out Func<UserControl>? factory))
+            if (nutDich is not null && nutDich.Visibility == Visibility.Visible && _dsManHinh.TryGetValue(nutDich, out var entry))
             {
                 pnl_NavBar.Visibility = Visibility.Visible;
                 cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
-                ChuyenManHinh(LayManHinh(factory), nutDich);
+                ChuyenManHinh(LayManHinh(entry), nutDich);
                 e.Handled = true;
             }
         }
@@ -131,6 +131,11 @@ public partial class MainWindow : Window
 
     private void CapNhatCanhBaoTuKhoChung()
     {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(CapNhatCanhBaoTuKhoChung);
+            return;
+        }
         CapNhatCanhBaoTon(KhoDuLieuChung.TinhTongSoCanhBao());
     }
 
@@ -154,15 +159,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private UserControl LayManHinh(Func<UserControl> factory, bool taoMoi = false)
+    private UserControl LayManHinh((Type ViewType, Func<UserControl> Factory) entry, bool taoMoi = false)
     {
-        UserControl view = factory();
-        Type loaiView = view.GetType();
-
-        if (!taoMoi && _cacheManHinh.TryGetValue(loaiView, out UserControl? cached))
+        if (!taoMoi && _cacheManHinh.TryGetValue(entry.ViewType, out UserControl? cached))
         {
             return cached;
         }
+
+        UserControl view = entry.Factory();
 
         if (view is ucBanHangPOS posView)
         {
@@ -175,22 +179,31 @@ public partial class MainWindow : Window
 
         if (!taoMoi)
         {
-            _cacheManHinh[loaiView] = view;
+            _cacheManHinh[entry.ViewType] = view;
         }
 
         return view;
     }
 
-    private void BtnNav_Click(object sender, RoutedEventArgs e)
+    private async void BtnNav_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || !_dsManHinh.TryGetValue(btn, out Func<UserControl>? factory))
+        if (sender is not Button btn || !_dsManHinh.TryGetValue(btn, out var entry))
         {
             return;
         }
 
         pnl_NavBar.Visibility = Visibility.Visible;
         cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
-        ChuyenManHinh(LayManHinh(factory), btn);
+        ChuyenManHinh(LayManHinh(entry), btn);
+
+        try
+        {
+            await KhoDuLieuChung.NapTuApiAsync();
+        }
+        catch
+        {
+            // Giữ dữ liệu hiện có nếu mất kết nối tạm thời
+        }
     }
 
     private void btn_MoBanHangPOS_Click(object sender, RoutedEventArgs e)
@@ -207,7 +220,7 @@ public partial class MainWindow : Window
 
         pnl_NavBar.Visibility = Visibility.Collapsed;
         cc_MainContent.Margin = new Thickness(0);
-        ChuyenManHinh(LayManHinh(() => new ucBanHangPOS()), null);
+        ChuyenManHinh(LayManHinh((typeof(ucBanHangPOS), () => new ucBanHangPOS())), null);
     }
 
     public void ThoatCheDoPOS()
@@ -225,7 +238,7 @@ public partial class MainWindow : Window
         }
     }
 
-    public void ApDungPhanQuyen(string vaiTro)
+    public void ApDungPhanQuyen(string vaiTro, string? hoTen = null)
     {
         _vaiTroHienTai = vaiTro;
 
@@ -235,7 +248,7 @@ public partial class MainWindow : Window
             hangHoaView.ApDungPhanQuyen(vaiTro);
         }
 
-        if (vaiTro == "ChuSoHuu")
+        if (vaiTro == UserRoles.ChuSoHuu)
         {
             foreach (Button btn in _dsManHinh.Keys)
             {
@@ -243,7 +256,7 @@ public partial class MainWindow : Window
             }
 
             btn_MoBanHangPOS.Visibility = Visibility.Visible;
-            lbl_TenNguoiDung.Text = "Quản trị viên";
+            lbl_TenNguoiDung.Text = string.IsNullOrWhiteSpace(hoTen) ? "Chủ sở hữu" : hoTen;
             lbl_VaiTro.Text = "Chủ sở hữu";
 
             pnl_NavBar.Visibility = Visibility.Visible;
@@ -252,7 +265,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (vaiTro == "NhanVien")
+        if (vaiTro == UserRoles.NhanVien)
         {
             foreach (Button btn in _dsManHinh.Keys)
             {
@@ -263,7 +276,7 @@ public partial class MainWindow : Window
             btn_NavHeThong.Visibility = Visibility.Collapsed;
             btn_MoBanHangPOS.Visibility = Visibility.Visible;
 
-            lbl_TenNguoiDung.Text = "Nhân viên bán hàng";
+            lbl_TenNguoiDung.Text = string.IsNullOrWhiteSpace(hoTen) ? "Nhân viên" : hoTen;
             lbl_VaiTro.Text = "Nhân viên";
 
             _btnTruocKhiPOS = btn_NavTongQuan;
@@ -271,9 +284,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Vai trò không xác định: ẩn các tab quản trị nhạy cảm.
         btn_NavBaoCao.Visibility = Visibility.Collapsed;
         btn_NavHeThong.Visibility = Visibility.Collapsed;
+        lbl_TenNguoiDung.Text = string.IsNullOrWhiteSpace(hoTen) ? "Người dùng" : hoTen;
         lbl_VaiTro.Text = vaiTro;
         pnl_NavBar.Visibility = Visibility.Visible;
         cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
@@ -288,9 +301,11 @@ public partial class MainWindow : Window
 
     private void btn_CanhBaoTon_Click(object sender, RoutedEventArgs e)
     {
+        int soTon = KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Count;
+        int soHoan = KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Count;
         MessageBox.Show(
-            $"Hiện có {lbl_SoCanhBao.Text} cảnh báo tồn kho / đơn chờ duyệt.",
-            "Cảnh báo tồn kho",
+            $"• Mặt hàng chạm ngưỡng tồn tối thiểu: {soTon}\n• Hóa đơn sỉ chờ duyệt hoàn hàng: {soHoan}",
+            "Cảnh báo vận hành",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
     }
@@ -298,7 +313,7 @@ public partial class MainWindow : Window
     private void btn_HoTro_Click(object sender, RoutedEventArgs e)
     {
         MessageBox.Show(
-            "Phần mềm Quản lý Thu mua và Phân phối Thủy Hải Sản.\nChọn từng phân hệ trên thanh menu xanh để thao tác.",
+            $"Phần mềm Quản lý Thu mua và Phân phối Thủy Hải Sản.\nAPI đang kết nối: {ApiClient.Instance.BaseUrl}\nPhím tắt: F10 (POS), Ctrl+1..8 (Chuyển phân hệ), Esc (Quay lại).",
             "Hướng dẫn nhanh",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
@@ -319,18 +334,19 @@ public partial class MainWindow : Window
     private void MenuDoiMatKhau_Click(object sender, RoutedEventArgs e)
     {
         DoiMatKhauRequested?.Invoke(this, EventArgs.Empty);
-        if (DoiMatKhauRequested is null)
-        {
-            MessageBox.Show("Chức năng Đổi mật khẩu sẽ được tích hợp từ module Hệ thống.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
-        }
+        winDoiMatKhau popup = new() { Owner = this };
+        popup.ShowDialog();
     }
 
     private void MenuDangXuat_Click(object sender, RoutedEventArgs e)
     {
-        DangXuatRequested?.Invoke(this, EventArgs.Empty);
-        if (DangXuatRequested is null)
+        if (MessageBox.Show("Bạn có chắc muốn đăng xuất khỏi phiên làm việc hiện tại?", "Đăng xuất",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
-            MessageBox.Show("Chức năng Đăng xuất sẽ được tích hợp cùng màn hình Đăng nhập.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
         }
+
+        _cacheManHinh.Clear();
+        DangXuatRequested?.Invoke(this, EventArgs.Empty);
     }
 }

@@ -409,6 +409,7 @@
                                 <DataGridTemplateColumn x:Name="col_XoaMatHang"
                                                         Header=""
                                                         Width="42"
+                                                        Visibility="Collapsed"
                                                         CanUserResize="False">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -449,7 +450,8 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="Giá nhập"
+                                <DataGridTextColumn x:Name="col_GiaNhap"
+                                                    Header="Giá nhập"
                                                     Binding="{Binding GiaNhapHienThi}"
                                                     Width="95">
                                     <DataGridTextColumn.ElementStyle>
@@ -913,11 +915,13 @@
                                                 </TextBlock.Style>
                                             </TextBlock>
                                             <TextBox x:Name="txt_MaNhom"
+                                                     IsReadOnly="True"
                                                      BorderThickness="0"
                                                      Background="Transparent"
                                                      FontSize="12.5"
+                                                     Foreground="{StaticResource TextSecondaryBrush}"
                                                      VerticalContentAlignment="Center"
-                                                     ToolTip="Mã nhóm hàng (VD: NH-OC)" />
+                                                     ToolTip="Mã nhóm tự động sinh từ CSDL (INT IDENTITY)" />
                                         </Grid>
                                     </Border>
 
@@ -1059,11 +1063,13 @@
                                                 </TextBlock.Style>
                                             </TextBlock>
                                             <TextBox x:Name="txt_MaKhoBe"
+                                                     IsReadOnly="True"
                                                      BorderThickness="0"
                                                      Background="Transparent"
                                                      FontSize="12.5"
+                                                     Foreground="{StaticResource TextSecondaryBrush}"
                                                      VerticalContentAlignment="Center"
-                                                     ToolTip="Mã kho bể (VD: BE-C1)" />
+                                                     ToolTip="Mã kho bể tự động sinh từ CSDL (INT IDENTITY)" />
                                         </Grid>
                                     </Border>
 
