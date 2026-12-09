@@ -171,6 +171,42 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Căn lề tiêu đề cột DataGrid đồng bộ với dữ liệu bên dưới -->
+        <Style x:Key="RightHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F8FAFC" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="8,7" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+        <Style x:Key="CenterHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F8FAFC" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="8,7" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+
+        <!-- Viền xanh nổi cho ô nhập khi đang đứng bằng bàn phím -->
+        <Style x:Key="FocusInputBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
+                    <Setter Property="BorderThickness" Value="1.5" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -559,10 +595,7 @@
 
                             <Border Grid.Column="4"
                                     Height="34"
-                                    Background="{StaticResource SurfaceWhiteBrush}"
-                                    BorderBrush="{StaticResource BorderLightBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="6"
+                                    Style="{StaticResource FocusInputBorderStyle}"
                                     Padding="10,0">
                                 <Grid VerticalAlignment="Center">
                                     <TextBlock x:Name="lbl_PlaceholderGhiChuGia"
@@ -583,7 +616,7 @@
                             <Button x:Name="btn_DatLaiBangGia"
                                     Grid.Column="6"
                                     Content="Hoàn tác"
-                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Style="{StaticResource SecondaryHoverButtonStyle}"
                                     Click="btn_DatLaiBangGia_Click" />
 
                             <Button x:Name="btn_LuuBangGiaNgay"
@@ -596,8 +629,13 @@
                                     Foreground="{StaticResource SurfaceWhiteBrush}"
                                     Background="{StaticResource SuccessStrongBrush}"
                                     BorderThickness="0"
+                                    FocusVisualStyle="{x:Null}"
+                                    RenderTransformOrigin="0.5,0.5"
                                     Cursor="Hand"
                                     Click="btn_LuuBangGiaNgay_Click">
+                                <Button.RenderTransform>
+                                    <ScaleTransform ScaleX="1" ScaleY="1" />
+                                </Button.RenderTransform>
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="Bd"
@@ -609,6 +647,11 @@
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="Bd" Property="Background" Value="#15803D" />
+                                            </Trigger>
+                                            <Trigger Property="IsFocused" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#15803D" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#86EFAC" />
+                                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
                                             </Trigger>
                                             <Trigger Property="IsEnabled" Value="False">
                                                 <Setter Property="Opacity" Value="0.5" />
@@ -628,7 +671,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Mã hàng"
                                                     Binding="{Binding MaSKU}"
-                                                    Width="95" />
+                                                    Width="112" />
                                 <DataGridTextColumn Header="Tên mặt hàng"
                                                     Binding="{Binding TenMH}"
                                                     Width="1.5*" />
@@ -637,7 +680,8 @@
                                                     Width="1.2*" />
                                 <DataGridTextColumn Header="Giá nhập"
                                                     Binding="{Binding GiaNhapGanNhat, StringFormat={}{0:N0}}"
-                                                    Width="88">
+                                                    HeaderStyle="{StaticResource RightHeaderStyle}"
+                                                    Width="92">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="HorizontalAlignment" Value="Right" />
@@ -647,7 +691,9 @@
                                 </DataGridTextColumn>
 
                                 <!-- Ô sửa giá lẻ hôm nay -->
-                                <DataGridTemplateColumn Header="Giá lẻ hôm nay" Width="115">
+                                <DataGridTemplateColumn Header="Giá lẻ hôm nay"
+                                                        HeaderStyle="{StaticResource RightHeaderStyle}"
+                                                        Width="115">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBox x:Name="txt_GiaLeInline"
@@ -670,14 +716,16 @@
                                 </DataGridTemplateColumn>
 
                                 <!-- Biên lãi lẻ -->
-                                <DataGridTemplateColumn Header="Biên lãi lẻ" Width="88">
+                                <DataGridTemplateColumn Header="Biên lãi lẻ"
+                                                        HeaderStyle="{StaticResource CenterHeaderStyle}"
+                                                        Width="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding BienLaiLeHienThi}"
                                                        ToolTip="{Binding LoiNhuanLeTooltip}"
                                                        FontSize="12.5"
                                                        FontWeight="Bold"
-                                                       HorizontalAlignment="Right">
+                                                       HorizontalAlignment="Center">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="{StaticResource SuccessStrongBrush}" />
@@ -697,7 +745,9 @@
                                 </DataGridTemplateColumn>
 
                                 <!-- Ô sửa giá sỉ hôm nay -->
-                                <DataGridTemplateColumn Header="Giá sỉ hôm nay" Width="115">
+                                <DataGridTemplateColumn Header="Giá sỉ hôm nay"
+                                                        HeaderStyle="{StaticResource RightHeaderStyle}"
+                                                        Width="115">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBox x:Name="txt_GiaSiInline"
@@ -721,13 +771,15 @@
                                 </DataGridTemplateColumn>
 
                                 <!-- Biên lãi sỉ -->
-                                <DataGridTemplateColumn Header="Biên lãi sỉ" Width="88">
+                                <DataGridTemplateColumn Header="Biên lãi sỉ"
+                                                        HeaderStyle="{StaticResource CenterHeaderStyle}"
+                                                        Width="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding BienLaiSiHienThi}"
                                                        FontSize="12.5"
                                                        FontWeight="Bold"
-                                                       HorizontalAlignment="Right">
+                                                       HorizontalAlignment="Center">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="{StaticResource SuccessStrongBrush}" />
@@ -749,13 +801,16 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTemplateColumn Header="Lịch sử" Width="80">
+                                <DataGridTemplateColumn Header="Lịch sử"
+                                                        HeaderStyle="{StaticResource CenterHeaderStyle}"
+                                                        Width="78">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Button Content="Xem"
                                                     Tag="{Binding}"
+                                                    HorizontalAlignment="Center"
                                                     Height="26"
-                                                    Padding="10,0"
+                                                    Padding="12,0"
                                                     FontSize="11.5"
                                                     FontWeight="SemiBold"
                                                     Foreground="{StaticResource PrimaryBlueBrush}"
@@ -842,10 +897,7 @@
 
                                     <Border Grid.Row="0" Grid.Column="0"
                                             Height="32"
-                                            Background="{StaticResource SurfaceWhiteBrush}"
-                                            BorderBrush="{StaticResource BorderLightBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
+                                            Style="{StaticResource FocusInputBorderStyle}"
                                             Padding="8,0">
                                         <Grid VerticalAlignment="Center">
                                             <TextBlock Text="Mã nhóm" FontSize="12.5" Foreground="#94A3B8" IsHitTestVisible="False" VerticalAlignment="Center">
@@ -871,10 +923,7 @@
 
                                     <Border Grid.Row="0" Grid.Column="2"
                                             Height="32"
-                                            Background="{StaticResource SurfaceWhiteBrush}"
-                                            BorderBrush="{StaticResource BorderLightBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
+                                            Style="{StaticResource FocusInputBorderStyle}"
                                             Padding="8,0">
                                         <Grid VerticalAlignment="Center">
                                             <TextBlock Text="Tên nhóm hàng..." FontSize="12.5" Foreground="#94A3B8" IsHitTestVisible="False" VerticalAlignment="Center">
@@ -900,10 +949,7 @@
 
                                     <Border Grid.Row="0" Grid.Column="4"
                                             Height="32"
-                                            Background="{StaticResource SurfaceWhiteBrush}"
-                                            BorderBrush="{StaticResource BorderLightBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
+                                            Style="{StaticResource FocusInputBorderStyle}"
                                             Padding="8,0">
                                         <Grid VerticalAlignment="Center">
                                             <TextBlock Text="Ngưỡng sỉ (kg)" FontSize="12" Foreground="#94A3B8" IsHitTestVisible="False" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -931,12 +977,12 @@
                                     <StackPanel Grid.Row="2" Grid.ColumnSpan="5" Orientation="Horizontal">
                                         <Button x:Name="btn_ThemNhomHang"
                                                 Content="+ Thêm nhóm"
-                                                Style="{StaticResource PrimaryButtonStyle}"
+                                                Style="{StaticResource PrimaryHoverButtonStyle}"
                                                 Height="30"
                                                 Click="btn_ThemNhomHang_Click" />
                                         <Button x:Name="btn_LuuNhomHang"
                                                 Content="Cập nhật nhóm đang chọn"
-                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Style="{StaticResource SecondaryHoverButtonStyle}"
                                                 Height="30"
                                                 Margin="8,0,0,0"
                                                 Click="btn_LuuNhomHang_Click" />
@@ -997,10 +1043,7 @@
 
                                     <Border Grid.Row="0" Grid.Column="0"
                                             Height="32"
-                                            Background="{StaticResource SurfaceWhiteBrush}"
-                                            BorderBrush="{StaticResource BorderLightBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
+                                            Style="{StaticResource FocusInputBorderStyle}"
                                             Padding="8,0">
                                         <Grid VerticalAlignment="Center">
                                             <TextBlock Text="Mã kho/bể" FontSize="12.5" Foreground="#94A3B8" IsHitTestVisible="False" VerticalAlignment="Center">
@@ -1026,10 +1069,7 @@
 
                                     <Border Grid.Row="0" Grid.Column="2"
                                             Height="32"
-                                            Background="{StaticResource SurfaceWhiteBrush}"
-                                            BorderBrush="{StaticResource BorderLightBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
+                                            Style="{StaticResource FocusInputBorderStyle}"
                                             Padding="8,0">
                                         <Grid VerticalAlignment="Center">
                                             <TextBlock Text="Tên kho hoặc bể chứa..." FontSize="12.5" Foreground="#94A3B8" IsHitTestVisible="False" VerticalAlignment="Center">
@@ -1059,10 +1099,7 @@
 
                                     <Border Grid.Row="0" Grid.Column="6"
                                             Height="32"
-                                            Background="{StaticResource SurfaceWhiteBrush}"
-                                            BorderBrush="{StaticResource BorderLightBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
+                                            Style="{StaticResource FocusInputBorderStyle}"
                                             Padding="8,0">
                                         <Grid VerticalAlignment="Center">
                                             <TextBlock Text="Sức chứa" FontSize="12" Foreground="#94A3B8" IsHitTestVisible="False" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -1090,12 +1127,12 @@
                                     <StackPanel Grid.Row="2" Grid.ColumnSpan="7" Orientation="Horizontal">
                                         <Button x:Name="btn_ThemKhoBe"
                                                 Content="+ Thêm kho bể"
-                                                Style="{StaticResource PrimaryButtonStyle}"
+                                                Style="{StaticResource PrimaryHoverButtonStyle}"
                                                 Height="30"
                                                 Click="btn_ThemKhoBe_Click" />
                                         <Button x:Name="btn_LuuKhoBe"
                                                 Content="Cập nhật kho đang chọn"
-                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Style="{StaticResource SecondaryHoverButtonStyle}"
                                                 Height="30"
                                                 Margin="8,0,0,0"
                                                 Click="btn_LuuKhoBe_Click" />
@@ -1111,7 +1148,10 @@
                                         <DataGridTextColumn Header="Mã" Binding="{Binding MaKhoBe}" Width="75" />
                                         <DataGridTextColumn Header="Tên kho / bể" Binding="{Binding TenKhoBe}" Width="*" />
                                         <DataGridTextColumn Header="Phân loại" Binding="{Binding LoaiKhoBe}" Width="115" />
-                                        <DataGridTextColumn Header="Đang chứa / Sức chứa" Binding="{Binding CongSuatHienThi}" Width="130">
+                                        <DataGridTextColumn Header="Đang chứa / Sức chứa"
+                                                            Binding="{Binding CongSuatHienThi}"
+                                                            HeaderStyle="{StaticResource RightHeaderStyle}"
+                                                            Width="140">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="HorizontalAlignment" Value="Right" />
