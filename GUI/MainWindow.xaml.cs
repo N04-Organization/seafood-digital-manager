@@ -70,6 +70,11 @@ public partial class MainWindow : Window
         {
             posView.QuayLaiQuanLyRequested += (_, _) => ThoatCheDoPOS();
         }
+        else if (view is ucTongQuan tongQuanView)
+        {
+            tongQuanView.CanhBaoTongHopChanged += CapNhatCanhBaoTon;
+            CapNhatCanhBaoTon(tongQuanView.TongSoCanhBao);
+        }
 
         if (!taoMoi)
         {
@@ -104,7 +109,7 @@ public partial class MainWindow : Window
         }
 
         pnl_NavBar.Visibility = Visibility.Collapsed;
-        cc_MainContent.Margin = new Thickness(10);
+        cc_MainContent.Margin = new Thickness(0);
         ChuyenManHinh(LayManHinh(() => new ucBanHangPOS()), null);
     }
 
