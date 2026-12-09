@@ -1,0 +1,314 @@
+<Window x:Class="GUI.Views.winHoaDonThanhToan"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hóa đơn thanh toán &amp; mã QR"
+        Width="426"
+        MaxHeight="780"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="#E2E8F0"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Cuộn phần tờ hóa đơn nếu danh sách hàng dài -->
+        <ScrollViewer Grid.Row="0"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel HorizontalAlignment="Center" Margin="4">
+                <Border x:Name="pnl_PhieuIn"
+                        Width="360"
+                        Background="#FFFFFF">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="10"
+                                          ShadowDepth="2"
+                                          Direction="270"
+                                          Opacity="0.12"
+                                          Color="#0F172A" />
+                    </Border.Effect>
+
+                    <StackPanel>
+                        <StackPanel Margin="22,20,22,16">
+                            <!-- Tiêu đề cửa hàng & chứng từ -->
+                            <TextBlock Text="THỦY HẢI SẢN TƯƠI SỐNG"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       Foreground="#0F172A"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock x:Name="lbl_LoaiChungTu"
+                                       Text="HÓA ĐƠN BÁN LẺ "
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="#334155"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,3,0,0" />
+                            <TextBlock x:Name="lbl_ThoiGianKhach"
+                                       FontSize="11.5"
+                                       Foreground="#64748B"
+                                       HorizontalAlignment="Center"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Margin="0,4,0,0" />
+                            <TextBlock x:Name="lbl_TrangThaiChungTu"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="#0070F4"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,2,0,10" />
+
+                            <!-- Danh sách chi tiết mặt hàng -->
+                            <Border BorderBrush="#CBD5E1"
+                                    BorderThickness="0,1,0,0"
+                                    Padding="0,8,0,6">
+                                <ItemsControl x:Name="ic_ChiTietIn">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="64" />
+                                                    <ColumnDefinition Width="74" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding TenSKU}"
+                                                               FontSize="12"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#1E293B"
+                                                               TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding DonGiaHienThi, StringFormat=ĐG: {0}}"
+                                                               FontSize="11"
+                                                               Foreground="#64748B" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding SoLuongHienThi}"
+                                                           FontSize="12"
+                                                           Foreground="#334155"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Top" />
+                                                <TextBlock Grid.Column="2"
+                                                           Text="{Binding ThanhTienHienThi}"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#0F172A"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Top" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+
+                            <!-- Đường kẻ ngang đậm giống mẫu hóa đơn -->
+                            <Border Height="1" Background="#1E293B" Margin="0,4,0,12" />
+
+                            <!-- Khối THANH TOÁN -->
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock DockPanel.Dock="Right"
+                                           x:Name="lbl_TongThanhToan"
+                                           Text="0đ"
+                                           FontSize="17"
+                                           FontWeight="Bold"
+                                           Foreground="#0F172A" />
+                                <TextBlock Text="THANH TOÁN"
+                                           FontSize="17"
+                                           FontWeight="Bold"
+                                           Foreground="#0F172A" />
+                            </DockPanel>
+
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock DockPanel.Dock="Right"
+                                           x:Name="lbl_SoTienPhuongThuc"
+                                           Text="0 đ"
+                                           FontSize="13.5"
+                                           Foreground="#1E293B" />
+                                <TextBlock x:Name="lbl_PhuongThuc"
+                                           Text="Tiền mặt"
+                                           FontSize="13.5"
+                                           Foreground="#1E293B" />
+                            </DockPanel>
+
+                            <!-- Chi tiết Tiền khách đưa / Tiền thừa khi trả tiền mặt -->
+                            <StackPanel x:Name="pnl_TienMat">
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="Tiền khách đưa"
+                                               FontSize="13.5"
+                                               Foreground="#1E293B"
+                                               VerticalAlignment="Center" />
+                                    <TextBox x:Name="txt_TienKhachDua"
+                                             Grid.Column="1"
+                                             MinWidth="110"
+                                             Padding="6,2"
+                                             FontSize="13.5"
+                                             Foreground="#0F172A"
+                                             BorderBrush="#CBD5E1"
+                                             BorderThickness="0,0,0,1"
+                                             Background="Transparent"
+                                             HorizontalContentAlignment="Right"
+                                             TextChanged="txt_TienKhachDua_TextChanged" />
+                                </Grid>
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock DockPanel.Dock="Right"
+                                               x:Name="lbl_TienThua"
+                                               Text="0"
+                                               FontSize="13.5"
+                                               Foreground="#1E293B" />
+                                    <TextBlock Text="Tiền thừa"
+                                               FontSize="13.5"
+                                               Foreground="#1E293B" />
+                                </DockPanel>
+                            </StackPanel>
+
+                            <!-- Chi tiết tài khoản VietQR khi chuyển khoản -->
+                            <StackPanel x:Name="pnl_ChuyenKhoan" Visibility="Collapsed">
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock DockPanel.Dock="Right"
+                                               x:Name="lbl_TenNganHang"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#1E293B" />
+                                    <TextBlock Text="Ngân hàng"
+                                               FontSize="12.5"
+                                               Foreground="#475569" />
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock DockPanel.Dock="Right"
+                                               x:Name="lbl_SoTaiKhoan"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#1E293B" />
+                                    <TextBlock Text="Số tài khoản"
+                                               FontSize="12.5"
+                                               Foreground="#475569" />
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock DockPanel.Dock="Right"
+                                               x:Name="lbl_NoiDungCK"
+                                               FontSize="12.5"
+                                               FontWeight="Bold"
+                                               Foreground="#0070F4" />
+                                    <TextBlock Text="Nội dung CK"
+                                               FontSize="12.5"
+                                               Foreground="#475569" />
+                                </DockPanel>
+                            </StackPanel>
+
+                            <Border Height="1" Background="#1E293B" Margin="0,10,0,12" />
+
+                            <!-- Mã QR VietQR thật quét được + Mã số hóa đơn & Nội dung chuyển khoản -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                                    <TextBlock Text="Quét VietQR thanh toán"
+                                               FontSize="12"
+                                               Foreground="#1E293B"
+                                               HorizontalAlignment="Center"
+                                               Margin="0,0,0,6" />
+                                    <Image x:Name="img_QrThanhToan"
+                                           Width="134"
+                                           Height="134"
+                                           Stretch="Uniform"
+                                           RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Mã số hóa đơn"
+                                               FontSize="11.5"
+                                               Foreground="#64748B" />
+                                    <TextBlock x:Name="lbl_MaSoHoaDon"
+                                               FontSize="13"
+                                               FontWeight="Bold"
+                                               Foreground="#0F172A"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,10" />
+
+                                    <TextBlock Text="Nội dung chuyển khoản"
+                                               FontSize="11.5"
+                                               Foreground="#64748B" />
+                                    <TextBlock x:Name="lbl_NoiDungCKQr"
+                                               FontSize="12.5"
+                                               FontWeight="Bold"
+                                               Foreground="#0070F4"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Height="1" Background="#1E293B" Margin="0,12,0,10" />
+
+                            <!-- Mã số thuế & Số HĐ -->
+                            <TextBlock x:Name="lbl_MaSoThue"
+                                       Text="Mã số thuế: 0321233125"
+                                       FontSize="12.5"
+                                       Foreground="#1E293B" />
+                            <TextBlock x:Name="lbl_KhSoHoaDon"
+                                       Text="KH - Số HĐ: HBL-20261208-000001"
+                                       FontSize="12.5"
+                                       Foreground="#1E293B"
+                                       Margin="0,3,0,0" />
+                            <TextBlock x:Name="lbl_GhiChuPhieu"
+                                       FontSize="11.5"
+                                       Foreground="#64748B"
+                                       TextWrapping="Wrap"
+                                       Margin="0,4,0,0"
+                                       Visibility="Collapsed" />
+
+                            <!-- Đường kẻ màu nhấn + tên phần mềm cuối phiếu -->
+                            <Border Height="2" Background="#F97316" Margin="0,12,0,8" />
+                            <TextBlock Text="SeafoodPOS"
+                                       FontSize="17"
+                                       FontWeight="Bold"
+                                       Foreground="#F97316"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- Răng cưa giấy in nhiệt ở mép dưới -->
+                        <Path Fill="#E2E8F0"
+                              Height="8"
+                              Stretch="Fill"
+                              Data="M0,8 L8,0 L16,8 L24,0 L32,8 L40,0 L48,8 L56,0 L64,8 L72,0 L80,8 L88,0 L96,8 L104,0 L112,8 L120,0 L128,8 L136,0 L144,8 L152,0 L160,8 L168,0 L176,8 L184,0 L192,8 L200,0 L208,8 L216,0 L224,8 L232,0 L240,8 L248,0 L256,8 L264,0 L272,8 L280,0 L288,8 L296,0 L304,8 L312,0 L320,8 L328,0 L336,8 L344,0 L352,8 L360,0 L360,8 Z" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Cụm nút thao tác ở đáy hộp thoại -->
+        <DockPanel Grid.Row="1" Margin="0,12,0,0" LastChildFill="False">
+            <Button x:Name="btn_InChungTu"
+                    DockPanel.Dock="Left"
+                    Content="🖨 In hóa đơn"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Click="btn_InChungTu_Click" />
+
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="btn_HuyBo"
+                        Content="Hủy"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,8,0"
+                        Click="btn_HuyBo_Click" />
+                <Button x:Name="btn_XacNhanThanhToan"
+                        Content="Hoàn tất thanh toán"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Click="btn_XacNhanThanhToan_Click" />
+                <Button x:Name="btn_Dong"
+                        Content="Đóng"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Visibility="Collapsed"
+                        Click="btn_Dong_Click" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>
