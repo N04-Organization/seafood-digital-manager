@@ -1,6 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using GUI.BLL;
 using GUI.Views;
 
 namespace GUI;
@@ -12,6 +16,7 @@ public partial class MainWindow : Window
     private Button? _btnDangChon;
     private Button? _btnTruocKhiPOS;
     private string _vaiTroHienTai = "ChuSoHuu";
+    private readonly DispatcherTimer _dongHo = new();
 
     public event EventHandler? DoiMatKhauRequested;
     public event EventHandler? DangXuatRequested;
@@ -33,7 +38,99 @@ public partial class MainWindow : Window
             [btn_NavHeThong] = () => new ucHeThong()
         };
 
+        KhoDuLieuChung.DuLieuThayDoi += CapNhatCanhBaoTuKhoChung;
+        Closed += (_, _) =>
+        {
+            KhoDuLieuChung.DuLieuThayDoi -= CapNhatCanhBaoTuKhoChung;
+            _dongHo.Stop();
+        };
+
         ApDungPhanQuyen(_vaiTroHienTai);
+        CapNhatCanhBaoTuKhoChung();
+        KhoiDongDongHo();
+    }
+
+    private void KhoiDongDongHo()
+    {
+        lbl_ThoiGianHeThong.Text = DateTime.Now.ToString("dd/MM/yyyy  •  HH:mm:ss");
+        _dongHo.Interval = TimeSpan.FromSeconds(1);
+        _dongHo.Tick += (_, _) => lbl_ThoiGianHeThong.Text = DateTime.Now.ToString("dd/MM/yyyy  •  HH:mm:ss");
+        _dongHo.Start();
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        Key phim = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        // Esc: Đang ở POS -> quay lại quản lý; đang ở phân hệ khác -> quay về Tổng quan
+        if (phim == Key.Escape)
+        {
+            if (Keyboard.FocusedElement is DependencyObject focused)
+            {
+                DependencyObject? cur = focused;
+                while (cur is not null)
+                {
+                    if (cur is ComboBox { IsDropDownOpen: true })
+                        return;
+                    cur = VisualTreeHelper.GetParent(cur);
+                }
+            }
+
+            if (cc_MainContent.Content is ucBanHangPOS)
+            {
+                ThoatCheDoPOS();
+                e.Handled = true;
+                return;
+            }
+
+            if (_btnDangChon != btn_NavTongQuan && btn_NavTongQuan.Visibility == Visibility.Visible)
+            {
+                ChuyenManHinh(LayManHinh(_dsManHinh[btn_NavTongQuan]), btn_NavTongQuan);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        // F10: Bật/tắt nhanh chế độ Bán hàng POS
+        if (phim == Key.F10 && btn_MoBanHangPOS.Visibility == Visibility.Visible)
+        {
+            if (cc_MainContent.Content is ucBanHangPOS)
+                ThoatCheDoPOS();
+            else
+                MoCheDoPOS();
+            e.Handled = true;
+            return;
+        }
+
+        // Ctrl + 1 -> Ctrl + 8: Chuyển nhanh giữa 8 phân hệ
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        {
+            Button? nutDich = phim switch
+            {
+                Key.D1 or Key.NumPad1 => btn_NavTongQuan,
+                Key.D2 or Key.NumPad2 => btn_NavHangHoa,
+                Key.D3 or Key.NumPad3 => btn_NavThuMua,
+                Key.D4 or Key.NumPad4 => btn_NavDonHang,
+                Key.D5 or Key.NumPad5 => btn_NavDoiTac,
+                Key.D6 or Key.NumPad6 => btn_NavCongNo,
+                Key.D7 or Key.NumPad7 => btn_NavBaoCao,
+                Key.D8 or Key.NumPad8 => btn_NavHeThong,
+                _ => null
+            };
+
+            if (nutDich is not null && nutDich.Visibility == Visibility.Visible && _dsManHinh.TryGetValue(nutDich, out Func<UserControl>? factory))
+            {
+                pnl_NavBar.Visibility = Visibility.Visible;
+                cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
+                ChuyenManHinh(LayManHinh(factory), nutDich);
+                e.Handled = true;
+            }
+        }
+    }
+
+    private void CapNhatCanhBaoTuKhoChung()
+    {
+        CapNhatCanhBaoTon(KhoDuLieuChung.TinhTongSoCanhBao());
     }
 
     public void ChuyenManHinh(UserControl viewMoi, Button? btnActive)
@@ -70,10 +167,9 @@ public partial class MainWindow : Window
         {
             posView.QuayLaiQuanLyRequested += (_, _) => ThoatCheDoPOS();
         }
-        else if (view is ucTongQuan tongQuanView)
+        else if (view is ucHangHoaGia hangHoaView)
         {
-            tongQuanView.CanhBaoTongHopChanged += CapNhatCanhBaoTon;
-            CapNhatCanhBaoTon(tongQuanView.TongSoCanhBao);
+            hangHoaView.ApDungPhanQuyen(_vaiTroHienTai);
         }
 
         if (!taoMoi)
@@ -131,6 +227,12 @@ public partial class MainWindow : Window
     public void ApDungPhanQuyen(string vaiTro)
     {
         _vaiTroHienTai = vaiTro;
+
+        if (_cacheManHinh.TryGetValue(typeof(ucHangHoaGia), out UserControl? cachedView) &&
+            cachedView is ucHangHoaGia hangHoaView)
+        {
+            hangHoaView.ApDungPhanQuyen(vaiTro);
+        }
 
         if (vaiTro == "ChuSoHuu")
         {

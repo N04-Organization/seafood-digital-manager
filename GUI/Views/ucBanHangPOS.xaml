@@ -310,7 +310,7 @@
                                                                  Foreground="{StaticResource TextPrimaryBrush}"
                                                                  HorizontalContentAlignment="Right"
                                                                  VerticalContentAlignment="Center"
-                                                                 Text="{Binding SoLuongKg, Mode=OneTime, StringFormat=0.000}"
+                                                                 Text="{Binding SoLuongKg, Mode=OneTime, StringFormat=0.0}"
                                                                  Loaded="txt_SoLuongKg_Loaded"
                                                                  PreviewTextInput="txt_SoLuongDecimal_PreviewTextInput"
                                                                  TextChanged="txt_SoLuongKg_TextChanged"

@@ -21,7 +21,6 @@
                                        FontWeight="Bold"
                                        Foreground="{StaticResource TextPrimaryBrush}" />
                             <TextBlock DockPanel.Dock="Right"
-                                       Text="Cập nhật theo dữ liệu điều hành tại cửa hàng"
                                        FontSize="12"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        VerticalAlignment="Center" />
@@ -37,12 +36,14 @@
                                     <TextBlock Text="Doanh thu hôm nay"
                                                FontSize="12"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock Text="42.850.000 đ"
+                                    <TextBlock x:Name="lbl_DoanhThuHomNay"
+                                               Text="0 đ"
                                                FontSize="19"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource PrimaryBlueBrush}"
                                                Margin="0,6,0,2" />
-                                    <TextBlock Text="18 đơn bán lẻ • 6 đơn sỉ"
+                                    <TextBlock x:Name="lbl_ChiTietDonHomNay"
+                                               Text="0 đơn bán lẻ • 0 đơn sỉ"
                                                FontSize="11.5"
                                                Foreground="{StaticResource BrandAccentBrush}" />
                                 </StackPanel>
@@ -57,7 +58,8 @@
                                     <TextBlock Text="Đơn sỉ đang giao"
                                                FontSize="12"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock Text="5 phiếu"
+                                    <TextBlock x:Name="lbl_DonSiDangGiao"
+                                               Text="0 phiếu"
                                                FontSize="19"
                                                FontWeight="Bold"
                                                Foreground="#15803D"
@@ -127,75 +129,36 @@
                                        VerticalAlignment="Center" />
                         </DockPanel>
 
-                        <!-- Nhóm 1 -->
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="180" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="120" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Tôm các loại (Sú, Thẻ, Càng)" FontSize="13" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Height="16" Background="#F1F5F9" CornerRadius="4" Margin="10,0">
-                                <Border HorizontalAlignment="Left" Width="320" Background="#0070F4" CornerRadius="4" />
-                            </Border>
-                            <TextBlock Grid.Column="2" Text="16.400.000 đ" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
-
-                        <!-- Nhóm 2 -->
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="180" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="120" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Cua - Ghẹ sống" FontSize="13" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Height="16" Background="#F1F5F9" CornerRadius="4" Margin="10,0">
-                                <Border HorizontalAlignment="Left" Width="230" Background="#0EA5E9" CornerRadius="4" />
-                            </Border>
-                            <TextBlock Grid.Column="2" Text="11.200.000 đ" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
-
-                        <!-- Nhóm 3 -->
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="180" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="120" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Cá biển tươi (Mú, Thu, Bớp)" FontSize="13" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Height="16" Background="#F1F5F9" CornerRadius="4" Margin="10,0">
-                                <Border HorizontalAlignment="Left" Width="170" Background="#10B981" CornerRadius="4" />
-                            </Border>
-                            <TextBlock Grid.Column="2" Text="8.350.000 đ" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
-
-                        <!-- Nhóm 4 -->
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="180" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="120" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Mực - Bạch tuộc" FontSize="13" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Height="16" Background="#F1F5F9" CornerRadius="4" Margin="10,0">
-                                <Border HorizontalAlignment="Left" Width="95" Background="#8B5CF6" CornerRadius="4" />
-                            </Border>
-                            <TextBlock Grid.Column="2" Text="4.200.000 đ" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
-
-                        <!-- Nhóm 5 -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="180" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="120" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Hàng cao cấp (Tôm hùm, Bào ngư)" FontSize="13" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Height="16" Background="#F1F5F9" CornerRadius="4" Margin="10,0">
-                                <Border HorizontalAlignment="Left" Width="60" Background="#EC4899" CornerRadius="4" />
-                            </Border>
-                            <TextBlock Grid.Column="2" Text="2.700.000 đ" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
+                        <ItemsControl x:Name="ic_DoanhThuNhom">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="195" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="120" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding TenNhom}"
+                                                   FontSize="13"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" />
+                                        <Border Grid.Column="1" Height="16" Background="#F1F5F9" CornerRadius="4" Margin="10,0">
+                                            <Border HorizontalAlignment="Left"
+                                                    Width="{Binding ChieuRongThanh}"
+                                                    Background="{Binding MauHex}"
+                                                    CornerRadius="4" />
+                                        </Border>
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding DoanhThuHienThi}"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -245,7 +208,7 @@
                               Grid.Row="1"
                               Style="{StaticResource DashboardDataGridStyle}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Tên SKU"
+                            <DataGridTextColumn Header="Tên mặt hàng"
                                                 Binding="{Binding TenSKU}"
                                                 Width="1.45*" />
                             <DataGridTextColumn Header="Kho bể mặc định"

@@ -40,7 +40,7 @@
                                        Foreground="#0F172A"
                                        HorizontalAlignment="Center" />
                             <TextBlock x:Name="lbl_LoaiChungTu"
-                                       Text="HÓA ĐƠN BÁN LẺ (NHIỆT K80)"
+                                       Text="HÓA ĐƠN BÁN LẺ "
                                        FontSize="12.5"
                                        FontWeight="SemiBold"
                                        Foreground="#334155"

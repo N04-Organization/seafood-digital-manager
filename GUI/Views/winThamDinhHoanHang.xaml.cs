@@ -5,6 +5,7 @@ namespace GUI.Views;
 
 public partial class winThamDinhHoanHang : Window
 {
+    public int MaHuongXuLy { get; private set; } = 1;
     public string HuongXuLyDaChon { get; private set; } = string.Empty;
 
     public winThamDinhHoanHang(ChoDuyetHoanHangDTO donHoan)
@@ -20,14 +21,17 @@ public partial class winThamDinhHoanHang : Window
     {
         if (rad_TaiNhapBe.IsChecked == true)
         {
+            MaHuongXuLy = 1;
             HuongXuLyDaChon = "Tái nhập kho bể & giảm trừ công nợ";
         }
         else if (rad_HaCapThanhLy.IsChecked == true)
         {
+            MaHuongXuLy = 2;
             HuongXuLyDaChon = "Hạ cấp ướp đá thanh lý";
         }
         else
         {
+            MaHuongXuLy = 3;
             HuongXuLyDaChon = "Xuất hủy hao hụt";
         }
 
