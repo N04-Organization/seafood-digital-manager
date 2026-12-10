@@ -15,9 +15,19 @@ public sealed class FinanceController : ControllerBase
 
     public FinanceController(IFinanceService finance) => _finance = finance;
 
+    [HttpGet("receipts")]
+    public async Task<ActionResult<IReadOnlyList<PhieuThuDto>>> GetReceipts(
+        [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] int? maKH, [FromQuery] byte? trangThai, CancellationToken ct)
+        => Ok(await _finance.GetReceiptsAsync(fromDate, toDate, maKH, trangThai, ct));
+
     [HttpPost("receipts")]
     public async Task<ActionResult<CreatedVoucherResponse>> CollectDebt([FromBody] LapPhieuThuNoRequest request, CancellationToken ct)
         => Ok(await _finance.CollectCustomerDebtAsync(User.GetUserId(), request, ct));
+
+    [HttpGet("payments")]
+    public async Task<ActionResult<IReadOnlyList<PhieuChiDto>>> GetPayments(
+        [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] int? maNCC, [FromQuery] byte? trangThai, CancellationToken ct)
+        => Ok(await _finance.GetPaymentsAsync(fromDate, toDate, maNCC, trangThai, ct));
 
     [HttpPost("payments")]
     public async Task<ActionResult<CreatedVoucherResponse>> PayDebt([FromBody] LapPhieuChiTraNoRequest request, CancellationToken ct)
@@ -66,6 +76,12 @@ public sealed class FinanceController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<BaoCaoPnLNgayDto>>> GetDailyPnL(
         [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, CancellationToken ct)
         => Ok(await _finance.GetDailyPnLAsync(fromDate, toDate, ct));
+
+    [Authorize(Roles = UserRoles.ChuSoHuu)]
+    [HttpGet("reports/top-products")]
+    public async Task<ActionResult<IReadOnlyList<TopMatHangBanChayDto>>> GetTopProducts(
+        [FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] int top = 20, CancellationToken ct = default)
+        => Ok(await _finance.GetTopProductsReportAsync(fromDate, toDate, top, ct));
 
     [Authorize(Roles = UserRoles.ChuSoHuu)]
     [HttpGet("audit")]

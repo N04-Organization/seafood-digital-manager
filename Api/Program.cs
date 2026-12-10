@@ -78,6 +78,7 @@ builder.Services.AddScoped<IProcurementService, SpProcurementService>();
 builder.Services.AddScoped<IOrderService, SpOrderService>();
 builder.Services.AddScoped<IInventoryService, SpInventoryService>();
 builder.Services.AddScoped<IFinanceService, SpFinanceService>();
+builder.Services.AddScoped<ISystemMaintenanceService, SystemMaintenanceService>();
 
 var app = builder.Build();
 

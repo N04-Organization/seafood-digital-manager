@@ -73,9 +73,19 @@ public interface IFinanceService
     Task ConfirmVietQrStatementAsync(int maChuSoHuu, long maPT, CancellationToken ct = default);
 
     Task<IReadOnlyList<SoQuyNgayDto>> GetDailyCashbookAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct = default);
+    Task<IReadOnlyList<PhieuThuDto>> GetReceiptsAsync(DateTime? fromDate, DateTime? toDate, int? maKH, byte? trangThai, CancellationToken ct = default);
+    Task<IReadOnlyList<PhieuChiDto>> GetPaymentsAsync(DateTime? fromDate, DateTime? toDate, int? maNCC, byte? trangThai, CancellationToken ct = default);
     Task<IReadOnlyList<VietQRChuaDoiSoatDto>> GetUnreconciledVietQrAsync(CancellationToken ct = default);
     Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, CancellationToken ct = default);
     Task<IReadOnlyList<LoiNhuanGopHoaDonDto>> GetGrossProfitByOrderAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct = default);
     Task<IReadOnlyList<BaoCaoPnLNgayDto>> GetDailyPnLAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct = default);
+    Task<IReadOnlyList<TopMatHangBanChayDto>> GetTopProductsReportAsync(DateTime? fromDate, DateTime? toDate, int top, CancellationToken ct = default);
     Task<IReadOnlyList<KiemToanSoDuDto>> GetBalanceAuditAsync(CancellationToken ct = default);
+}
+
+public interface ISystemMaintenanceService
+{
+    Task<SystemInfoDto> GetSystemInfoAsync(CancellationToken ct = default);
+    Task<BackupDatabaseResponse> BackupDatabaseAsync(BackupDatabaseRequest request, CancellationToken ct = default);
+    Task RestoreDatabaseAsync(RestoreDatabaseRequest request, CancellationToken ct = default);
 }

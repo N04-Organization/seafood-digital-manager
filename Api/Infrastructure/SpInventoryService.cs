@@ -29,9 +29,11 @@ public sealed class SpInventoryService : IInventoryService
                    tk.MaTK, tk.MaMH, mh.MaSKU, mh.TenMH,
                    tk.NgayGhiNhan, tk.LoaiGiaoDich, tk.SoChungTu,
                    tk.TonTruoc, tk.SoLuongBienDong, tk.TonSau,
-                   tk.GiaVonTruoc, tk.GiaVonSau, tk.NguoiThucHien, tk.GhiChu
+                   tk.GiaVonTruoc, tk.GiaVonSau, tk.NguoiThucHien,
+                   nd.HoTen AS TenNguoiThucHien, tk.GhiChu
             FROM dbo.TheKho tk
             INNER JOIN dbo.MatHang mh ON tk.MaMH = mh.MaMH
+            LEFT  JOIN dbo.NguoiDung nd ON tk.NguoiThucHien = nd.MaND
             WHERE (@MaMH IS NULL OR tk.MaMH = @MaMH)
             ORDER BY tk.MaTK DESC;
             """;

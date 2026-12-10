@@ -141,21 +141,24 @@ public partial class ucHangHoaGia : UserControl
         if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.Delete))
             return;
 
-        // 1. Di chuyển giữa 3 Tab chức năng (Danh mục Mặt hàng / Bảng giá ngày & Biên lãi / Nhóm hàng & Kho bể)
-        TabItem[] tabs = [tab_MatHang, tab_BangGiaNgay, tab_NhomKho];
+        // 1. Di chuyển giữa các Tab chức năng
+        TabItem[] tabs = new[] { tab_MatHang, tab_BangGiaNgay, tab_NhomKho, tab_KiemKeTheKho }
+            .Where(t => t.Visibility == Visibility.Visible)
+            .ToArray();
         int tabIdx = Array.FindIndex(tabs, t => t.IsFocused);
         if (tabIdx >= 0)
         {
             if (e.Key == Key.Left && tabIdx > 0)
             {
-                tab_Chinh.SelectedIndex = tabIdx - 1;
+                tab_Chinh.SelectedItem = tabs[tabIdx - 1];
                 tabs[tabIdx - 1].Focus();
                 e.Handled = true;
             }
             else if (e.Key == Key.Right && tabIdx < tabs.Length - 1)
             {
-                tab_Chinh.SelectedIndex = tabIdx + 1;
+                tab_Chinh.SelectedItem = tabs[tabIdx + 1];
                 tabs[tabIdx + 1].Focus();
+                if (tabs[tabIdx + 1] == tab_KiemKeTheKho) _ = TaiTheKhoAsync();
                 e.Handled = true;
             }
             else if (e.Key == Key.Down)
@@ -166,6 +169,8 @@ public partial class ucHangHoaGia : UserControl
                     FocusControl(txt_TimBangGia);
                 else if (tab_Chinh.SelectedItem == tab_NhomKho)
                     FocusControl(txt_MaNhom);
+                else if (tab_Chinh.SelectedItem == tab_KiemKeTheKho)
+                    FocusControl(txt_SoKgBienDong);
                 e.Handled = true;
             }
             return;
@@ -618,6 +623,7 @@ public partial class ucHangHoaGia : UserControl
 
         ApDungLocMatHang();
         KhoiTaoBangGiaNgay();
+        NapDanhSachKiemKeVaThanhLy();
         CapNhatKpiTongQuan();
         _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
     }
@@ -745,6 +751,7 @@ public partial class ucHangHoaGia : UserControl
         col_GiaNhap.Visibility = quyenSua;
         col_XoaMatHang.Visibility = Visibility.Collapsed; // DB V3 cấm xóa vật lý MatHang
         tab_BangGiaNgay.Visibility = quyenSua;
+        tab_KiemKeTheKho.Visibility = quyenSua;
 
         btn_LuuBangGiaNgay.IsEnabled = laChuSoHuu;
         btn_DatLaiBangGia.IsEnabled = laChuSoHuu;
@@ -1270,4 +1277,197 @@ public partial class ucHangHoaGia : UserControl
             MessageBox.Show(ex.Message, "Không thể cập nhật kho bể", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
+
+    // ==================== TAB 4: KIỂM KÊ, CHUYỂN MÃ THANH LÝ & THẺ KHO ====================
+
+    private void NapDanhSachKiemKeVaThanhLy()
+    {
+        List<MatHangChonItem> dsDangBan = _dsMatHang
+            .Where(m => m.DangKinhDoanh)
+            .Select(m => new MatHangChonItem(m.MaMH, $"{m.MaSKU} — {m.TenMH} (Tồn: {m.SoLuongTon:0.##} kg)"))
+            .ToList();
+
+        cbo_MatHangDieuChinh.ItemsSource = dsDangBan;
+        if (cbo_MatHangDieuChinh.SelectedIndex < 0 && dsDangBan.Count > 0)
+            cbo_MatHangDieuChinh.SelectedIndex = 0;
+
+        cbo_MatHangGocTL.ItemsSource = dsDangBan;
+        if (cbo_MatHangGocTL.SelectedIndex < 0 && dsDangBan.Count > 0)
+            cbo_MatHangGocTL.SelectedIndex = 0;
+
+        cbo_MatHangDichTL.ItemsSource = dsDangBan;
+        if (cbo_MatHangDichTL.SelectedIndex < 0 && dsDangBan.Count > 0)
+        {
+            int idxTL = dsDangBan.FindIndex(x => x.TenHienThiDayDu.Contains("Thanh lý", StringComparison.OrdinalIgnoreCase) || x.TenHienThiDayDu.Contains("ngộp", StringComparison.OrdinalIgnoreCase));
+            cbo_MatHangDichTL.SelectedIndex = idxTL >= 0 ? idxTL : Math.Min(1, dsDangBan.Count - 1);
+        }
+
+        List<MatHangChonItem> dsLoc = new() { new MatHangChonItem(null, "— Tất cả mặt hàng —") };
+        dsLoc.AddRange(dsDangBan);
+        int? curLoc = (cbo_LocTheKhoMH.SelectedItem as MatHangChonItem)?.MaMH;
+        cbo_LocTheKhoMH.ItemsSource = dsLoc;
+        cbo_LocTheKhoMH.SelectedItem = dsLoc.FirstOrDefault(x => x.MaMH == curLoc) ?? dsLoc[0];
+
+        if (SessionContext.IsOwner && IsLoaded)
+        {
+            _ = TaiTheKhoAsync();
+        }
+    }
+
+    private async Task TaiTheKhoAsync()
+    {
+        if (!SessionContext.IsAuthenticated || !SessionContext.IsOwner) return;
+        try
+        {
+            int? maMH = (cbo_LocTheKhoMH.SelectedItem as MatHangChonItem)?.MaMH;
+            List<TheKhoDto> rows = await ApiClient.Instance.GetStockLedgerAsync(maMH, 150);
+            dg_TheKho.ItemsSource = rows;
+        }
+        catch
+        {
+            // Bỏ qua lỗi tạm thời nếu chưa kết nối
+        }
+    }
+
+    private async void btn_TaiTheKho_Click(object sender, RoutedEventArgs e) => await TaiTheKhoAsync();
+
+    private async void cbo_LocTheKhoMH_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded && SessionContext.IsOwner)
+        {
+            await TaiTheKhoAsync();
+        }
+    }
+
+    private async void btn_LuuDieuChinhTon_Click(object sender, RoutedEventArgs e)
+    {
+        if (!SessionContext.IsOwner)
+        {
+            MessageBox.Show("Chỉ Chủ sở hữu mới có quyền điều chỉnh tồn kho.", "Phân quyền", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (cbo_MatHangDieuChinh.SelectedItem is not MatHangChonItem { MaMH: int maMH })
+        {
+            MessageBox.Show("Vui lòng chọn mặt hàng cần điều chỉnh tồn.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        string cleanKg = (txt_SoKgBienDong.Text ?? string.Empty).Trim().Replace(',', '.');
+        if (!decimal.TryParse(cleanKg, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal bienDong) || bienDong == 0m)
+        {
+            MessageBox.Show("Số lượng biến động (kg) phải khác 0 (nhập số âm nếu hao hụt, số dương nếu tăng tồn).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_SoKgBienDong.Focus();
+            return;
+        }
+
+        decimal? donGiaVon = null;
+        string cleanGv = (txt_GiaVonDieuChinh.Text ?? string.Empty).Replace(",", "").Replace(".", "").Trim();
+        if (!string.IsNullOrEmpty(cleanGv))
+        {
+            if (!decimal.TryParse(cleanGv, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal gv) || gv <= 0m)
+            {
+                MessageBox.Show("Đơn giá vốn phải là số dương.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            donGiaVon = gv;
+        }
+
+        string lyDo = (txt_LyDoDieuChinh.Text ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(lyDo))
+        {
+            MessageBox.Show("Vui lòng nhập lý do điều chỉnh tồn kho.", "Thiếu lý do", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_LyDoDieuChinh.Focus();
+            return;
+        }
+
+        string loai = (cbo_LoaiDieuChinh.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "KiemKe";
+
+        btn_LuuDieuChinhTon.IsEnabled = false;
+        try
+        {
+            VoucherNumberResponse res = await ApiClient.Instance.AdjustStockAsync(new DieuChinhTonRequest(
+                loai,
+                lyDo,
+                [new DieuChinhTonItemRequest(maMH, bienDong, donGiaVon)]));
+
+            txt_SoKgBienDong.Clear();
+            txt_GiaVonDieuChinh.Clear();
+            txt_LyDoDieuChinh.Clear();
+
+            await DongBoLaiTuApiAsync();
+            await TaiTheKhoAsync();
+
+            MessageBox.Show($"Đã lập phiếu điều chỉnh tồn kho {res.SoPhieu} thành công!\nTồn bể và Sổ cái Thẻ kho đã được đồng bộ.", "Điều chỉnh tồn thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể điều chỉnh tồn kho", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            btn_LuuDieuChinhTon.IsEnabled = true;
+        }
+    }
+
+    private async void btn_ChuyenMaThanhLy_Click(object sender, RoutedEventArgs e)
+    {
+        if (!SessionContext.IsOwner)
+        {
+            MessageBox.Show("Chỉ Chủ sở hữu mới có quyền chuyển mã thanh lý.", "Phân quyền", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (cbo_MatHangGocTL.SelectedItem is not MatHangChonItem { MaMH: int maGoc }
+            || cbo_MatHangDichTL.SelectedItem is not MatHangChonItem { MaMH: int maDich })
+        {
+            MessageBox.Show("Vui lòng chọn đầy đủ Mặt hàng gốc và Mã đích Thanh lý.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (maGoc == maDich)
+        {
+            MessageBox.Show("Mã hàng gốc và mã đích thanh lý phải khác nhau.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        string cleanKg = (txt_SoKgThanhLy.Text ?? string.Empty).Trim().Replace(',', '.');
+        if (!decimal.TryParse(cleanKg, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal soKg) || soKg <= 0m)
+        {
+            MessageBox.Show("Số lượng chuyển mã thanh lý (kg) phải lớn hơn 0.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_SoKgThanhLy.Focus();
+            return;
+        }
+
+        string lyDo = (txt_LyDoThanhLy.Text ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(lyDo))
+        {
+            MessageBox.Show("Vui lòng nhập lý do chuyển mã thanh lý.", "Thiếu lý do", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_LyDoThanhLy.Focus();
+            return;
+        }
+
+        btn_ChuyenMaThanhLy.IsEnabled = false;
+        try
+        {
+            VoucherNumberResponse res = await ApiClient.Instance.TransferLiquidationAsync(
+                new ChuyenMaThanhLyRequest(maGoc, maDich, soKg, lyDo));
+
+            txt_SoKgThanhLy.Clear();
+            await DongBoLaiTuApiAsync();
+            await TaiTheKhoAsync();
+
+            MessageBox.Show($"Đã lập phiếu chuyển mã thanh lý {res.SoPhieu} thành công!\nTồn kho 2 mã, Giá vốn bình quân & Thiệt hại P&L đã được cập nhật.", "Chuyển mã thanh lý thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể chuyển mã thanh lý", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            btn_ChuyenMaThanhLy.IsEnabled = true;
+        }
+    }
+
+    private sealed record MatHangChonItem(int? MaMH, string TenHienThiDayDu);
 }
