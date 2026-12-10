@@ -29,7 +29,13 @@ public sealed class ProcurementController : ControllerBase
 
     [HttpPost]
     public async Task<ActionResult<CreatedVoucherResponse>> Create([FromBody] CreatePhieuThuMuaRequest request, CancellationToken ct)
-        => Ok(await _procurement.CreateAsync(User.GetUserId(), request, ct));
+    {
+        // Bảo mật 2 lớp: Chỉ Chủ sở hữu mới được nhập bù phiếu theo ngày cũ; Nhân viên luôn dùng giờ máy chủ
+        if (!User.IsOwner() && request.NgayNhap.HasValue)
+            request = request with { NgayNhap = null };
+
+        return Ok(await _procurement.CreateAsync(User.GetUserId(), request, ct));
+    }
 
     [Authorize(Roles = UserRoles.ChuSoHuu)]
     [HttpPost("{maPTM:long}/cancel")]

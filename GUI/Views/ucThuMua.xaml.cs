@@ -29,7 +29,9 @@ public partial class ucThuMua : UserControl
 
     private async void UserControl_Loaded(object sender, RoutedEventArgs e)
     {
-        dtp_NgayMua.SelectedDate = DateTime.Now;
+        dtp_NgayMua.DisplayDateEnd = DateTime.Today;
+        dtp_NgayMua.SelectedDate = DateTime.Today;
+        dtp_NgayMua.IsEnabled = SessionContext.IsOwner;
         txt_Maphieu.Text = "(Tự động sinh PTM...)";
 
         NapDanhSachNhaCungCap();
@@ -147,7 +149,8 @@ public partial class ucThuMua : UserControl
         {
             query = query.Where(p =>
                 p.SoPhieu.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase) ||
-                p.TenNCC.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase));
+                p.TenNCC.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase) ||
+                p.NgayNhapHienThi.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase));
         }
 
         List<PhieuThuMuaRowView> ketQua = query.OrderByDescending(p => p.NgayNhap).ToList();
@@ -527,6 +530,16 @@ public partial class ucThuMua : UserControl
             return;
         }
 
+        DateTime? ngayChon = SessionContext.IsOwner && dtp_NgayMua.SelectedDate.HasValue
+            ? dtp_NgayMua.SelectedDate.Value.Date + DateTime.Now.TimeOfDay
+            : null;
+        if (ngayChon.HasValue && ngayChon.Value.Date > DateTime.Today)
+        {
+            MessageBox.Show("Ngày nhập phiếu thu mua không được lớn hơn ngày hôm nay!", "Ngày không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            dtp_NgayMua.Focus();
+            return;
+        }
+
         btn_Hoanthanhphieu.IsEnabled = false;
         try
         {
@@ -535,7 +548,8 @@ public partial class ucThuMua : UserControl
                 DaThanhToan: daThanhToan,
                 HinhThucTT: httt,
                 GhiChu: string.IsNullOrWhiteSpace(txt_GhiChuThuMua.Text) ? null : txt_GhiChuThuMua.Text.Trim(),
-                ChiTiet: _dsChiTiet.Select(x => new PhieuThuMuaItemRequest(x.MaMHId, x.SoLuongDecimal, x.DonGiaDecimal)).ToList());
+                ChiTiet: _dsChiTiet.Select(x => new PhieuThuMuaItemRequest(x.MaMHId, x.SoLuongDecimal, x.DonGiaDecimal)).ToList(),
+                NgayNhap: ngayChon);
 
             CreatedVoucherResponse res = await ApiClient.Instance.CreateProcurementAsync(req);
             await KhoDuLieuChung.NapTuApiAsync();

@@ -304,7 +304,7 @@
 
                                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Mã phiếu (Trigger SQL)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                 <TextBlock Grid.Row="0" Grid.Column="2" Text="Thương lái / Hộ nuôi *" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,5" />
-                                <TextBlock Grid.Row="0" Grid.Column="6" Text="Ngày nhập (giờ SQL)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                <TextBlock Grid.Row="0" Grid.Column="6" Text="Ngày nhập" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,5" />
 
                                 <TextBox x:Name="txt_Maphieu"
                                          Grid.Row="1" Grid.Column="0"
@@ -341,9 +341,8 @@
                                             Grid.Row="1" Grid.Column="6"
                                             Height="34"
                                             Language="vi-VN"
-                                            IsEnabled="False"
                                             VerticalContentAlignment="Center"
-                                            ToolTip="Tự động ghi nhận theo giờ máy chủ SQL (chống sửa lùi ngày chứng từ)"
+                                            ToolTip="Chủ sở hữu có thể chọn ngày cũ để nhập bù (gõ nhanh 8 số ddMMyyyy, không cho chọn ngày tương lai)"
                                             DateValidationError="dtp_NgayMua_DateValidationError" />
 
                                 <Button x:Name="btn_Lap"

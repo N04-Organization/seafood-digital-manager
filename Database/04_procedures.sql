@@ -603,7 +603,8 @@ CREATE OR ALTER PROCEDURE dbo.usp_LapPhieuThuMua
     @GhiChu      NVARCHAR(300) = NULL,
     @ChiTiet     dbo.UDT_ChiTietThuMua READONLY,
     @MaPTM_Out   BIGINT      OUTPUT,
-    @SoPhieu_Out VARCHAR(30) OUTPUT
+    @SoPhieu_Out VARCHAR(30) OUTPUT,
+    @NgayNhap    DATETIME2(0) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -639,10 +640,14 @@ BEGIN
            OR ISNULL(@HinhThucTT, '') NOT IN ('TienMat', 'ChuyenKhoan', 'GhiNo')
             THROW 50026, N'Hình thức thanh toán không khớp với số tiền thanh toán ngay.', 1;
 
+        DECLARE @NgayNhapChot DATETIME2(0) = ISNULL(@NgayNhap, SYSDATETIME());
+        IF CAST(@NgayNhapChot AS DATE) > CAST(SYSDATETIME() AS DATE)
+            THROW 50025, N'Ngày nhập phiếu thu mua không được lớn hơn ngày hiện tại.', 1;
+
         EXEC dbo.usp_Internal_SinhSoChungTu @LoaiChungTu = 'PTM', @SoChungTu = @SoPhieu_Out OUTPUT;
 
-        INSERT INTO dbo.PhieuThuMua (SoPhieu, MaNCC, MaNV, TongTien, DaThanhToan, HinhThucTT, GhiChu, TrangThai)
-        VALUES (@SoPhieu_Out, @MaNCC, @MaNV, @TongTien, @DaThanhToan, @HinhThucTT, @GhiChu, 1);
+        INSERT INTO dbo.PhieuThuMua (SoPhieu, MaNCC, MaNV, NgayNhap, TongTien, DaThanhToan, HinhThucTT, GhiChu, TrangThai)
+        VALUES (@SoPhieu_Out, @MaNCC, @MaNV, @NgayNhapChot, @TongTien, @DaThanhToan, @HinhThucTT, @GhiChu, 1);
 
         SET @MaPTM_Out = SCOPE_IDENTITY();
 

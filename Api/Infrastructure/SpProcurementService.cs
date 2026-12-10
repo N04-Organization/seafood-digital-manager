@@ -71,6 +71,7 @@ public sealed class SpProcurementService : IProcurementService
         p.Add("@ChiTiet", TvpBuilder.ToChiTietThuMuaTvp(request.ChiTiet));
         p.Add("@MaPTM_Out", dbType: DbType.Int64, direction: ParameterDirection.Output);
         p.Add("@SoPhieu_Out", dbType: DbType.String, size: 30, direction: ParameterDirection.Output);
+        p.Add("@NgayNhap", request.NgayNhap);
 
         await conn.ExecuteAsync(new CommandDefinition(
             "dbo.usp_LapPhieuThuMua", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));

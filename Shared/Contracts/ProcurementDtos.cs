@@ -11,7 +11,8 @@ public sealed record CreatePhieuThuMuaRequest(
     decimal DaThanhToan,
     string HinhThucTT,
     string? GhiChu,
-    List<PhieuThuMuaItemRequest> ChiTiet
+    List<PhieuThuMuaItemRequest> ChiTiet,
+    DateTime? NgayNhap = null
 );
 
 public sealed record CancelVoucherRequest(
