@@ -247,8 +247,10 @@ public partial class ucHangHoaGia : UserControl
                 {
                     if (cur > 0)
                         FocusDataGridRow(dg_MatHang, cur - 1);
-                    else
+                    else if (btn_ThemMatHang.Visibility == Visibility.Visible)
                         btn_ThemMatHang.Focus();
+                    else
+                        btn_XemLichSuGia.Focus();
                     e.Handled = true;
                 }
                 else if (e.Key == Key.Down && cur < total - 1)
@@ -258,12 +260,14 @@ public partial class ucHangHoaGia : UserControl
                 }
                 else if (e.Key == Key.Enter && dg_MatHang.SelectedItem is MatHangDTO)
                 {
-                    btn_SuaMatHang_Click(btn_SuaMatHang, new RoutedEventArgs());
+                    if (_vaiTroHienTai == UserRoles.ChuSoHuu)
+                        btn_SuaMatHang_Click(btn_SuaMatHang, new RoutedEventArgs());
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Delete && _vaiTroHienTai == "ChuSoHuu" && dg_MatHang.SelectedItem is MatHangDTO mhXoa)
+                else if (e.Key == Key.Delete && _vaiTroHienTai == UserRoles.ChuSoHuu && dg_MatHang.SelectedItem is MatHangDTO)
                 {
-                    XoaMatHang(mhXoa);
+                    // Trên bản nối SQL Server: Delete kích hoạt Khóa / Mở bán đồng bộ thẳng CSDL (không xóa cứng lệch khóa ngoại)
+                    btn_KhoaMatHang_Click(btn_KhoaMatHang, new RoutedEventArgs());
                     e.Handled = true;
                 }
                 return;
@@ -288,7 +292,7 @@ public partial class ucHangHoaGia : UserControl
                 }
                 else if (e.Key is Key.Left or Key.Right)
                 {
-                    if (toolbar[tbIdx] is TextBox tb)
+                    if (toolbar[tbIdx] is TextBox tb && !tb.IsReadOnly)
                     {
                         if (e.Key == Key.Left && tb.CaretIndex > 0) return;
                         if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
@@ -363,7 +367,7 @@ public partial class ucHangHoaGia : UserControl
                 }
                 else if (e.Key is Key.Left or Key.Right)
                 {
-                    if (inputRow[inIdx] is TextBox tb)
+                    if (inputRow[inIdx] is TextBox tb && !tb.IsReadOnly)
                     {
                         if (e.Key == Key.Left && tb.CaretIndex > 0) return;
                         if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
@@ -836,6 +840,8 @@ public partial class ucHangHoaGia : UserControl
 
     private async void MoPopupSuaMatHang()
     {
+        if (_vaiTroHienTai != UserRoles.ChuSoHuu) return;
+
         if (dg_MatHang.SelectedItem is not MatHangDTO dangChon)
         {
             MessageBox.Show("Vui lòng chọn một mặt hàng trong danh sách để chỉnh sửa.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);

@@ -214,6 +214,9 @@ public sealed class ApiClient
     public Task<List<PhieuThuMuaSummaryDto>> GetProcurementsAsync(CancellationToken ct = default)
         => SendAsync<List<PhieuThuMuaSummaryDto>>(HttpMethod.Get, "api/procurement", ct: ct);
 
+    public Task<PhieuThuMuaDetailDto> GetProcurementDetailAsync(long maPTM, CancellationToken ct = default)
+        => SendAsync<PhieuThuMuaDetailDto>(HttpMethod.Get, $"api/procurement/{maPTM}", ct: ct);
+
     public Task<CreatedVoucherResponse> CreateProcurementAsync(CreatePhieuThuMuaRequest req, CancellationToken ct = default)
         => SendAsync<CreatedVoucherResponse>(HttpMethod.Post, "api/procurement", req, ct);
 

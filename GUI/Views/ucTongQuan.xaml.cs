@@ -14,11 +14,18 @@ public partial class ucTongQuan : UserControl
     private int _phienBanDaNap = -1;
     private readonly Border[] _kpiCards;
 
+    public event Action<string>? YeuCauChuyenManHinh;
+
     public ucTongQuan()
     {
         InitializeComponent();
 
         _kpiCards = [bd_Kpi1, bd_Kpi2, bd_Kpi3, bd_Kpi4];
+        bd_Kpi1.MouseLeftButtonUp += (_, _) => YeuCauChuyenManHinh?.Invoke("DonHang_TraCuu");
+        bd_Kpi2.MouseLeftButtonUp += (_, _) => YeuCauChuyenManHinh?.Invoke("DonHang_NghiemThu");
+        bd_Kpi3.MouseLeftButtonUp += (_, _) => YeuCauChuyenManHinh?.Invoke("HangHoa");
+        bd_Kpi4.MouseLeftButtonUp += (_, _) => YeuCauChuyenManHinh?.Invoke("DonHang_DuyetHoan");
+
         Loaded += ucTongQuan_Loaded;
         Unloaded += ucTongQuan_Unloaded;
         PreviewKeyDown += UcTongQuan_PreviewKeyDown;
@@ -120,6 +127,18 @@ public partial class ucTongQuan : UserControl
             else if (e.Key == Key.Down && revRows.Count > 0)
             {
                 revRows[0].Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter)
+            {
+                string target = kpiIdx switch
+                {
+                    0 => "DonHang_TraCuu",
+                    1 => "DonHang_NghiemThu",
+                    2 => "HangHoa",
+                    _ => "DonHang_DuyetHoan"
+                };
+                YeuCauChuyenManHinh?.Invoke(target);
                 e.Handled = true;
             }
             return;

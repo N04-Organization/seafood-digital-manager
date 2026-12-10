@@ -30,7 +30,7 @@ public partial class MainWindow : Window
         // Điểm đăng ký tập trung các màn hình con (kèm Type để tra cache KHÔNG khởi tạo thừa)
         _dsManHinh = new Dictionary<Button, (Type, Func<UserControl>)>
         {
-            [btn_NavTongQuan] = (typeof(ucTongQuan), () => new ucTongQuan()),
+            [btn_NavTongQuan] = (typeof(ucTongQuan), TaoManHinhTongQuan),
             [btn_NavHangHoa]  = (typeof(ucHangHoaGia), () => new ucHangHoaGia()),
             [btn_NavThuMua]   = (typeof(ucThuMua), () => new ucThuMua()),
             [btn_NavDonHang]  = (typeof(ucDonHang), () => new ucDonHang()),
@@ -51,6 +51,42 @@ public partial class MainWindow : Window
         ApDungPhanQuyen(SessionContext.VaiTro, SessionContext.HoTen);
         CapNhatCanhBaoTuKhoChung();
         KhoiDongDongHo();
+    }
+
+    private UserControl TaoManHinhTongQuan()
+    {
+        ucTongQuan tq = new();
+        tq.YeuCauChuyenManHinh += dich =>
+        {
+            switch (dich)
+            {
+                case "HangHoa" when btn_NavHangHoa.Visibility == Visibility.Visible:
+                    ChuyenManHinh(LayManHinh(_dsManHinh[btn_NavHangHoa]), btn_NavHangHoa);
+                    break;
+                case "DonHang_TraCuu" when btn_NavDonHang.Visibility == Visibility.Visible:
+                    if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh0)
+                    {
+                        ChuyenManHinh(dh0, btn_NavDonHang);
+                        dh0.MoTab(0);
+                    }
+                    break;
+                case "DonHang_NghiemThu" when btn_NavDonHang.Visibility == Visibility.Visible:
+                    if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh1)
+                    {
+                        ChuyenManHinh(dh1, btn_NavDonHang);
+                        dh1.MoTab(1);
+                    }
+                    break;
+                case "DonHang_DuyetHoan" when btn_NavDonHang.Visibility == Visibility.Visible:
+                    if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh2)
+                    {
+                        ChuyenManHinh(dh2, btn_NavDonHang);
+                        dh2.MoTab(2);
+                    }
+                    break;
+            }
+        };
+        return tq;
     }
 
     private void KhoiDongDongHo()
@@ -82,6 +118,12 @@ public partial class MainWindow : Window
             if (cc_MainContent.Content is ucBanHangPOS)
             {
                 ThoatCheDoPOS();
+                e.Handled = true;
+                return;
+            }
+
+            if (cc_MainContent.Content is ucThuMua thuMua && thuMua.ThuXuLyPhimEsc())
+            {
                 e.Handled = true;
                 return;
             }

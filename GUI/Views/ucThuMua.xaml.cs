@@ -2,9 +2,12 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using GUI.BLL;
 using GUI.DTO;
 using GUI.Services;
+using GUI.Views.Popups;
 using Seafood.Shared.Contracts;
 
 namespace GUI.Views;
@@ -12,36 +15,25 @@ namespace GUI.Views;
 public partial class ucThuMua : UserControl
 {
     private readonly ObservableCollection<ChiTietThuMuaItem> _dsChiTiet = new();
-    private List<SanPhamPOSDTO> _dsSanPham = new();
+    private List<MatHangThuMuaOption> _dsMatHangOptions = new();
+    private List<PhieuThuMuaRowView> _dsLichSuPhieu = new();
     private decimal _tongTienPhieu;
+    private bool _dangNapBoLoc;
 
     public ucThuMua()
     {
         InitializeComponent();
         dg_Thumua.ItemsSource = _dsChiTiet;
+        PreviewKeyDown += UcThuMua_PreviewKeyDown;
     }
 
-    private void UserControl_Loaded(object sender, RoutedEventArgs e)
+    private async void UserControl_Loaded(object sender, RoutedEventArgs e)
     {
         dtp_NgayMua.SelectedDate = DateTime.Now;
         txt_Maphieu.Text = "(Tự động sinh PTM...)";
 
-        cbo_Thuonglai.ItemsSource = KhoDuLieuChung.DsNhaCungCap;
-        if (KhoDuLieuChung.DsNhaCungCap.Count > 0 && cbo_Thuonglai.SelectedIndex < 0)
-            cbo_Thuonglai.SelectedIndex = 0;
-
-        _dsSanPham = KhoDuLieuChung.LayDanhSachSanPhamPOS();
-        cbo_MaMH.Items.Clear();
-        cbo_TenMH.Items.Clear();
-
-        foreach (SanPhamPOSDTO sp in _dsSanPham)
-        {
-            cbo_MaMH.Items.Add(sp.MaSKU);
-            cbo_TenMH.Items.Add(sp.TenSKU);
-        }
-
-        if (cbo_MaMH.Items.Count > 0)
-            cbo_MaMH.SelectedIndex = 0;
+        NapDanhSachNhaCungCap();
+        NapDanhSachMatHang();
 
         if (cbo_HinhThucTT.ItemsSource is null)
         {
@@ -56,31 +48,126 @@ public partial class ucThuMua : UserControl
             cbo_HinhThucTT.SelectedIndex = 0;
         }
 
-        if (_dsChiTiet.Count == 0)
+        btn_HuyPhieuCu.Visibility = SessionContext.IsOwner ? Visibility.Visible : Visibility.Collapsed;
+
+        if (_dsChiTiet.Count == 0 && pnl_Lapphieu.IsEnabled)
         {
             pnl_Chitiet.IsEnabled = false;
-            pnl_DanhSach.Visibility = Visibility.Collapsed;
+            btn_HuyPhieu.IsEnabled = false;
+            btn_Hoanthanhphieu.IsEnabled = false;
             btn_Lap.IsDefault = true;
             btn_Them.IsDefault = false;
         }
+
+        CapNhatTongKetPhieuHienTai();
+        await TaiLichSuPhieuTuApiAsync();
+
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (tab_ThuMua.SelectedItem == tab_LapPhieu)
+                (pnl_Lapphieu.IsEnabled ? (Control)cbo_Thuonglai : cbo_MatHang).Focus();
+            else
+                tab_LichSuPhieu.Focus();
+        });
     }
 
-    private void cbo_MaMH_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void NapDanhSachNhaCungCap(int? chonMaNcc = null)
     {
-        int index = cbo_MaMH.SelectedIndex;
-        if (index < 0 || index >= _dsSanPham.Count) return;
+        int? cu = chonMaNcc ?? (cbo_Thuonglai.SelectedValue as int?);
+        List<NhaCungCapDto> dsNcc = KhoDuLieuChung.DsNhaCungCap.ToList();
+        cbo_Thuonglai.ItemsSource = dsNcc;
+        if (dsNcc.Count > 0)
+        {
+            if (cu.HasValue && dsNcc.Any(x => x.MaNCC == cu.Value))
+                cbo_Thuonglai.SelectedValue = cu.Value;
+            else
+                cbo_Thuonglai.SelectedIndex = 0;
+        }
 
-        if (cbo_TenMH.SelectedIndex != index) cbo_TenMH.SelectedIndex = index;
-        decimal giaGoiY = _dsSanPham[index].GiaThuMua > 0m ? _dsSanPham[index].GiaThuMua : _dsSanPham[index].GiaBanSi;
-        txt_DonGiaNhap.Text = giaGoiY.ToString("0", CultureInfo.InvariantCulture);
+        _dangNapBoLoc = true;
+        string? locCu = cbo_LocThuongLai.SelectedItem as string;
+        List<string> dsLoc = ["Tất cả thương lái", .. dsNcc.Select(x => x.TenNCC)];
+        cbo_LocThuongLai.ItemsSource = dsLoc;
+        cbo_LocThuongLai.SelectedItem = locCu is not null && dsLoc.Contains(locCu) ? locCu : dsLoc[0];
+        _dangNapBoLoc = false;
     }
 
-    private void cbo_TenMH_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void NapDanhSachMatHang()
     {
-        int index = cbo_TenMH.SelectedIndex;
-        if (index < 0 || index >= _dsSanPham.Count) return;
+        int? maDangChon = (cbo_MatHang.SelectedItem as MatHangThuMuaOption)?.MaMH;
 
-        if (cbo_MaMH.SelectedIndex != index) cbo_MaMH.SelectedIndex = index;
+        _dsMatHangOptions = KhoDuLieuChung.LayDanhSachSanPhamPOS()
+            .Select(sp => new MatHangThuMuaOption
+            {
+                MaMH = sp.MaMH,
+                MaSKU = sp.MaSKU,
+                TenMH = sp.TenSKU,
+                GiaThuMuaGoiY = sp.GiaThuMua > 0m ? sp.GiaThuMua : sp.GiaBanSi
+            })
+            .ToList();
+
+        cbo_MatHang.ItemsSource = _dsMatHangOptions;
+        if (_dsMatHangOptions.Count > 0)
+        {
+            MatHangThuMuaOption? khop = _dsMatHangOptions.FirstOrDefault(x => x.MaMH == maDangChon);
+            cbo_MatHang.SelectedItem = khop ?? _dsMatHangOptions[0];
+        }
+    }
+
+    private async Task TaiLichSuPhieuTuApiAsync()
+    {
+        try
+        {
+            List<PhieuThuMuaSummaryDto> ds = await ApiClient.Instance.GetProcurementsAsync();
+            _dsLichSuPhieu = ds.Select(p => new PhieuThuMuaRowView(p)).ToList();
+
+            List<PhieuThuMuaRowView> hoanTat = _dsLichSuPhieu.Where(p => !p.DaHuy).ToList();
+            lbl_KpiSoPhieu.Text = $"{hoanTat.Count} phiếu hoàn tất";
+            lbl_KpiTongChi.Text = $"Tổng chi: {hoanTat.Sum(p => p.TongTien):N0} đ";
+            lbl_KpiCongNo.Text = $"Còn nợ NCC: {hoanTat.Sum(p => p.ConNo):N0} đ";
+
+            ApDungLocLichSu();
+        }
+        catch (Exception ex)
+        {
+            lbl_TieuDeChiTietLichSu.Text = $"Không tải được lịch sử phiếu: {ex.Message}";
+        }
+    }
+
+    private void ApDungLocLichSu()
+    {
+        string tuKhoa = txt_TimPhieu.Text.Trim();
+        string? thuongLai = cbo_LocThuongLai.SelectedItem as string;
+
+        IEnumerable<PhieuThuMuaRowView> query = _dsLichSuPhieu;
+        if (!string.IsNullOrWhiteSpace(thuongLai) && thuongLai != "Tất cả thương lái")
+            query = query.Where(p => string.Equals(p.TenNCC, thuongLai, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(tuKhoa))
+        {
+            query = query.Where(p =>
+                p.SoPhieu.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase) ||
+                p.TenNCC.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase));
+        }
+
+        List<PhieuThuMuaRowView> ketQua = query.OrderByDescending(p => p.NgayNhap).ToList();
+        dg_LichSuPhieu.ItemsSource = ketQua;
+
+        if (ketQua.Count > 0)
+        {
+            dg_LichSuPhieu.SelectedIndex = 0;
+        }
+        else
+        {
+            dg_ChiTietLichSu.ItemsSource = null;
+            lbl_TieuDeChiTietLichSu.Text = "Chưa có phiếu thu mua phù hợp.";
+        }
+    }
+
+    private void cbo_MatHang_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (cbo_MatHang.SelectedItem is MatHangThuMuaOption opt)
+            txt_DonGiaNhap.Text = opt.GiaThuMuaGoiY.ToString("0", CultureInfo.InvariantCulture);
     }
 
     private void cbo_HinhThucTT_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -98,27 +185,171 @@ public partial class ucThuMua : UserControl
         }
     }
 
+    private void SoThapPhan_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (sender is not TextBox tb) return;
+        string next = tb.Text.Insert(tb.CaretIndex, e.Text);
+        bool hopLe = e.Text.All(ch => char.IsDigit(ch) || ch == '.' || ch == ',');
+        if (!hopLe || next.Count(ch => ch == '.' || ch == ',') > 1)
+            e.Handled = true;
+    }
+
+    private void SoNguyen_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (!e.Text.All(char.IsDigit))
+            e.Handled = true;
+    }
+
+    private void DatConTroCuoiNgayNhap()
+    {
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (dtp_NgayMua.Template?.FindName("PART_TextBox", dtp_NgayMua) is TextBox dpTb)
+                dpTb.CaretIndex = dpTb.Text.Length;
+        });
+    }
+
+    private void dtp_NgayMua_DateValidationError(object sender, DatePickerDateValidationErrorEventArgs e)
+    {
+        if (TryParseNgayNhanh(e.Text, out DateTime ngay))
+        {
+            dtp_NgayMua.SelectedDate = ngay;
+            dtp_NgayMua.DisplayDate = ngay;
+            e.ThrowException = false;
+            DatConTroCuoiNgayNhap();
+        }
+    }
+
+    private static bool TryParseNgayNhanh(string? input, out DateTime result)
+    {
+        result = default;
+        if (string.IsNullOrWhiteSpace(input)) return false;
+
+        string s = input.Trim();
+        string[] formats = ["ddMMyyyy", "dMyyyy", "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy", "dd.MM.yyyy", "d.M.yyyy"];
+        return DateTime.TryParseExact(s, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out result);
+    }
+
+    private void ChuanHoaNgayNeuDangGo()
+    {
+        if (dtp_NgayMua.IsKeyboardFocusWithin && TryParseNgayNhanh(dtp_NgayMua.Text, out DateTime ngay))
+        {
+            dtp_NgayMua.SelectedDate = ngay;
+            dtp_NgayMua.DisplayDate = ngay;
+            DatConTroCuoiNgayNhap();
+        }
+    }
+
+    // Thêm nhanh Thương lái / Hộ nuôi mới trực tiếp vào SQL Server
+    private async void btn_ThemNhanhNCC_Click(object sender, RoutedEventArgs e)
+    {
+        Window dlg = new()
+        {
+            Title = "Thêm nhanh Thương lái / Hộ nuôi",
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            Owner = Window.GetWindow(this),
+            Background = System.Windows.Media.Brushes.White
+        };
+
+        StackPanel sp = new() { Margin = new Thickness(20) };
+        sp.Children.Add(new TextBlock { Text = "Tên thương lái / Hộ nuôi *", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+        TextBox txtTen = new() { Height = 32, Padding = new Thickness(8, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
+        sp.Children.Add(txtTen);
+
+        sp.Children.Add(new TextBlock { Text = "Phân loại", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+        ComboBox cboLoai = new()
+        {
+            Height = 32,
+            Margin = new Thickness(0, 0, 0, 10),
+            DisplayMemberPath = "Value",
+            SelectedValuePath = "Key",
+            ItemsSource = new List<KeyValuePair<string, string>>
+            {
+                new("ThuongLai", "Thương lái"),
+                new("HoNuoi", "Hộ nuôi")
+            },
+            SelectedIndex = 0
+        };
+        sp.Children.Add(cboLoai);
+
+        sp.Children.Add(new TextBlock { Text = "Số điện thoại", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+        TextBox txtSdt = new() { Height = 32, Padding = new Thickness(8, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
+        sp.Children.Add(txtSdt);
+
+        sp.Children.Add(new TextBlock { Text = "Địa chỉ", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+        TextBox txtDiaChi = new() { Height = 32, Padding = new Thickness(8, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 16) };
+        sp.Children.Add(txtDiaChi);
+
+        StackPanel nutBar = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        Button btnHuy = new() { Content = "Hủy", Width = 80, Height = 32, Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
+        Button btnLuu = new() { Content = "Lưu mới", Width = 96, Height = 32, IsDefault = true };
+        btnLuu.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(txtTen.Text))
+            {
+                MessageBox.Show("Vui lòng nhập tên Thương lái / Hộ nuôi.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txtTen.Focus();
+                return;
+            }
+            dlg.DialogResult = true;
+        };
+        nutBar.Children.Add(btnHuy);
+        nutBar.Children.Add(btnLuu);
+        sp.Children.Add(nutBar);
+        dlg.Content = sp;
+        dlg.Loaded += (_, _) => txtTen.Focus();
+
+        if (dlg.ShowDialog() != true) return;
+
+        try
+        {
+            SaveNhaCungCapRequest req = new(
+                MaNCC: null,
+                TenNCC: txtTen.Text.Trim(),
+                LoaiNCC: cboLoai.SelectedValue as string ?? "ThuongLai",
+                SoDienThoai: string.IsNullOrWhiteSpace(txtSdt.Text) ? null : txtSdt.Text.Trim(),
+                DiaChi: string.IsNullOrWhiteSpace(txtDiaChi.Text) ? null : txtDiaChi.Text.Trim(),
+                SoTaiKhoan: null,
+                NganHang: null,
+                TrangThai: true);
+
+            CreatedIdResponse res = await ApiClient.Instance.SaveSupplierAsync(req);
+            await KhoDuLieuChung.NapTuApiAsync();
+            NapDanhSachNhaCungCap(res.Id);
+            MessageBox.Show($"Đã thêm mới \"{req.TenNCC}\" và chọn sẵn vào phiếu!", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể thêm thương lái", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void btn_Lap_Click(object sender, RoutedEventArgs e)
     {
         if (cbo_Thuonglai.SelectedItem is not NhaCungCapDto)
         {
             MessageBox.Show("Vui lòng chọn Nhà cung cấp / Thương lái trước khi lập phiếu!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            cbo_Thuonglai.Focus();
             return;
         }
 
-        pnl_Chitiet.IsEnabled = true;
         pnl_Lapphieu.IsEnabled = false;
+        pnl_Chitiet.IsEnabled = true;
+        btn_HuyPhieu.IsEnabled = true;
         btn_Lap.IsDefault = false;
         btn_Them.IsDefault = true;
-        txt_Soluong.Focus();
+        cbo_MatHang.Focus();
     }
 
     private void btn_Them_Click(object sender, RoutedEventArgs e)
     {
-        int idx = cbo_MaMH.SelectedIndex;
-        if (idx < 0 || idx >= _dsSanPham.Count)
+        if (cbo_MatHang.SelectedItem is not MatHangThuMuaOption sp)
         {
             MessageBox.Show("Vui lòng chọn mặt hàng!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            cbo_MatHang.Focus();
             return;
         }
 
@@ -136,9 +367,6 @@ public partial class ucThuMua : UserControl
             txt_DonGiaNhap.Focus();
             return;
         }
-
-        SanPhamPOSDTO sp = _dsSanPham[idx];
-        pnl_DanhSach.Visibility = Visibility.Visible;
 
         // Tránh trùng MaMH trong cùng phiếu thu mua (SQL Server chặn 50022)
         ChiTietThuMuaItem? daCo = _dsChiTiet.FirstOrDefault(x => x.MaMHId == sp.MaMH);
@@ -162,7 +390,7 @@ public partial class ucThuMua : UserControl
                 STT = _dsChiTiet.Count + 1,
                 MaMHId = sp.MaMH,
                 MaMH = sp.MaSKU,
-                TenMH = sp.TenSKU,
+                TenMH = sp.TenMH,
                 SoLuongDecimal = soLuong,
                 DonGiaDecimal = donGia,
                 ThanhTienDecimal = thanhTien,
@@ -172,15 +400,23 @@ public partial class ucThuMua : UserControl
             });
         }
 
-        CapNhatTongTien();
+        CapNhatTongKetPhieuHienTai();
         txt_Soluong.Clear();
-        cbo_MaMH.Focus();
+        cbo_MatHang.Focus();
     }
 
-    private void CapNhatTongTien()
+    private void CapNhatTongKetPhieuHienTai()
     {
+        for (int i = 0; i < _dsChiTiet.Count; i++)
+            _dsChiTiet[i].STT = i + 1;
+
         _tongTienPhieu = _dsChiTiet.Sum(x => x.ThanhTienDecimal);
-        lbl_TongTienPhieu.Text = $"Tổng tiền phiếu: {_tongTienPhieu:N0} đ";
+        decimal tongKg = _dsChiTiet.Sum(x => x.SoLuongDecimal);
+
+        lbl_TongTrongLuong.Text = $"{tongKg:0.###} kg ({_dsChiTiet.Count} mặt hàng)";
+        lbl_TongTienPhieu.Text = $"{_tongTienPhieu:N0} đ";
+        lbl_TrongDanhSach.Visibility = _dsChiTiet.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        btn_Hoanthanhphieu.IsEnabled = _dsChiTiet.Count > 0;
 
         string? httt = cbo_HinhThucTT.SelectedValue as string;
         txt_DaThanhToan.Text = httt == PaymentMethods.GhiNo
@@ -188,11 +424,73 @@ public partial class ucThuMua : UserControl
             : _tongTienPhieu.ToString("0", CultureInfo.InvariantCulture);
     }
 
+    private void btn_XoaDong_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ChiTietThuMuaItem item })
+        {
+            XoaDongChiTiet(item);
+            e.Handled = true;
+        }
+    }
+
+    private void XoaDongChiTiet(ChiTietThuMuaItem item)
+    {
+        int oldIdx = dg_Thumua.SelectedIndex;
+        _dsChiTiet.Remove(item);
+        CapNhatTongKetPhieuHienTai();
+        dg_Thumua.Items.Refresh();
+
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (dg_Thumua.Items.Count > 0 && oldIdx >= 0)
+                FocusDataGridRow(dg_Thumua, Math.Clamp(oldIdx, 0, dg_Thumua.Items.Count - 1));
+            else if (pnl_Chitiet.IsEnabled)
+                FocusControl(cbo_MatHang);
+            else if (pnl_Lapphieu.IsEnabled)
+                FocusControl(cbo_Thuonglai);
+        });
+    }
+
+    private void btn_HuyPhieu_Click(object sender, RoutedEventArgs e)
+    {
+        if (_dsChiTiet.Count > 0)
+        {
+            MessageBoxResult xn = MessageBox.Show(
+                "Bạn có chắc muốn hủy phiếu đang lập?\nDữ liệu tạm sẽ bị xóa và không lưu vào CSDL.",
+                "Xác nhận hủy phiếu",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (xn != MessageBoxResult.Yes) return;
+        }
+
+        DatLaiFormLapPhieu();
+        cbo_Thuonglai.Focus();
+    }
+
+    private void DatLaiFormLapPhieu()
+    {
+        txt_Maphieu.Text = "(Tự động sinh PTM...)";
+        txt_GhiChuThuMua.Clear();
+        txt_Soluong.Clear();
+        _dsChiTiet.Clear();
+        _tongTienPhieu = 0m;
+        txt_DaThanhToan.Text = "0";
+
+        pnl_Lapphieu.IsEnabled = true;
+        pnl_Chitiet.IsEnabled = false;
+        btn_HuyPhieu.IsEnabled = false;
+        btn_Hoanthanhphieu.IsEnabled = false;
+        btn_Them.IsDefault = false;
+        btn_Lap.IsDefault = true;
+
+        CapNhatTongKetPhieuHienTai();
+    }
+
     private async void btn_Hoanthanhphieu_Click(object sender, RoutedEventArgs e)
     {
         if (_dsChiTiet.Count == 0)
         {
-            MessageBox.Show("Phiếu thu mua chưa có mặt hàng nào để hoàn thành!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Phiếu thu mua chưa có mặt hàng nào để lưu!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -204,13 +502,25 @@ public partial class ucThuMua : UserControl
 
         string httt = cbo_HinhThucTT.SelectedValue as string ?? PaymentMethods.TienMat;
         string cleanDaTT = new(txt_DaThanhToan.Text.Where(char.IsDigit).ToArray());
-        decimal daThanhToan = string.IsNullOrEmpty(cleanDaTT)
-            ? 0m
-            : decimal.Parse(cleanDaTT, CultureInfo.InvariantCulture);
+        decimal daThanhToan = 0m;
+        if (!string.IsNullOrEmpty(cleanDaTT) && !decimal.TryParse(cleanDaTT, NumberStyles.Integer, CultureInfo.InvariantCulture, out daThanhToan))
+        {
+            MessageBox.Show("Số tiền trả ngay quá lớn hoặc không hợp lệ!", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_DaThanhToan.Focus();
+            return;
+        }
+
+        if (daThanhToan > _tongTienPhieu)
+        {
+            MessageBox.Show($"Số tiền trả ngay ({daThanhToan:N0} đ) không được vượt quá tổng tiền phiếu ({_tongTienPhieu:N0} đ)!",
+                "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_DaThanhToan.Focus();
+            return;
+        }
 
         if (MessageBox.Show(
-                $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\nTổng giá trị: {_tongTienPhieu:N0} đ\nThanh toán ngay: {daThanhToan:N0} đ ({httt})",
-                "Xác nhận hoàn thành phiếu",
+                $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({httt})\n\nHệ thống sẽ lưu vào SQL Server, cập nhật tồn kho & mở bản xem trước in phiếu.",
+                "Xác nhận Lưu & In phiếu",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
@@ -229,26 +539,25 @@ public partial class ucThuMua : UserControl
 
             CreatedVoucherResponse res = await ApiClient.Instance.CreateProcurementAsync(req);
             await KhoDuLieuChung.NapTuApiAsync();
+            await TaiLichSuPhieuTuApiAsync();
 
-            MessageBox.Show(
-                $"Đã lưu phiếu thu mua thành công!\nSố phiếu: {res.SoChungTu}\nTồn kho & giá vốn bình quân đã được cập nhật.",
-                "Thành công",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            try
+            {
+                PhieuThuMuaDetailDto detail = await ApiClient.Instance.GetProcurementDetailAsync(res.Id);
+                MoXemTruocInPhieu(detail);
+            }
+            catch
+            {
+                MessageBox.Show(
+                    $"Đã lưu phiếu thu mua thành công!\nSố phiếu: {res.SoChungTu}\nTồn kho & giá vốn bình quân đã được cập nhật.",
+                    "Thành công",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
 
-            txt_Maphieu.Text = "(Tự động sinh PTM...)";
-            txt_GhiChuThuMua.Clear();
-            txt_Soluong.Clear();
-            _dsChiTiet.Clear();
-            _tongTienPhieu = 0m;
-            lbl_TongTienPhieu.Text = "Tổng tiền phiếu: 0 đ";
-            txt_DaThanhToan.Text = "0";
-            pnl_DanhSach.Visibility = Visibility.Collapsed;
-
-            pnl_Lapphieu.IsEnabled = true;
-            pnl_Chitiet.IsEnabled = false;
-            btn_Them.IsDefault = false;
-            btn_Lap.IsDefault = true;
+            DatLaiFormLapPhieu();
+            NapDanhSachMatHang();
+            cbo_Thuonglai.Focus();
         }
         catch (Exception ex)
         {
@@ -256,9 +565,512 @@ public partial class ucThuMua : UserControl
         }
         finally
         {
-            btn_Hoanthanhphieu.IsEnabled = true;
+            btn_Hoanthanhphieu.IsEnabled = _dsChiTiet.Count > 0;
         }
     }
+
+    private void MoXemTruocInPhieu(PhieuThuMuaDetailDto detail)
+    {
+        frmXemTruocPhieuThuMua popup = new(detail)
+        {
+            Owner = Window.GetWindow(this)
+        };
+        popup.ShowDialog();
+    }
+
+    // --- TAB 2: LỊCH SỬ PHIẾU THU MUA ---
+    private async void tab_ThuMua_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.Source == tab_ThuMua && tab_ThuMua.SelectedItem == tab_LichSuPhieu)
+            await TaiLichSuPhieuTuApiAsync();
+    }
+
+    private void BoLocLichSu_Changed(object sender, TextChangedEventArgs e)
+    {
+        lbl_PlaceholderTimPhieu.Visibility = string.IsNullOrEmpty(txt_TimPhieu.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        if (!_dangNapBoLoc) ApDungLocLichSu();
+    }
+
+    private void cbo_LocThuongLai_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_dangNapBoLoc) ApDungLocLichSu();
+    }
+
+    private async void btn_DatLaiLocPhieu_Click(object sender, RoutedEventArgs e)
+    {
+        _dangNapBoLoc = true;
+        txt_TimPhieu.Text = string.Empty;
+        if (cbo_LocThuongLai.Items.Count > 0) cbo_LocThuongLai.SelectedIndex = 0;
+        _dangNapBoLoc = false;
+        await TaiLichSuPhieuTuApiAsync();
+    }
+
+    private async void dg_LichSuPhieu_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (dg_LichSuPhieu.SelectedItem is not PhieuThuMuaRowView phieu)
+        {
+            dg_ChiTietLichSu.ItemsSource = null;
+            lbl_TieuDeChiTietLichSu.Text = "Chi tiết mặt hàng của phiếu đang chọn";
+            return;
+        }
+
+        lbl_TieuDeChiTietLichSu.Text = $"Chi tiết phiếu {phieu.SoPhieu} — {phieu.TenNCC} ({phieu.TongTienHienThi})";
+        try
+        {
+            PhieuThuMuaDetailDto detail = await ApiClient.Instance.GetProcurementDetailAsync(phieu.MaPTM);
+            if (!ReferenceEquals(dg_LichSuPhieu.SelectedItem, phieu)) return;
+
+            dg_ChiTietLichSu.ItemsSource = detail.ChiTiet.Select((c, idx) => new ChiTietThuMuaItem
+            {
+                STT = idx + 1,
+                MaMHId = c.MaMH,
+                MaMH = c.MaSKU,
+                TenMH = c.TenMH,
+                SoLuongDecimal = c.SoLuong,
+                DonGiaDecimal = c.DonGiaNhap,
+                ThanhTienDecimal = c.ThanhTien,
+                Soluong = (double)c.SoLuong,
+                Giabanngay = c.DonGiaNhap.ToString("N0"),
+                Thanhtien = c.ThanhTien.ToString("N0")
+            }).ToList();
+        }
+        catch (Exception ex)
+        {
+            dg_ChiTietLichSu.ItemsSource = null;
+            lbl_TieuDeChiTietLichSu.Text = $"Không tải được chi tiết phiếu {phieu.SoPhieu}: {ex.Message}";
+        }
+    }
+
+    private async void dg_LichSuPhieu_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        await MoInPhieuDangChonAsync();
+    }
+
+    private async void btn_InLaiPhieu_Click(object sender, RoutedEventArgs e)
+    {
+        await MoInPhieuDangChonAsync();
+    }
+
+    private async Task MoInPhieuDangChonAsync()
+    {
+        if (dg_LichSuPhieu.SelectedItem is not PhieuThuMuaRowView phieu)
+        {
+            MessageBox.Show("Vui lòng chọn một phiếu thu mua để xem và in lại.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            PhieuThuMuaDetailDto detail = await ApiClient.Instance.GetProcurementDetailAsync(phieu.MaPTM);
+            MoXemTruocInPhieu(detail);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không tải được phiếu in", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void btn_HuyPhieuCu_Click(object sender, RoutedEventArgs e)
+    {
+        if (!SessionContext.IsOwner)
+        {
+            MessageBox.Show("Chỉ Chủ sở hữu mới có quyền hủy phiếu thu mua.", "Phân quyền", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (dg_LichSuPhieu.SelectedItem is not PhieuThuMuaRowView phieu)
+        {
+            MessageBox.Show("Vui lòng chọn một phiếu thu mua cần hủy.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (phieu.DaHuy)
+        {
+            MessageBox.Show($"Phiếu {phieu.SoPhieu} đã ở trạng thái Đã hủy.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (MessageBox.Show(
+                $"Bạn có chắc chắn muốn hủy phiếu {phieu.SoPhieu} ({phieu.TongTienHienThi})?\nSQL Server sẽ hoàn lại tồn kho bể và công nợ nhà cung cấp.",
+                "Xác nhận hủy phiếu thu mua",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            await ApiClient.Instance.CancelProcurementAsync(phieu.MaPTM, "Hủy phiếu thu mua do nhập nhầm");
+            await KhoDuLieuChung.NapTuApiAsync();
+            await TaiLichSuPhieuTuApiAsync();
+            MessageBox.Show($"Đã hủy phiếu {phieu.SoPhieu} thành công!", "Hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể hủy phiếu", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    public bool ThuXuLyPhimEsc()
+    {
+        if (cbo_Thuonglai.IsDropDownOpen || cbo_MatHang.IsDropDownOpen || cbo_HinhThucTT.IsDropDownOpen
+            || cbo_LocThuongLai.IsDropDownOpen || dtp_NgayMua.IsDropDownOpen)
+            return false;
+
+        if (tab_ThuMua.SelectedItem == tab_LapPhieu && pnl_Chitiet.IsEnabled)
+        {
+            btn_HuyPhieu_Click(btn_HuyPhieu, new RoutedEventArgs());
+            return true;
+        }
+
+        return false;
+    }
+
+    // --- ĐIỀU HƯỚNG BÀN PHÍM 4 CHIỀU ---
+    private static void FocusControl(Control ctrl)
+    {
+        ctrl.Focus();
+        if (ctrl is TextBox tb)
+            tb.CaretIndex = tb.Text.Length;
+        else if (ctrl is DatePicker dp && dp.Template?.FindName("PART_TextBox", dp) is TextBox dpTb)
+        {
+            dpTb.Focus();
+            dpTb.CaretIndex = dpTb.Text.Length;
+        }
+    }
+
+    private static Control? TimControlHopLe(Control[] list, int curIdx, int step)
+    {
+        for (int i = curIdx + step; i >= 0 && i < list.Length; i += step)
+            if (list[i].IsEnabled && list[i].IsVisible)
+                return list[i];
+        return null;
+    }
+
+    private static void FocusDataGridRow(DataGrid grid, int index)
+    {
+        if (grid.Items.Count == 0) return;
+        index = Math.Clamp(index, 0, grid.Items.Count - 1);
+        grid.SelectedIndex = index;
+        grid.ScrollIntoView(grid.Items[index]);
+        grid.UpdateLayout();
+        if (grid.ItemContainerGenerator.ContainerFromIndex(index) is DataGridRow row)
+            row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        else
+            grid.Focus();
+    }
+
+    private void UcThuMua_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        ComboBox? openCombo = cbo_Thuonglai.IsDropDownOpen ? cbo_Thuonglai
+                            : cbo_MatHang.IsDropDownOpen ? cbo_MatHang
+                            : cbo_HinhThucTT.IsDropDownOpen ? cbo_HinhThucTT
+                            : cbo_LocThuongLai.IsDropDownOpen ? cbo_LocThuongLai
+                            : null;
+        if (openCombo is not null)
+        {
+            if (e.Key is Key.Down or Key.Up && openCombo.Items.Count > 0)
+            {
+                int count = openCombo.Items.Count;
+                int curItemIdx = Keyboard.FocusedElement is ComboBoxItem focusedItem
+                    ? openCombo.ItemContainerGenerator.IndexFromContainer(focusedItem)
+                    : Math.Max(0, openCombo.SelectedIndex);
+                if (curItemIdx < 0) curItemIdx = Math.Max(0, openCombo.SelectedIndex);
+
+                int nextIdx = e.Key == Key.Down
+                    ? (curItemIdx + 1) % count
+                    : (curItemIdx - 1 + count) % count;
+
+                if (openCombo.ItemContainerGenerator.ContainerFromIndex(nextIdx) is ComboBoxItem nextItem)
+                {
+                    nextItem.BringIntoView();
+                    nextItem.Focus();
+                    e.Handled = true;
+                }
+            }
+            else if (e.Key == Key.Enter)
+            {
+                if (Keyboard.FocusedElement is ComboBoxItem focusedItem)
+                {
+                    int idx = openCombo.ItemContainerGenerator.IndexFromContainer(focusedItem);
+                    if (idx >= 0) openCombo.SelectedIndex = idx;
+                }
+                openCombo.IsDropDownOpen = false;
+                e.Handled = true;
+            }
+            else if (e.Key is Key.Left or Key.Right)
+            {
+                Control[] row = openCombo == cbo_LocThuongLai
+                    ? [txt_TimPhieu, cbo_LocThuongLai, btn_DatLaiLocPhieu, btn_InLaiPhieu, btn_HuyPhieuCu]
+                    : openCombo == cbo_MatHang
+                        ? [cbo_MatHang, txt_Soluong, txt_DonGiaNhap, btn_Them]
+                        : openCombo == cbo_HinhThucTT
+                            ? [cbo_HinhThucTT, txt_DaThanhToan, txt_GhiChuThuMua]
+                            : [cbo_Thuonglai, btn_ThemNhanhNCC, dtp_NgayMua, btn_Lap];
+                int idx = Array.IndexOf(row, openCombo);
+                Control? target = TimControlHopLe(row, idx, e.Key == Key.Left ? -1 : 1);
+                if (target is not null)
+                {
+                    openCombo.IsDropDownOpen = false;
+                    _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusControl(target));
+                    e.Handled = true;
+                }
+            }
+            return;
+        }
+
+        if (dtp_NgayMua.IsDropDownOpen) return;
+
+        // Phím Esc khi đang lập phiếu (đã bấm Lập phiếu): Hủy phiếu để quay lại chọn Thương lái / làm lại từ đầu
+        if (e.Key == Key.Escape && tab_ThuMua.SelectedItem == tab_LapPhieu && pnl_Chitiet.IsEnabled)
+        {
+            btn_HuyPhieu_Click(btn_HuyPhieu, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.Delete))
+            return;
+
+        TabItem[] tabs = [tab_LapPhieu, tab_LichSuPhieu];
+        int tabIdx = Array.FindIndex(tabs, t => t.IsFocused);
+        if (tabIdx >= 0)
+        {
+            if (e.Key == Key.Left && tabIdx > 0)
+            {
+                tab_ThuMua.SelectedIndex = tabIdx - 1;
+                tabs[tabIdx - 1].Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Right && tabIdx < tabs.Length - 1)
+            {
+                tab_ThuMua.SelectedIndex = tabIdx + 1;
+                tabs[tabIdx + 1].Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Down)
+            {
+                if (tab_ThuMua.SelectedItem == tab_LapPhieu)
+                    FocusControl(pnl_Lapphieu.IsEnabled ? cbo_Thuonglai : cbo_MatHang);
+                else
+                    FocusControl(txt_TimPhieu);
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if (tab_ThuMua.SelectedItem == tab_LapPhieu)
+        {
+            if (pnl_Lapphieu.IsEnabled)
+            {
+                Control[] lapRow = [cbo_Thuonglai, btn_ThemNhanhNCC, dtp_NgayMua, btn_Lap];
+                int lapIdx = Array.FindIndex(lapRow, c => c.IsKeyboardFocusWithin);
+                if (lapIdx >= 0)
+                {
+                    if (lapRow[lapIdx] == dtp_NgayMua && e.Key is Key.Enter or Key.Left or Key.Right or Key.Up or Key.Down)
+                        ChuanHoaNgayNeuDangGo();
+
+                    if (e.Key == Key.Up) { tab_LapPhieu.Focus(); e.Handled = true; }
+                    else if (e.Key == Key.Down) { FocusControl(cbo_HinhThucTT); e.Handled = true; }
+                    else if (e.Key is Key.Left or Key.Right)
+                    {
+                        if (Keyboard.FocusedElement is TextBox tb)
+                        {
+                            if (e.Key == Key.Left && tb.CaretIndex > 0) return;
+                            if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                        }
+                        Control? ke = TimControlHopLe(lapRow, lapIdx, e.Key == Key.Left ? -1 : 1);
+                        if (ke is not null) { FocusControl(ke); e.Handled = true; }
+                        else if (e.Key == Key.Right) { FocusControl(cbo_HinhThucTT); e.Handled = true; }
+                    }
+                    else if (e.Key == Key.Enter && lapRow[lapIdx] is ComboBox combo)
+                    {
+                        combo.IsDropDownOpen = true;
+                        e.Handled = true;
+                    }
+                    return;
+                }
+            }
+
+            if (pnl_Chitiet.IsEnabled)
+            {
+                Control[] ctRow = [cbo_MatHang, txt_Soluong, txt_DonGiaNhap, btn_Them];
+                int ctIdx = Array.FindIndex(ctRow, c => c.IsKeyboardFocusWithin);
+                if (ctIdx >= 0)
+                {
+                    if (e.Key == Key.Up) { tab_LapPhieu.Focus(); e.Handled = true; }
+                    else if (e.Key == Key.Down)
+                    {
+                        if (dg_Thumua.Items.Count > 0) FocusDataGridRow(dg_Thumua, Math.Max(0, dg_Thumua.SelectedIndex));
+                        else FocusControl(cbo_HinhThucTT);
+                        e.Handled = true;
+                    }
+                    else if (e.Key is Key.Left or Key.Right)
+                    {
+                        if (Keyboard.FocusedElement is TextBox tb)
+                        {
+                            if (e.Key == Key.Left && tb.CaretIndex > 0) return;
+                            if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                        }
+                        Control? ke = TimControlHopLe(ctRow, ctIdx, e.Key == Key.Left ? -1 : 1);
+                        if (ke is not null) { FocusControl(ke); e.Handled = true; }
+                    }
+                    else if (e.Key == Key.Enter && ctRow[ctIdx] is ComboBox combo)
+                    {
+                        combo.IsDropDownOpen = true;
+                        e.Handled = true;
+                    }
+                    return;
+                }
+            }
+
+            if (dg_Thumua.IsKeyboardFocusWithin)
+            {
+                int cur = dg_Thumua.SelectedIndex;
+                if (e.Key == Key.Up)
+                {
+                    if (cur > 0) FocusDataGridRow(dg_Thumua, cur - 1);
+                    else FocusControl(cbo_MatHang);
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Down)
+                {
+                    if (cur < dg_Thumua.Items.Count - 1) FocusDataGridRow(dg_Thumua, cur + 1);
+                    else FocusControl(cbo_HinhThucTT);
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Delete && dg_Thumua.SelectedItem is ChiTietThuMuaItem item)
+                {
+                    XoaDongChiTiet(item);
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            Control[] payRow = [cbo_HinhThucTT, txt_DaThanhToan, txt_GhiChuThuMua];
+            int payIdx = Array.FindIndex(payRow, c => c.IsKeyboardFocusWithin);
+            if (payIdx >= 0)
+            {
+                if (e.Key == Key.Up)
+                {
+                    if (dg_Thumua.Items.Count > 0) FocusDataGridRow(dg_Thumua, dg_Thumua.Items.Count - 1);
+                    else if (pnl_Chitiet.IsEnabled) FocusControl(cbo_MatHang);
+                    else if (pnl_Lapphieu.IsEnabled) btn_Lap.Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Down)
+                {
+                    if (btn_Hoanthanhphieu.IsEnabled) btn_Hoanthanhphieu.Focus();
+                    else if (btn_HuyPhieu.IsEnabled) btn_HuyPhieu.Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key is Key.Left or Key.Right)
+                {
+                    if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
+                    {
+                        if (e.Key == Key.Left && tb.CaretIndex > 0) return;
+                        if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                    }
+                    Control? ke = TimControlHopLe(payRow, payIdx, e.Key == Key.Left ? -1 : 1);
+                    if (ke is not null) { FocusControl(ke); e.Handled = true; }
+                    else if (e.Key == Key.Left && pnl_Lapphieu.IsEnabled) { btn_Lap.Focus(); e.Handled = true; }
+                }
+                else if (e.Key == Key.Enter && payRow[payIdx] is ComboBox combo)
+                {
+                    combo.IsDropDownOpen = true;
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            Button[] footerBtns = [btn_HuyPhieu, btn_Hoanthanhphieu];
+            int fIdx = Array.FindIndex(footerBtns, b => b.IsFocused);
+            if (fIdx >= 0)
+            {
+                if (e.Key == Key.Up) { FocusControl(cbo_HinhThucTT); e.Handled = true; }
+                else if (e.Key is Key.Left or Key.Right)
+                {
+                    Control? ke = TimControlHopLe(footerBtns, fIdx, e.Key == Key.Left ? -1 : 1);
+                    if (ke is not null) { ke.Focus(); e.Handled = true; }
+                }
+                return;
+            }
+        }
+        else if (tab_ThuMua.SelectedItem == tab_LichSuPhieu)
+        {
+            Control[] lsToolbar = [txt_TimPhieu, cbo_LocThuongLai, btn_DatLaiLocPhieu, btn_InLaiPhieu, btn_HuyPhieuCu];
+            int lsIdx = Array.FindIndex(lsToolbar, c => c.IsKeyboardFocusWithin);
+            if (lsIdx >= 0)
+            {
+                if (e.Key == Key.Up) { tab_LichSuPhieu.Focus(); e.Handled = true; }
+                else if (e.Key == Key.Down && dg_LichSuPhieu.Items.Count > 0)
+                {
+                    FocusDataGridRow(dg_LichSuPhieu, Math.Max(0, dg_LichSuPhieu.SelectedIndex));
+                    e.Handled = true;
+                }
+                else if (e.Key is Key.Left or Key.Right)
+                {
+                    if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
+                    {
+                        if (e.Key == Key.Left && tb.CaretIndex > 0) return;
+                        if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                    }
+                    Control? ke = TimControlHopLe(lsToolbar, lsIdx, e.Key == Key.Left ? -1 : 1);
+                    if (ke is not null) { FocusControl(ke); e.Handled = true; }
+                }
+                else if (e.Key == Key.Enter && lsToolbar[lsIdx] is ComboBox combo)
+                {
+                    combo.IsDropDownOpen = true;
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            if (dg_LichSuPhieu.IsKeyboardFocusWithin)
+            {
+                int cur = dg_LichSuPhieu.SelectedIndex;
+                if (e.Key == Key.Up)
+                {
+                    if (cur > 0) FocusDataGridRow(dg_LichSuPhieu, cur - 1);
+                    else FocusControl(txt_TimPhieu);
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Down && cur < dg_LichSuPhieu.Items.Count - 1)
+                {
+                    FocusDataGridRow(dg_LichSuPhieu, cur + 1);
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Enter)
+                {
+                    _ = MoInPhieuDangChonAsync();
+                    e.Handled = true;
+                }
+                return;
+            }
+        }
+
+        // Nếu bị mất focus đâu đó mà bấm phím mũi tên -> đưa con trỏ về ô đang thao tác chính
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+        {
+            if (tab_ThuMua.SelectedItem == tab_LapPhieu)
+                FocusControl(pnl_Chitiet.IsEnabled ? cbo_MatHang : cbo_Thuonglai);
+            else
+                FocusControl(txt_TimPhieu);
+            e.Handled = true;
+        }
+    }
+}
+
+public class MatHangThuMuaOption
+{
+    public int MaMH { get; set; }
+    public string MaSKU { get; set; } = string.Empty;
+    public string TenMH { get; set; } = string.Empty;
+    public decimal GiaThuMuaGoiY { get; set; }
+    public string HienThi => $"{MaSKU} - {TenMH}";
 }
 
 public class ChiTietThuMuaItem
@@ -273,4 +1085,40 @@ public class ChiTietThuMuaItem
     public double Soluong { get; set; }
     public string Giabanngay { get; set; } = string.Empty;
     public string Thanhtien { get; set; } = string.Empty;
+
+    public string SoLuongHienThi => $"{SoLuongDecimal:0.###} kg";
+    public string DonGiaHienThi => $"{DonGiaDecimal:N0} đ";
+    public string ThanhTienHienThi => $"{ThanhTienDecimal:N0} đ";
+}
+
+public class PhieuThuMuaRowView
+{
+    public long MaPTM { get; }
+    public string SoPhieu { get; }
+    public string TenNCC { get; }
+    public DateTime NgayNhap { get; }
+    public decimal TongTien { get; }
+    public decimal DaThanhToan { get; }
+    public decimal ConNo { get; }
+    public string HinhThucTT { get; }
+    public bool DaHuy { get; }
+
+    public string NgayNhapHienThi => NgayNhap.ToString("dd/MM/yyyy HH:mm");
+    public string TongTienHienThi => $"{TongTien:N0} đ";
+    public string DaTraHienThi => $"{DaThanhToan:N0} đ";
+    public string ConNoHienThi => $"{ConNo:N0} đ";
+    public string TrangThaiHienThi => DaHuy ? "Đã hủy" : "Hoàn tất";
+
+    public PhieuThuMuaRowView(PhieuThuMuaSummaryDto dto)
+    {
+        MaPTM = dto.MaPTM;
+        SoPhieu = dto.SoPhieu;
+        TenNCC = dto.TenNCC;
+        NgayNhap = dto.NgayNhap;
+        TongTien = dto.TongTien;
+        DaThanhToan = dto.DaThanhToan;
+        ConNo = dto.ConNo;
+        HinhThucTT = dto.HinhThucTT;
+        DaHuy = dto.TrangThai == 2;
+    }
 }

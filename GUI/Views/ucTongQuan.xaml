@@ -215,12 +215,16 @@
                         </Setter.Value>
                     </Setter>
                 </Trigger>
-                <Trigger Property="IsSelected" Value="True">
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
                     <Setter Property="Background" Value="#DBEAFE" />
                     <Setter Property="BorderThickness" Value="4,1,1,1" />
                     <Setter Property="BorderBrush" Value="#0070F4" />
                     <Setter Property="Panel.ZIndex" Value="6" />
-                </Trigger>
+                </MultiDataTrigger>
             </Style.Triggers>
         </Style>
 
@@ -237,12 +241,16 @@
                         </Setter.Value>
                     </Setter>
                 </Trigger>
-                <Trigger Property="IsSelected" Value="True">
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
                     <Setter Property="Background" Value="#FEE2E2" />
                     <Setter Property="BorderThickness" Value="4,1,1,1" />
                     <Setter Property="BorderBrush" Value="#DC2626" />
                     <Setter Property="Panel.ZIndex" Value="6" />
-                </Trigger>
+                </MultiDataTrigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
