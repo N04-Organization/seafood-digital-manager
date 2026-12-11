@@ -268,8 +268,30 @@ public sealed class ApiClient
         => SendAsync<VoucherNumberResponse>(HttpMethod.Post, "api/inventory/transfer-liquidation", req, ct);
 
     // ==================== 7. FINANCE & REPORTS ====================
+    public Task<List<PhieuThuDto>> GetReceiptsAsync(DateTime? fromDate = null, DateTime? toDate = null, int? maKH = null, byte? trangThai = null, CancellationToken ct = default)
+    {
+        List<string> q = new();
+        if (fromDate.HasValue) q.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+        if (toDate.HasValue) q.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+        if (maKH.HasValue) q.Add($"maKH={maKH.Value}");
+        if (trangThai.HasValue) q.Add($"trangThai={trangThai.Value}");
+        string url = q.Count == 0 ? "api/finance/receipts" : "api/finance/receipts?" + string.Join("&", q);
+        return SendAsync<List<PhieuThuDto>>(HttpMethod.Get, url, ct: ct);
+    }
+
     public Task<CreatedVoucherResponse> CollectDebtAsync(LapPhieuThuNoRequest req, CancellationToken ct = default)
         => SendAsync<CreatedVoucherResponse>(HttpMethod.Post, "api/finance/receipts", req, ct);
+
+    public Task<List<PhieuChiDto>> GetPaymentsAsync(DateTime? fromDate = null, DateTime? toDate = null, int? maNCC = null, byte? trangThai = null, CancellationToken ct = default)
+    {
+        List<string> q = new();
+        if (fromDate.HasValue) q.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+        if (toDate.HasValue) q.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+        if (maNCC.HasValue) q.Add($"maNCC={maNCC.Value}");
+        if (trangThai.HasValue) q.Add($"trangThai={trangThai.Value}");
+        string url = q.Count == 0 ? "api/finance/payments" : "api/finance/payments?" + string.Join("&", q);
+        return SendAsync<List<PhieuChiDto>>(HttpMethod.Get, url, ct: ct);
+    }
 
     public Task<CreatedVoucherResponse> PayDebtAsync(LapPhieuChiTraNoRequest req, CancellationToken ct = default)
         => SendAsync<CreatedVoucherResponse>(HttpMethod.Post, "api/finance/payments", req, ct);
@@ -292,6 +314,23 @@ public sealed class ApiClient
     public Task ConfirmVietQrAsync(long maPT, CancellationToken ct = default)
         => SendNoContentAsync(HttpMethod.Post, $"api/finance/vietqr/{maPT}/confirm", ct: ct);
 
+    public Task<List<SoCongNoDto>> GetDebtLedgerAsync(int? maKH = null, int? maNCC = null, int top = 200, CancellationToken ct = default)
+    {
+        List<string> q = new() { $"top={top}" };
+        if (maKH.HasValue) q.Add($"maKH={maKH.Value}");
+        if (maNCC.HasValue) q.Add($"maNCC={maNCC.Value}");
+        return SendAsync<List<SoCongNoDto>>(HttpMethod.Get, "api/finance/debt-ledger?" + string.Join("&", q), ct: ct);
+    }
+
+    public Task<List<LoiNhuanGopHoaDonDto>> GetGrossProfitAsync(DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
+    {
+        List<string> q = new();
+        if (fromDate.HasValue) q.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+        if (toDate.HasValue) q.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+        string url = q.Count == 0 ? "api/finance/reports/gross-profit" : "api/finance/reports/gross-profit?" + string.Join("&", q);
+        return SendAsync<List<LoiNhuanGopHoaDonDto>>(HttpMethod.Get, url, ct: ct);
+    }
+
     public Task<List<BaoCaoPnLNgayDto>> GetDailyPnLAsync(DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
     {
         List<string> q = new();
@@ -301,6 +340,38 @@ public sealed class ApiClient
         return SendAsync<List<BaoCaoPnLNgayDto>>(HttpMethod.Get, url, ct: ct);
     }
 
+    public Task<List<TopMatHangBanChayDto>> GetTopProductsReportAsync(DateTime? fromDate = null, DateTime? toDate = null, int top = 20, CancellationToken ct = default)
+    {
+        List<string> q = new() { $"top={top}" };
+        if (fromDate.HasValue) q.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+        if (toDate.HasValue) q.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+        return SendAsync<List<TopMatHangBanChayDto>>(HttpMethod.Get, "api/finance/reports/top-products?" + string.Join("&", q), ct: ct);
+    }
+
     public Task<List<KiemToanSoDuDto>> GetBalanceAuditAsync(CancellationToken ct = default)
         => SendAsync<List<KiemToanSoDuDto>>(HttpMethod.Get, "api/finance/audit", ct: ct);
+
+    // ==================== 8. SYSTEM MAINTENANCE ====================
+    public async Task<bool> CheckHealthAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            using HttpRequestMessage req = CreateRequest(HttpMethod.Get, "health");
+            using HttpResponseMessage resp = await ExecuteWithNetworkGuardAsync(req, ct);
+            return resp.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public Task<SystemInfoDto> GetSystemInfoAsync(CancellationToken ct = default)
+        => SendAsync<SystemInfoDto>(HttpMethod.Get, "api/system/info", ct: ct);
+
+    public Task<BackupDatabaseResponse> BackupDatabaseAsync(string? fileName = null, CancellationToken ct = default)
+        => SendAsync<BackupDatabaseResponse>(HttpMethod.Post, "api/system/backup", new BackupDatabaseRequest(fileName), ct);
+
+    public Task RestoreDatabaseAsync(string filePath, CancellationToken ct = default)
+        => SendNoContentAsync(HttpMethod.Post, "api/system/restore", new RestoreDatabaseRequest(filePath), ct);
 }

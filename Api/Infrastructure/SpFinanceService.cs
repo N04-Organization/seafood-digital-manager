@@ -81,6 +81,57 @@ public sealed class SpFinanceService : IFinanceService
         return rows.AsList();
     }
 
+    public async Task<IReadOnlyList<PhieuThuDto>> GetReceiptsAsync(DateTime? fromDate, DateTime? toDate, int? maKH, byte? trangThai, CancellationToken ct = default)
+    {
+        await using var conn = _dbFactory.CreateConnection();
+        const string sql = """
+            SELECT TOP (300)
+                   pt.MaPT, pt.SoPhieuThu, pt.MaKH, kh.TenKH,
+                   pt.MaHD, hd.SoHoaDon,
+                   pt.MaNV, nv.HoTen AS NguoiLap,
+                   pt.NgayThu, pt.SoTien, pt.HinhThucTT,
+                   pt.DaXacNhanSaoKe, pt.NgayXacNhanSaoKe,
+                   pt.GhiChu, pt.TrangThai, pt.LyDoHuy
+            FROM dbo.PhieuThu pt
+            INNER JOIN dbo.KhachHang kh ON pt.MaKH = kh.MaKH
+            INNER JOIN dbo.NguoiDung nv ON pt.MaNV = nv.MaND
+            LEFT  JOIN dbo.HoaDon    hd ON pt.MaHD = hd.MaHD
+            WHERE (@FromDate IS NULL OR CAST(pt.NgayThu AS DATE) >= CAST(@FromDate AS DATE))
+              AND (@ToDate   IS NULL OR CAST(pt.NgayThu AS DATE) <= CAST(@ToDate   AS DATE))
+              AND (@MaKH     IS NULL OR pt.MaKH = @MaKH)
+              AND (@TrangThai IS NULL OR pt.TrangThai = @TrangThai)
+            ORDER BY pt.NgayThu DESC, pt.MaPT DESC;
+            """;
+        var rows = await conn.QueryAsync<PhieuThuDto>(new CommandDefinition(
+            sql, new { FromDate = fromDate, ToDate = toDate, MaKH = maKH, TrangThai = trangThai }, cancellationToken: ct));
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<PhieuChiDto>> GetPaymentsAsync(DateTime? fromDate, DateTime? toDate, int? maNCC, byte? trangThai, CancellationToken ct = default)
+    {
+        await using var conn = _dbFactory.CreateConnection();
+        const string sql = """
+            SELECT TOP (300)
+                   pc.MaPC, pc.SoPhieuChi, pc.MaNCC, ncc.TenNCC,
+                   pc.MaPTM, ptm.SoPhieu AS SoPhieuThuMua,
+                   pc.MaNV, nv.HoTen AS NguoiLap,
+                   pc.NgayChi, pc.SoTien, pc.HinhThucTT,
+                   pc.GhiChu, pc.TrangThai, pc.LyDoHuy
+            FROM dbo.PhieuChi pc
+            INNER JOIN dbo.NhaCungCap ncc ON pc.MaNCC = ncc.MaNCC
+            INNER JOIN dbo.NguoiDung  nv  ON pc.MaNV  = nv.MaND
+            LEFT  JOIN dbo.PhieuThuMua ptm ON pc.MaPTM = ptm.MaPTM
+            WHERE (@FromDate IS NULL OR CAST(pc.NgayChi AS DATE) >= CAST(@FromDate AS DATE))
+              AND (@ToDate   IS NULL OR CAST(pc.NgayChi AS DATE) <= CAST(@ToDate   AS DATE))
+              AND (@MaNCC    IS NULL OR pc.MaNCC = @MaNCC)
+              AND (@TrangThai IS NULL OR pc.TrangThai = @TrangThai)
+            ORDER BY pc.NgayChi DESC, pc.MaPC DESC;
+            """;
+        var rows = await conn.QueryAsync<PhieuChiDto>(new CommandDefinition(
+            sql, new { FromDate = fromDate, ToDate = toDate, MaNCC = maNCC, TrangThai = trangThai }, cancellationToken: ct));
+        return rows.AsList();
+    }
+
     public async Task<IReadOnlyList<VietQRChuaDoiSoatDto>> GetUnreconciledVietQrAsync(CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
@@ -96,12 +147,19 @@ public sealed class SpFinanceService : IFinanceService
         await using var conn = _dbFactory.CreateConnection();
         const string sql = """
             SELECT TOP (@Top)
-                   MaSCN, MaKH, MaNCC, LoaiDoiTuong, NgayGhiNhan, LoaiGiaoDich,
-                   SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau, NguoiThucHien, GhiChu
-            FROM dbo.SoCongNo
-            WHERE (@MaKH  IS NULL OR MaKH  = @MaKH)
-              AND (@MaNCC IS NULL OR MaNCC = @MaNCC)
-            ORDER BY MaSCN DESC;
+                   scn.MaSCN, scn.MaKH, scn.MaNCC, scn.LoaiDoiTuong, scn.NgayGhiNhan, scn.LoaiGiaoDich,
+                   scn.SoChungTu, scn.DuNoTruoc, scn.PhatSinhTang, scn.PhatSinhGiam, scn.DuNoSau,
+                   scn.NguoiThucHien,
+                   COALESCE(kh.TenKH, ncc.TenNCC) AS TenDoiTuong,
+                   nd.HoTen AS TenNguoiThucHien,
+                   scn.GhiChu
+            FROM dbo.SoCongNo scn
+            LEFT JOIN dbo.KhachHang  kh  ON scn.MaKH  = kh.MaKH
+            LEFT JOIN dbo.NhaCungCap ncc ON scn.MaNCC = ncc.MaNCC
+            LEFT JOIN dbo.NguoiDung  nd  ON scn.NguoiThucHien = nd.MaND
+            WHERE (@MaKH  IS NULL OR scn.MaKH  = @MaKH)
+              AND (@MaNCC IS NULL OR scn.MaNCC = @MaNCC)
+            ORDER BY scn.MaSCN DESC;
             """;
         var rows = await conn.QueryAsync<SoCongNoDto>(new CommandDefinition(
             sql, new { Top = limit, MaKH = maKH, MaNCC = maNCC }, cancellationToken: ct));
@@ -133,6 +191,33 @@ public sealed class SpFinanceService : IFinanceService
             """;
         var rows = await conn.QueryAsync<BaoCaoPnLNgayDto>(new CommandDefinition(
             sql, new { FromDate = fromDate, ToDate = toDate }, cancellationToken: ct));
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<TopMatHangBanChayDto>> GetTopProductsReportAsync(DateTime? fromDate, DateTime? toDate, int top, CancellationToken ct = default)
+    {
+        var limit = Math.Clamp(top, 1, 100);
+        await using var conn = _dbFactory.CreateConnection();
+        const string sql = """
+            SELECT TOP (@Top)
+                   mh.MaMH, mh.MaSKU, mh.TenMH, nh.TenNhom,
+                   SUM(ct.SoLuongThucNhan) AS TongKgBan,
+                   COUNT(DISTINCT hd.MaHD) AS SoHoaDon,
+                   SUM(ct.ThanhTienThucTe) AS DoanhThu,
+                   SUM(CAST(ROUND(ct.SoLuongThucNhan * ct.GiaVonLucBan, 0) AS DECIMAL(18,0))) AS GiaVon,
+                   SUM(ct.ThanhTienThucTe) - SUM(CAST(ROUND(ct.SoLuongThucNhan * ct.GiaVonLucBan, 0) AS DECIMAL(18,0))) AS LoiNhuanGop
+            FROM dbo.HoaDon hd
+            INNER JOIN dbo.ChiTietHoaDon ct ON hd.MaHD = ct.MaHD
+            INNER JOIN dbo.MatHang mh       ON ct.MaMH = mh.MaMH
+            INNER JOIN dbo.NhomHang nh      ON mh.MaNhom = nh.MaNhom
+            WHERE hd.TrangThai = 3
+              AND (@FromDate IS NULL OR CAST(hd.NgayHoanTat AS DATE) >= CAST(@FromDate AS DATE))
+              AND (@ToDate   IS NULL OR CAST(hd.NgayHoanTat AS DATE) <= CAST(@ToDate   AS DATE))
+            GROUP BY mh.MaMH, mh.MaSKU, mh.TenMH, nh.TenNhom
+            ORDER BY DoanhThu DESC, TongKgBan DESC;
+            """;
+        var rows = await conn.QueryAsync<TopMatHangBanChayDto>(new CommandDefinition(
+            sql, new { Top = limit, FromDate = fromDate, ToDate = toDate }, cancellationToken: ct));
         return rows.AsList();
     }
 

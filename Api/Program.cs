@@ -8,6 +8,20 @@ using Seafood.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Khi Visual Studio chỉ cài workload Desktop (bỏ qua launchSettings.json), tự động nạp cấu hình Development & cổng 5200
+if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")))
+{
+    builder.Configuration.AddJsonFile("appsettings.Development.json", optional: true, reloadOnChange: true);
+}
+
+bool hasExplicitUrls = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS"))
+    || !string.IsNullOrWhiteSpace(builder.Configuration["Urls"])
+    || args.Any(a => a.StartsWith("--urls", StringComparison.OrdinalIgnoreCase));
+if (!hasExplicitUrls)
+{
+    builder.WebHost.UseUrls("http://localhost:5200");
+}
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
@@ -78,6 +92,7 @@ builder.Services.AddScoped<IProcurementService, SpProcurementService>();
 builder.Services.AddScoped<IOrderService, SpOrderService>();
 builder.Services.AddScoped<IInventoryService, SpInventoryService>();
 builder.Services.AddScoped<IFinanceService, SpFinanceService>();
+builder.Services.AddScoped<ISystemMaintenanceService, SystemMaintenanceService>();
 
 var app = builder.Build();
 

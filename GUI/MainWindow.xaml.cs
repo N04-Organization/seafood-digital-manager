@@ -34,7 +34,7 @@ public partial class MainWindow : Window
             [btn_NavHangHoa]  = (typeof(ucHangHoaGia), () => new ucHangHoaGia()),
             [btn_NavThuMua]   = (typeof(ucThuMua), () => new ucThuMua()),
             [btn_NavDonHang]  = (typeof(ucDonHang), () => new ucDonHang()),
-            [btn_NavDoiTac]   = (typeof(ucDoiTac), () => new ucDoiTac()),
+            [btn_NavDoiTac]   = (typeof(ucDoiTac), TaoManHinhDoiTac),
             [btn_NavCongNo]   = (typeof(ucCongNoThuChi), () => new ucCongNoThuChi()),
             [btn_NavBaoCao]   = (typeof(ucBaoCao), () => new ucBaoCao()),
             [btn_NavHeThong]  = (typeof(ucHeThong), () => new ucHeThong())
@@ -87,6 +87,21 @@ public partial class MainWindow : Window
             }
         };
         return tq;
+    }
+
+    private UserControl TaoManHinhDoiTac()
+    {
+        ucDoiTac dt = new();
+        dt.YeuCauMoCongNo += (tabIndex, maKH, maNCC) =>
+        {
+            if (btn_NavCongNo.Visibility != Visibility.Visible) return;
+            if (LayManHinh(_dsManHinh[btn_NavCongNo]) is ucCongNoThuChi cn)
+            {
+                ChuyenManHinh(cn, btn_NavCongNo);
+                cn.MoTabVaChonDoiTuong(tabIndex, maKH, maNCC);
+            }
+        };
+        return dt;
     }
 
     private void KhoiDongDongHo()
