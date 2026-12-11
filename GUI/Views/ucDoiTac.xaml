@@ -461,7 +461,7 @@
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,10">
                                         <Border x:Name="bd_BadgeCheDoKH" DockPanel.Dock="Right" Background="#DBEAFE" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
-                                            <TextBlock x:Name="lbl_BadgeCheDoKH" Text="Thêm mới" FontSize="11" FontWeight="Bold" Foreground="{StaticResource PrimaryBlueBrush}" />
+                                            <TextBlock x:Name="lbl_BadgeCheDoKH" Text="Chưa chọn" FontSize="11" FontWeight="Bold" Foreground="{StaticResource PrimaryBlueBrush}" />
                                         </Border>
                                         <TextBlock x:Name="lbl_TieuDeFormKH"
                                                    Text="Thông tin Khách hàng"
@@ -555,13 +555,9 @@
                                     </Border>
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <Button x:Name="btn_HuyFormKH"
-                                                Content="Nhập mới"
-                                                Style="{StaticResource DoiTacSecondaryBtnStyle}"
-                                                Margin="0,0,8,0"
-                                                Click="btn_ThemMoiKH_Click" />
                                         <Button x:Name="btn_LuuKH"
-                                                Content="Lưu khách hàng"
+                                                Content="Lưu thay đổi"
+                                                IsEnabled="False"
                                                 Style="{StaticResource DoiTacPrimaryBtnStyle}"
                                                 Click="btn_LuuKH_Click" />
                                     </StackPanel>
@@ -747,7 +743,7 @@
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,10">
                                         <Border x:Name="bd_BadgeCheDoNCC" DockPanel.Dock="Right" Background="#DCFCE7" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
-                                            <TextBlock x:Name="lbl_BadgeCheDoNCC" Text="Thêm mới" FontSize="11" FontWeight="Bold" Foreground="{StaticResource SuccessStrongBrush}" />
+                                            <TextBlock x:Name="lbl_BadgeCheDoNCC" Text="Chưa chọn" FontSize="11" FontWeight="Bold" Foreground="{StaticResource SuccessStrongBrush}" />
                                         </Border>
                                         <TextBlock x:Name="lbl_TieuDeFormNCC"
                                                    Text="Thông tin Nhà cung cấp"
@@ -841,13 +837,9 @@
                                     </Border>
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <Button x:Name="btn_HuyFormNCC"
-                                                Content="Nhập mới"
-                                                Style="{StaticResource DoiTacSecondaryBtnStyle}"
-                                                Margin="0,0,8,0"
-                                                Click="btn_ThemMoiNCC_Click" />
                                         <Button x:Name="btn_LuuNCC"
-                                                Content="Lưu nhà cung cấp"
+                                                Content="Lưu thay đổi"
+                                                IsEnabled="False"
                                                 Style="{StaticResource DoiTacPrimaryBtnStyle}"
                                                 Click="btn_LuuNCC_Click" />
                                     </StackPanel>

@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using GUI.BLL;
 using GUI.Services;
+using GUI.Views.Popups;
 using Seafood.Shared.Contracts;
 
 namespace GUI.Views;
@@ -58,16 +59,6 @@ public partial class ucDoiTac : UserControl
         bool isOwner = SessionContext.IsOwner;
         lbl_QuyenDoiTac.Text = isOwner ? "Quyền: Chủ sở hữu" : "Quyền: Nhân viên";
         bd_GhiChuQuyenKH.Visibility = isOwner ? Visibility.Collapsed : Visibility.Visible;
-
-        if (!isOwner)
-        {
-            ChonComboBoxTag(cbo_LoaiKH, CustomerTypes.KhachLe);
-            cbo_LoaiKH.IsEnabled = false;
-        }
-        else
-        {
-            cbo_LoaiKH.IsEnabled = true;
-        }
     }
 
     public async Task TaiDuLieuAsync()
@@ -134,13 +125,21 @@ public partial class ucDoiTac : UserControl
         List<KhachHangRowVM> rows = q.Select(x => new KhachHangRowVM(x)).ToList();
         dg_KhachHang.ItemsSource = rows;
 
-        if (_maKHDangSua.HasValue)
+        KhachHangRowVM? match = _maKHDangSua.HasValue
+            ? rows.FirstOrDefault(r => r.MaKH == _maKHDangSua.Value)
+            : null;
+
+        if (match is not null)
         {
-            KhachHangRowVM? match = rows.FirstOrDefault(r => r.MaKH == _maKHDangSua.Value);
-            if (match is not null)
-            {
-                dg_KhachHang.SelectedItem = match;
-            }
+            dg_KhachHang.SelectedItem = match;
+        }
+        else if (rows.Count > 0)
+        {
+            dg_KhachHang.SelectedItem = rows[0];
+        }
+        else
+        {
+            DatTrangThaiChuaChonKhachHang();
         }
     }
 
@@ -170,51 +169,55 @@ public partial class ucDoiTac : UserControl
         List<NhaCungCapRowVM> rows = q.Select(x => new NhaCungCapRowVM(x)).ToList();
         dg_NhaCungCap.ItemsSource = rows;
 
-        if (_maNCCDangSua.HasValue)
+        NhaCungCapRowVM? match = _maNCCDangSua.HasValue
+            ? rows.FirstOrDefault(r => r.MaNCC == _maNCCDangSua.Value)
+            : null;
+
+        if (match is not null)
         {
-            NhaCungCapRowVM? match = rows.FirstOrDefault(r => r.MaNCC == _maNCCDangSua.Value);
-            if (match is not null)
-            {
-                dg_NhaCungCap.SelectedItem = match;
-            }
+            dg_NhaCungCap.SelectedItem = match;
+        }
+        else if (rows.Count > 0)
+        {
+            dg_NhaCungCap.SelectedItem = rows[0];
+        }
+        else
+        {
+            DatTrangThaiChuaChonNhaCungCap();
         }
     }
 
-    private void DatLaiFormKhachHang()
+    private void DatTrangThaiChuaChonKhachHang()
     {
         _maKHDangSua = null;
         _khDangSuaLaMacDinh = false;
-        dg_KhachHang.SelectedItem = null;
 
-        lbl_TieuDeFormKH.Text = "Thêm Khách hàng mới";
-        lbl_BadgeCheDoKH.Text = "Thêm mới";
+        lbl_TieuDeFormKH.Text = "Thông tin Khách hàng";
+        lbl_BadgeCheDoKH.Text = "Chưa chọn";
         txt_TenKH.Text = string.Empty;
         txt_SdtKH.Text = string.Empty;
         txt_DiaChiKH.Text = string.Empty;
         chk_TrangThaiKH.IsChecked = true;
+        ChonComboBoxTag(cbo_LoaiKH, SessionContext.IsOwner ? CustomerTypes.DaiLy : CustomerTypes.KhachLe);
 
-        bool isOwner = SessionContext.IsOwner;
-        txt_TenKH.IsEnabled = true;
-        txt_SdtKH.IsEnabled = true;
-        txt_DiaChiKH.IsEnabled = true;
-        chk_TrangThaiKH.IsEnabled = true;
-        cbo_LoaiKH.IsEnabled = isOwner;
-        ChonComboBoxTag(cbo_LoaiKH, isOwner ? CustomerTypes.DaiLy : CustomerTypes.KhachLe);
-        btn_LuuKH.IsEnabled = true;
+        txt_TenKH.IsEnabled = false;
+        txt_SdtKH.IsEnabled = false;
+        txt_DiaChiKH.IsEnabled = false;
+        chk_TrangThaiKH.IsEnabled = false;
+        cbo_LoaiKH.IsEnabled = false;
+        btn_LuuKH.IsEnabled = false;
 
         lbl_DuNoKHChiTiet.Text = "0 đ";
         btn_ThuNoNhanhKH.IsEnabled = false;
         btn_XemSoNoKH.IsEnabled = false;
-        txt_TenKH.Focus();
     }
 
-    private void DatLaiFormNhaCungCap()
+    private void DatTrangThaiChuaChonNhaCungCap()
     {
         _maNCCDangSua = null;
-        dg_NhaCungCap.SelectedItem = null;
 
-        lbl_TieuDeFormNCC.Text = "Thêm Nhà cung cấp mới";
-        lbl_BadgeCheDoNCC.Text = "Thêm mới";
+        lbl_TieuDeFormNCC.Text = "Thông tin Nhà cung cấp";
+        lbl_BadgeCheDoNCC.Text = "Chưa chọn";
         txt_TenNCC.Text = string.Empty;
         txt_SdtNCC.Text = string.Empty;
         txt_DiaChiNCC.Text = string.Empty;
@@ -223,15 +226,27 @@ public partial class ucDoiTac : UserControl
         chk_TrangThaiNCC.IsChecked = true;
         ChonComboBoxTag(cbo_LoaiNCC, "ThuongLai");
 
+        txt_TenNCC.IsEnabled = false;
+        cbo_LoaiNCC.IsEnabled = false;
+        txt_SdtNCC.IsEnabled = false;
+        txt_DiaChiNCC.IsEnabled = false;
+        txt_NganHangNCC.IsEnabled = false;
+        txt_SoTaiKhoanNCC.IsEnabled = false;
+        chk_TrangThaiNCC.IsEnabled = false;
+        btn_LuuNCC.IsEnabled = false;
+
         lbl_DuNoNCCChiTiet.Text = "0 đ";
         btn_ChiTraNoNhanhNCC.IsEnabled = false;
         btn_XemSoNoNCC.IsEnabled = false;
-        txt_TenNCC.Focus();
     }
 
     private void dg_KhachHang_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (dg_KhachHang.SelectedItem is not KhachHangRowVM row) return;
+        if (dg_KhachHang.SelectedItem is not KhachHangRowVM row)
+        {
+            DatTrangThaiChuaChonKhachHang();
+            return;
+        }
 
         KhachHangDto kh = row.Goc;
         _maKHDangSua = kh.MaKH;
@@ -260,7 +275,11 @@ public partial class ucDoiTac : UserControl
 
     private void dg_NhaCungCap_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (dg_NhaCungCap.SelectedItem is not NhaCungCapRowVM row) return;
+        if (dg_NhaCungCap.SelectedItem is not NhaCungCapRowVM row)
+        {
+            DatTrangThaiChuaChonNhaCungCap();
+            return;
+        }
 
         NhaCungCapDto ncc = row.Goc;
         _maNCCDangSua = ncc.MaNCC;
@@ -275,6 +294,15 @@ public partial class ucDoiTac : UserControl
         chk_TrangThaiNCC.IsChecked = ncc.TrangThai;
         ChonComboBoxTag(cbo_LoaiNCC, ncc.LoaiNCC);
 
+        txt_TenNCC.IsEnabled = true;
+        cbo_LoaiNCC.IsEnabled = true;
+        txt_SdtNCC.IsEnabled = true;
+        txt_DiaChiNCC.IsEnabled = true;
+        txt_NganHangNCC.IsEnabled = true;
+        txt_SoTaiKhoanNCC.IsEnabled = true;
+        chk_TrangThaiNCC.IsEnabled = true;
+        btn_LuuNCC.IsEnabled = true;
+
         lbl_DuNoNCCChiTiet.Text = $"{ncc.DuNoPhaiTra:N0} đ";
         btn_ChiTraNoNhanhNCC.IsEnabled = ncc.DuNoPhaiTra > 0m;
         btn_XemSoNoNCC.IsEnabled = SessionContext.IsOwner;
@@ -282,6 +310,12 @@ public partial class ucDoiTac : UserControl
 
     private async void btn_LuuKH_Click(object sender, RoutedEventArgs e)
     {
+        if (!_maKHDangSua.HasValue)
+        {
+            MessageBox.Show("Vui lòng chọn khách hàng cần sửa hoặc bấm '+ Thêm mới'.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         if (_khDangSuaLaMacDinh)
         {
             MessageBox.Show("Không thể chỉnh sửa bản ghi hệ thống Khách lẻ vãng lai.", "Cảnh báo", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -334,12 +368,18 @@ public partial class ucDoiTac : UserControl
         finally
         {
             _dangTuCapNhat = false;
-            btn_LuuKH.IsEnabled = !_khDangSuaLaMacDinh;
+            btn_LuuKH.IsEnabled = _maKHDangSua.HasValue && !_khDangSuaLaMacDinh;
         }
     }
 
     private async void btn_LuuNCC_Click(object sender, RoutedEventArgs e)
     {
+        if (!_maNCCDangSua.HasValue)
+        {
+            MessageBox.Show("Vui lòng chọn nhà cung cấp cần sửa hoặc bấm '+ Thêm mới'.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         string ten = (txt_TenNCC.Text ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(ten))
         {
@@ -385,7 +425,7 @@ public partial class ucDoiTac : UserControl
         finally
         {
             _dangTuCapNhat = false;
-            btn_LuuNCC.IsEnabled = true;
+            btn_LuuNCC.IsEnabled = _maNCCDangSua.HasValue;
         }
     }
 
@@ -424,7 +464,27 @@ public partial class ucDoiTac : UserControl
         await TaiDuLieuAsync();
     }
 
-    private void btn_ThemMoiKH_Click(object sender, RoutedEventArgs e) => DatLaiFormKhachHang();
+    private async void btn_ThemMoiKH_Click(object sender, RoutedEventArgs e)
+    {
+        frmThemDoiTac popup = new(laNhaCungCap: false)
+        {
+            Owner = Window.GetWindow(this)
+        };
+
+        if (popup.ShowDialog() != true || !popup.MaDoiTacMoi.HasValue) return;
+
+        _maKHDangSua = popup.MaDoiTacMoi.Value;
+        _dangTuCapNhat = true;
+        try
+        {
+            await TaiDuLieuAsync();
+            await KhoDuLieuChung.NapTuApiAsync();
+        }
+        finally
+        {
+            _dangTuCapNhat = false;
+        }
+    }
 
     private void txt_TimNCC_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -456,7 +516,27 @@ public partial class ucDoiTac : UserControl
         await TaiDuLieuAsync();
     }
 
-    private void btn_ThemMoiNCC_Click(object sender, RoutedEventArgs e) => DatLaiFormNhaCungCap();
+    private async void btn_ThemMoiNCC_Click(object sender, RoutedEventArgs e)
+    {
+        frmThemDoiTac popup = new(laNhaCungCap: true)
+        {
+            Owner = Window.GetWindow(this)
+        };
+
+        if (popup.ShowDialog() != true || !popup.MaDoiTacMoi.HasValue) return;
+
+        _maNCCDangSua = popup.MaDoiTacMoi.Value;
+        _dangTuCapNhat = true;
+        try
+        {
+            await TaiDuLieuAsync();
+            await KhoDuLieuChung.NapTuApiAsync();
+        }
+        finally
+        {
+            _dangTuCapNhat = false;
+        }
+    }
 
     private void btn_KpiKhachHang_Click(object sender, RoutedEventArgs e) => tab_DoiTac.SelectedIndex = 0;
     private void btn_KpiPhaiThu_Click(object sender, RoutedEventArgs e) => YeuCauMoCongNo?.Invoke(0, null, null);
@@ -624,7 +704,7 @@ public partial class ucDoiTac : UserControl
                 [txt_DiaChiKH],
                 [chk_TrangThaiKH],
                 [btn_ThuNoNhanhKH, btn_XemSoNoKH],
-                [btn_HuyFormKH, btn_LuuKH]
+                [btn_LuuKH]
               ]
             : [
                 [txt_TenNCC],
@@ -633,7 +713,7 @@ public partial class ucDoiTac : UserControl
                 [txt_NganHangNCC, txt_SoTaiKhoanNCC],
                 [chk_TrangThaiNCC],
                 [btn_ChiTraNoNhanhNCC, btn_XemSoNoNCC],
-                [btn_HuyFormNCC, btn_LuuNCC]
+                [btn_LuuNCC]
               ];
 
         // 3. Thanh bộ lọc bên trái
