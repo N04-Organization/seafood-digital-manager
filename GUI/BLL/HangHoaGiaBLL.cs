@@ -43,14 +43,18 @@ public static class HangHoaGiaBLL
             query = query.Where(m => string.Equals(m.MaKhoBe, maKhoBe, StringComparison.OrdinalIgnoreCase));
         }
 
-        if (!string.IsNullOrWhiteSpace(trangThai) && !string.Equals(trangThai, "ALL", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(trangThai) || string.Equals(trangThai, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(m => m.DangKinhDoanh);
+        }
+        else
         {
             query = trangThai switch
             {
                 "DangBan" => query.Where(m => m.DangKinhDoanh && !m.LaHangThanhLy),
                 "DaKhoa" => query.Where(m => !m.DangKinhDoanh),
-                "SapHetTon" => query.Where(m => m.LaCanhBaoTon),
-                "ThanhLy" => query.Where(m => m.LaHangThanhLy),
+                "SapHetTon" => query.Where(m => m.DangKinhDoanh && m.LaCanhBaoTon),
+                "ThanhLy" => query.Where(m => m.DangKinhDoanh && m.LaHangThanhLy),
                 _ => query
             };
         }
