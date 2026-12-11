@@ -1,0 +1,75 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Seafood.Shared.Contracts;
+
+namespace GUI.Views.Popups;
+
+public partial class frmXemTruocHoaDon : Window
+{
+    private readonly string _soHoaDon;
+
+    public frmXemTruocHoaDon(HoaDonDetailDto detail)
+    {
+        InitializeComponent();
+
+        HoaDonSummaryDto h = detail.Header;
+        _soHoaDon = h.SoHoaDon;
+
+        lbl_SoHoaDonIn.Text = $"Số hóa đơn: {h.SoHoaDon}";
+        lbl_KhachHangIn.Text = $"Khách hàng: {h.TenKH}";
+        lbl_NgayLapIn.Text = $"Ngày lập: {h.NgayLap:dd/MM/yyyy HH:mm}";
+        lbl_LoaiDonIn.Text = $"Loại đơn: {(h.LoaiDon == "BanSi" ? "Bán sỉ (Giao hàng)" : "Bán lẻ tại quầy")}";
+        lbl_NhanVienIn.Text = $"Nhân viên: {h.TenNV}";
+        lbl_GhiChuIn.Text = string.IsNullOrWhiteSpace(h.GhiChu) ? string.Empty : $"Ghi chú: {h.GhiChu}";
+        lbl_GhiChuIn.Visibility = string.IsNullOrWhiteSpace(h.GhiChu) ? Visibility.Collapsed : Visibility.Visible;
+
+        lbl_ThanhToanIn.Text = $"Hình thức thanh toán: {(string.IsNullOrWhiteSpace(h.HinhThucTT) ? "Chưa chốt" : h.HinhThucTT)}";
+        lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} đ  •  Còn nợ: {h.ConNo:N0} đ";
+        lbl_TongTienIn.Text = $"Tổng tiền: {h.TongTien:N0} đ";
+
+        (string text, Color bg, Color fg) = h.TrangThai switch
+        {
+            1 => ("ĐANG GIAO", Color.FromRgb(255, 247, 237), Color.FromRgb(194, 65, 12)),
+            2 => ("CHỜ DUYỆT HOÀN", Color.FromRgb(254, 243, 199), Color.FromRgb(180, 83, 9)),
+            4 => ("ĐÃ HỦY", Color.FromRgb(254, 226, 226), Color.FromRgb(185, 28, 28)),
+            _ => ("HOÀN TẤT", Color.FromRgb(220, 252, 231), Color.FromRgb(21, 128, 61))
+        };
+        lbl_TrangThaiIn.Text = text;
+        bd_TrangThaiIn.Background = new SolidColorBrush(bg);
+        lbl_TrangThaiIn.Foreground = new SolidColorBrush(fg);
+
+        dg_ChiTietIn.ItemsSource = detail.ChiTiet.Select((c, i) => new
+        {
+            STT = i + 1,
+            c.MaSKU,
+            c.TenMH,
+            SlXuatHienThi = $"{c.SoLuongXuat:0.###} kg",
+            SlThucNhanHienThi = $"{c.SoLuongThucNhan:0.###} kg",
+            DonGiaHienThi = $"{c.DonGiaBan:N0} đ",
+            ThanhTienHienThi = $"{c.ThanhTienThucTe:N0} đ"
+        }).ToList();
+
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                Close();
+                e.Handled = true;
+            }
+        };
+    }
+
+    private void btn_InHoaDon_Click(object sender, RoutedEventArgs e)
+    {
+        PrintDialog printDialog = new();
+        if (printDialog.ShowDialog() == true)
+        {
+            printDialog.PrintVisual(pnl_NoiDungIn, $"HoaDon_{_soHoaDon}");
+            MessageBox.Show($"Đã gửi lệnh in hóa đơn {_soHoaDon} thành công!", "In hóa đơn", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private void btn_Dong_Click(object sender, RoutedEventArgs e) => Close();
+}

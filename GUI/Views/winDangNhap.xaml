@@ -1,0 +1,86 @@
+<Window x:Class="GUI.Views.winDangNhap"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Đăng nhập — Quản lý Thủy Hải Sản"
+        Width="420"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Background="{StaticResource WorkspaceBgBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Border Style="{StaticResource CardBorderStyle}" Margin="18">
+        <StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,6">
+                <Viewbox Width="34" Height="34">
+                    <Canvas Width="32" Height="32">
+                        <Ellipse Width="32" Height="32" Fill="#EBF4FF" />
+                        <Path Fill="#0070F4"
+                              Data="M6,16 C10,10 19,10 23,16 C19,22 10,22 6,16 Z M22,16 L27,12 L27,20 Z" />
+                        <Ellipse Canvas.Left="10.5" Canvas.Top="14" Width="2.5" Height="2.5" Fill="#FFFFFF" />
+                        <Path Stroke="#00A86B" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M5,24 Q10,21 15,24 T25,24" />
+                    </Canvas>
+                </Viewbox>
+                <TextBlock Text="QUẢN LÝ THỦY HẢI SẢN"
+                           FontSize="17"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource BrandNavyBrush}"
+                           VerticalAlignment="Center"
+                           Margin="10,0,0,0" />
+            </StackPanel>
+
+            <TextBlock Text="Đăng nhập vào hệ thống qua Seafood API"
+                       FontSize="12.5"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,18" />
+
+            <TextBlock Text="Tên đăng nhập"
+                       FontSize="12.5"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       Margin="0,0,0,5" />
+            <TextBox x:Name="txt_TenDangNhap"
+                     Height="36"
+                     Padding="10,0"
+                     FontSize="13.5"
+                     VerticalContentAlignment="Center"
+                     BorderBrush="{StaticResource BorderLightBrush}"
+                     Margin="0,0,0,12" />
+
+            <TextBlock Text="Mật khẩu"
+                       FontSize="12.5"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       Margin="0,0,0,5" />
+            <PasswordBox x:Name="pwd_MatKhau"
+                         Height="36"
+                         Padding="10,0"
+                         FontSize="13.5"
+                         VerticalContentAlignment="Center"
+                         BorderBrush="{StaticResource BorderLightBrush}"
+                         Margin="0,0,0,10" />
+
+            <TextBlock x:Name="lbl_Loi"
+                       Foreground="{StaticResource DangerStrongBrush}"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed"
+                       Margin="0,0,0,10" />
+
+            <Button x:Name="btn_DangNhap"
+                    Content="Đăng nhập"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Height="38"
+                    FontSize="14"
+                    IsDefault="True"
+                    Click="btn_DangNhap_Click" />
+
+            <TextBlock x:Name="lbl_ApiUrl"
+                       FontSize="11"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,12,0,0" />
+        </StackPanel>
+    </Border>
+</Window>

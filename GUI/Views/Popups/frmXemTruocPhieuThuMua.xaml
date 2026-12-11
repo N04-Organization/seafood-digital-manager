@@ -1,0 +1,177 @@
+<Window x:Class="GUI.Views.Popups.frmXemTruocPhieuThuMua"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Xem trước &amp; In phiếu thu mua"
+        Width="740"
+        MinWidth="680"
+        Height="680"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        Background="{StaticResource WorkspaceBgBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <Border x:Name="pnl_NoiDungIn"
+                    Background="#FFFFFF"
+                    BorderBrush="{StaticResource BorderLightBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="28,24">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <Border DockPanel.Dock="Right"
+                                x:Name="bd_TrangThaiIn"
+                                Background="#DCFCE7"
+                                CornerRadius="8"
+                                Padding="12,5"
+                                VerticalAlignment="Top">
+                            <TextBlock x:Name="lbl_TrangThaiIn"
+                                       Text="HOÀN TẤT"
+                                       FontSize="11.5"
+                                       FontWeight="Bold"
+                                       Foreground="#15803D" />
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="VỰA THỦY HẢI SẢN PHÁT ĐẠT"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryBlueBrush}" />
+                            <TextBlock Text="Hệ thống Quản lý Thu mua &amp; Phân phối Thủy Hải Sản"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <TextBlock Text="PHIẾU THU MUA HẢI SẢN"
+                               FontSize="19"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               HorizontalAlignment="Center"
+                               Margin="0,6,0,2" />
+                    <TextBlock x:Name="lbl_MaPhieuIn"
+                               Text="Số phiếu: PTM..."
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,16" />
+
+                    <Border Background="#F8FAFC"
+                            BorderBrush="{StaticResource BorderLightBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="14,10"
+                            Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="6" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="6" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" x:Name="lbl_ThuongLaiIn" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" x:Name="lbl_NgayNhapIn" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" x:Name="lbl_ThanhToanIn" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource PrimaryBlueBrush}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" x:Name="lbl_NguoiLapIn" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="4" Grid.ColumnSpan="2" x:Name="lbl_GhiChuIn" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        </Grid>
+                    </Border>
+
+                    <DataGrid x:Name="dg_ChiTietIn"
+                              Style="{StaticResource DashboardDataGridStyle}"
+                              BorderBrush="{StaticResource BorderLightBrush}"
+                              BorderThickness="1"
+                              RowHeight="34"
+                              Margin="0,0,0,14">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="STT" Binding="{Binding STT}" Width="46" />
+                            <DataGridTextColumn Header="Mã hàng" Binding="{Binding MaMH}" Width="105" />
+                            <DataGridTextColumn Header="Tên mặt hàng" Binding="{Binding TenMH}" Width="*" />
+                            <DataGridTextColumn Header="SL (kg)" Binding="{Binding SoLuongHienThi}" Width="80">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Đơn giá mua" Binding="{Binding DonGiaHienThi}" Width="105">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Thành tiền" Binding="{Binding ThanhTienHienThi}" Width="118">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Background="#EFF6FF"
+                            CornerRadius="6"
+                            Padding="14,10"
+                            Margin="0,0,0,22">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock x:Name="lbl_TongKgIn" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock x:Name="lbl_DaTraConNoIn" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1"
+                                       x:Name="lbl_TongTienIn"
+                                       Text="Tổng tiền: 0 đ"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryBlueBrush}"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <Grid Margin="10,6,10,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                            <TextBlock Text="Thương lái / Người giao hàng" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            <TextBlock Text="(Ký và ghi rõ họ tên)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,2,0,42" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                            <TextBlock Text="Người lập phiếu / Thủ kho" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            <TextBlock Text="(Ký và ghi rõ họ tên)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,2,0,42" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="btn_InPhieu"
+                    Content="🖨 In phiếu / Xuất PDF"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Margin="0,0,10,0"
+                    Click="btn_InPhieu_Click" />
+            <Button x:Name="btn_Dong"
+                    Content="Đóng (Esc)"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Click="btn_Dong_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

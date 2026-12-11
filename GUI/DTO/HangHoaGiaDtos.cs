@@ -6,6 +6,7 @@ namespace GUI.DTO;
 
 public class NhomHangDTO
 {
+    public int MaNhomId { get; set; }
     public string MaNhom { get; set; } = string.Empty;
     public string TenNhom { get; set; } = string.Empty;
     public decimal? NguongKgGiaSi { get; set; }
@@ -14,37 +15,45 @@ public class NhomHangDTO
 
     public string NguongSiHienThi => NguongKgGiaSi.HasValue
         ? $"≥ {NguongKgGiaSi.Value:0.#} kg"
-        : "Không áp sỉ";
+        : "Không áp sỉ lẻ";
 
     public string TenKemNguong => NguongKgGiaSi.HasValue
         ? $"{TenNhom} (Sỉ ≥ {NguongKgGiaSi.Value:0.#} kg)"
-        : $"{TenNhom} (Chỉ bán lẻ)";
+        : $"{TenNhom} (Không nhảy sỉ)";
 }
 
 public class KhoBeDTO
 {
+    public int MaBeId { get; set; }
     public string MaKhoBe { get; set; } = string.Empty;
     public string TenKhoBe { get; set; } = string.Empty;
     public string LoaiKhoBe { get; set; } = "Bể nước mặn";
     public decimal SucChuaKg { get; set; }
     public decimal DangChuaKg { get; set; }
 
-    public string CongSuatHienThi => $"{DangChuaKg:0.#} / {SucChuaKg:0.#} kg";
+    public string CongSuatHienThi => SucChuaKg > 0m
+        ? $"{DangChuaKg:0.#} / {SucChuaKg:0.#} kg"
+        : $"{DangChuaKg:0.#} kg";
+
     public bool QuaTai => SucChuaKg > 0m && DangChuaKg > SucChuaKg;
 }
 
 public class MatHangDTO
 {
+    public int MaMH { get; set; }
     public string MaSKU { get; set; } = string.Empty;
     public string TenMH { get; set; } = string.Empty;
+    public int MaNhomId { get; set; }
     public string MaNhom { get; set; } = string.Empty;
     public string TenNhom { get; set; } = string.Empty;
     public decimal? NguongKgGiaSi { get; set; }
+    public int? MaBeId { get; set; }
     public string? MaKhoBe { get; set; }
     public string TenKhoBe { get; set; } = "Chưa gán";
     public decimal SoLuongTon { get; set; }
     public decimal NguongTonToiThieu { get; set; }
     public decimal GiaNhapGanNhat { get; set; }
+    public decimal GiaVonBinhQuan { get; set; }
     public decimal GiaBanLe { get; set; }
     public decimal GiaBanSi { get; set; }
     public string PhanLoaiHang { get; set; } = "Tươi sống";
@@ -52,16 +61,19 @@ public class MatHangDTO
     public DateTime NgayCapNhatGia { get; set; } = DateTime.Now;
 
     public string TonKhoHienThi => $"{SoLuongTon:0.#} kg";
-    public string NguongTonTooltip => $"Ngưỡng tối thiểu: {NguongTonToiThieu:0.#} kg";
-    public bool LaCanhBaoTon => DangKinhDoanh && SoLuongTon <= NguongTonToiThieu;
+    public string NguongTonTooltip => NguongTonToiThieu > 0m
+        ? $"Ngưỡng tối thiểu: {NguongTonToiThieu:0.#} kg"
+        : "Không bật cảnh báo tồn tối thiểu";
+    public bool LaCanhBaoTon => DangKinhDoanh && NguongTonToiThieu > 0m && SoLuongTon <= NguongTonToiThieu;
     public string GiaNhapHienThi => $"{GiaNhapGanNhat:N0} đ";
     public string GiaBanLeHienThi => $"{GiaBanLe:N0} đ";
-    public string GiaBanSiHienThi => NguongKgGiaSi.HasValue ? $"{GiaBanSi:N0} đ" : "—";
+    public string GiaBanSiHienThi => $"{GiaBanSi:N0} đ";
 
-    public bool LaHangThanhLy => DangKinhDoanh && PhanLoaiHang == "Ngộp / Thanh lý";
+    public bool LaHangThanhLy => DangKinhDoanh &&
+        (PhanLoaiHang == "Ngộp / Thanh lý" || TenNhom.Contains("Thanh lý", StringComparison.OrdinalIgnoreCase));
     public string TrangThaiHienThi => !DangKinhDoanh
         ? "Đã khóa"
-        : (PhanLoaiHang == "Ngộp / Thanh lý" ? "Thanh lý ngộp" : "Đang bán");
+        : (LaHangThanhLy ? "Thanh lý ngộp" : "Đang bán");
 }
 
 public class BangGiaNgayItemDTO : INotifyPropertyChanged
@@ -72,6 +84,7 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
     private decimal _giaBanSiCu;
     private bool _chiXem;
 
+    public int MaMH { get; init; }
     public string MaSKU { get; init; } = string.Empty;
     public string TenMH { get; init; } = string.Empty;
     public string MaNhom { get; init; } = string.Empty;
@@ -140,31 +153,26 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
         }
     }
 
-    public bool CoTheSuaGiaSi => NguongKgGiaSi.HasValue;
+    // Trong DB V3 mọi mặt hàng đều có cả GiaBanSi và GiaBanLe (dành cho Đại lý / Nhà hàng)
+    public bool CoTheSuaGiaSi => true;
     public bool KhoaSuaGiaLe => ChiXem;
-    public bool KhoaSuaGiaSi => ChiXem || !NguongKgGiaSi.HasValue;
+    public bool KhoaSuaGiaSi => ChiXem;
 
-    public bool DaThayDoi =>
-        GiaBanLeMoi != GiaBanLeCu ||
-        (NguongKgGiaSi.HasValue && GiaBanSiMoi != GiaBanSiCu);
+    public bool DaThayDoi => GiaBanLeMoi != GiaBanLeCu || GiaBanSiMoi != GiaBanSiCu;
 
     public decimal BienLaiLePhanTram => HangHoaGiaBLL.TinhBienLaiPhanTram(GiaBanLeMoi, GiaNhapGanNhat);
-    public decimal BienLaiSiPhanTram => NguongKgGiaSi.HasValue
-        ? HangHoaGiaBLL.TinhBienLaiPhanTram(GiaBanSiMoi, GiaNhapGanNhat)
-        : 0m;
+    public decimal BienLaiSiPhanTram => HangHoaGiaBLL.TinhBienLaiPhanTram(GiaBanSiMoi, GiaNhapGanNhat);
 
     public string BienLaiLeHienThi => $"{BienLaiLePhanTram:+0.0;-0.0;0.0}%";
-    public string BienLaiSiHienThi => NguongKgGiaSi.HasValue ? $"{BienLaiSiPhanTram:+0.0;-0.0;0.0}%" : "—";
+    public string BienLaiSiHienThi => $"{BienLaiSiPhanTram:+0.0;-0.0;0.0}%";
 
     public string MucCanhBaoBienLaiLe => BienLaiLePhanTram <= 0m ? "Do" : (BienLaiLePhanTram < 10m ? "Cam" : "Xanh");
-    public string MucCanhBaoBienLaiSi => !NguongKgGiaSi.HasValue
-        ? "Xam"
-        : (BienLaiSiPhanTram <= 0m ? "Do" : (BienLaiSiPhanTram < 10m ? "Cam" : "Xanh"));
+    public string MucCanhBaoBienLaiSi => BienLaiSiPhanTram <= 0m ? "Do" : (BienLaiSiPhanTram < 10m ? "Cam" : "Xanh");
 
     public string LoiNhuanLeTooltip => $"Lãi gộp lẻ: {GiaBanLeMoi - GiaNhapGanNhat:+#,##0;-#,##0;0} đ/kg";
     public string NhomVaNguongHienThi => NguongKgGiaSi.HasValue
         ? $"{TenNhom} (≥ {NguongKgGiaSi.Value:0.#}kg)"
-        : $"{TenNhom} (chỉ lẻ)";
+        : $"{TenNhom} (Sỉ ĐL)";
 
     private void ThongBaoBienLaiLe()
     {

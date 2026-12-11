@@ -6,12 +6,12 @@ namespace GUI.BLL;
 
 public static class VietQRBLL
 {
-    // shortcut: thông tin tài khoản mặc định cho đến khi đọc từ cấu hình Hệ thống / CSDL.
-    public const string MaNganHangMacDinh = "970423"; // TPBANK BIN
-    public const string TenNganHangMacDinh = "Ngan Hang Tien Phong (TPBANK)";
-    public const string SoTaiKhoanMacDinh = "00006237727"; //
-    //public const string ChuTaiKhoanMacDinh = "TRUONG NHUT HUY";
-    public const string MaSoThueMacDinh = "0321233125";
+    // Thông tin tài khoản đọc động từ Cấu hình Hệ thống (mặc định TPBANK nếu chưa cấu hình).
+    public static string MaNganHangMacDinh => CauHinhHeThongBLL.HienTai.MaBinNganHang;
+    public static string TenNganHangMacDinh => CauHinhHeThongBLL.HienTai.TenNganHang;
+    public static string SoTaiKhoanMacDinh => CauHinhHeThongBLL.HienTai.SoTaiKhoan;
+    public static string ChuTaiKhoanMacDinh => CauHinhHeThongBLL.HienTai.ChuTaiKhoan;
+    public static string MaSoThueMacDinh => CauHinhHeThongBLL.HienTai.MaSoThue;
 
     /// <summary>
     /// Tạo chuỗi VietQR chuẩn EMVCo / NAPAS 247 (QR động kèm số tiền và nội dung chuyển khoản).
