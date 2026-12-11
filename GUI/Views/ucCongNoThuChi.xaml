@@ -425,9 +425,17 @@
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="Từ ngày:" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
-                                <DatePicker x:Name="dp_SoQuyTu" Width="135" VerticalContentAlignment="Center" Margin="0,0,12,0" />
+                                <DatePicker x:Name="dp_SoQuyTu" Width="135" Language="vi-VN" VerticalContentAlignment="Center" Margin="0,0,12,0"
+                                            ToolTip="Từ ngày (gõ nhanh 8 số ddMMyyyy)"
+                                            DateValidationError="DatePicker_DateValidationError"
+                                            SelectedDateChanged="DatePicker_SelectedDateChanged"
+                                            PreviewKeyDown="DatePicker_PreviewKeyDown" />
                                 <TextBlock Text="Đến ngày:" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
-                                <DatePicker x:Name="dp_SoQuyDen" Width="135" VerticalContentAlignment="Center" />
+                                <DatePicker x:Name="dp_SoQuyDen" Width="135" Language="vi-VN" VerticalContentAlignment="Center"
+                                            ToolTip="Đến ngày (gõ nhanh 8 số ddMMyyyy)"
+                                            DateValidationError="DatePicker_DateValidationError"
+                                            SelectedDateChanged="DatePicker_SelectedDateChanged"
+                                            PreviewKeyDown="DatePicker_PreviewKeyDown" />
                             </StackPanel>
                         </DockPanel>
 

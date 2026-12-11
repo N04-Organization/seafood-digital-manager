@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using GUI.BLL;
 using GUI.DTO;
@@ -14,6 +15,18 @@ namespace GUI.Views;
 
 public partial class ucThuMua : UserControl
 {
+    private const int SoNgayNhapBuToiDa = 7;
+
+    private static readonly Brush WarningBorderBrush = TaoBrushDongBang(217, 119, 6);
+    private static readonly Brush WarningBgBrush = TaoBrushDongBang(255, 251, 235);
+
+    private static Brush TaoBrushDongBang(byte r, byte g, byte b)
+    {
+        SolidColorBrush brush = new(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
     private readonly ObservableCollection<ChiTietThuMuaItem> _dsChiTiet = new();
     private List<MatHangThuMuaOption> _dsMatHangOptions = new();
     private List<PhieuThuMuaRowView> _dsLichSuPhieu = new();
@@ -29,9 +42,17 @@ public partial class ucThuMua : UserControl
 
     private async void UserControl_Loaded(object sender, RoutedEventArgs e)
     {
-        dtp_NgayMua.DisplayDateEnd = DateTime.Today;
-        dtp_NgayMua.SelectedDate = DateTime.Today;
-        dtp_NgayMua.IsEnabled = SessionContext.IsOwner;
+        chk_NhapBuNgayCu.Visibility = SessionContext.IsOwner ? Visibility.Visible : Visibility.Collapsed;
+        if (pnl_Lapphieu.IsEnabled)
+        {
+            chk_NhapBuNgayCu.IsChecked = false;
+            CapNhatTrangThaiNhapBu();
+        }
+        else
+        {
+            dtp_NgayMua.DisplayDateStart = DateTime.Today.AddDays(-SoNgayNhapBuToiDa);
+            dtp_NgayMua.DisplayDateEnd = DateTime.Today;
+        }
         txt_Maphieu.Text = "(Tự động sinh PTM...)";
 
         NapDanhSachNhaCungCap();
@@ -145,6 +166,9 @@ public partial class ucThuMua : UserControl
         if (!string.IsNullOrWhiteSpace(thuongLai) && thuongLai != "Tất cả thương lái")
             query = query.Where(p => string.Equals(p.TenNCC, thuongLai, StringComparison.OrdinalIgnoreCase));
 
+        if (chk_ChiNhapBu.IsChecked == true)
+            query = query.Where(p => p.LaNhapBu);
+
         if (!string.IsNullOrWhiteSpace(tuKhoa))
         {
             query = query.Where(p =>
@@ -203,23 +227,84 @@ public partial class ucThuMua : UserControl
             e.Handled = true;
     }
 
-    private void DatConTroCuoiNgayNhap()
+    private void CapNhatTrangThaiNhapBu(bool tuDongChonHomQua = false)
     {
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        dtp_NgayMua.DisplayDateStart = DateTime.Today.AddDays(-SoNgayNhapBuToiDa);
+        dtp_NgayMua.DisplayDateEnd = DateTime.Today;
+
+        bool dangNhapBu = SessionContext.IsOwner && chk_NhapBuNgayCu.IsChecked == true;
+        if (dangNhapBu)
         {
-            if (dtp_NgayMua.Template?.FindName("PART_TextBox", dtp_NgayMua) is TextBox dpTb)
+            dtp_NgayMua.IsEnabled = true;
+            if (tuDongChonHomQua && (!dtp_NgayMua.SelectedDate.HasValue || dtp_NgayMua.SelectedDate.Value.Date == DateTime.Today))
+            {
+                DateTime homQua = DateTime.Today.AddDays(-1);
+                dtp_NgayMua.SelectedDate = homQua;
+                dtp_NgayMua.DisplayDate = homQua;
+            }
+            dtp_NgayMua.BorderBrush = WarningBorderBrush;
+            dtp_NgayMua.BorderThickness = new Thickness(1.5);
+            dtp_NgayMua.Background = WarningBgBrush;
+        }
+        else
+        {
+            dtp_NgayMua.IsEnabled = false;
+            dtp_NgayMua.SelectedDate = DateTime.Today;
+            dtp_NgayMua.DisplayDate = DateTime.Today;
+            dtp_NgayMua.ClearValue(BorderBrushProperty);
+            dtp_NgayMua.ClearValue(BorderThicknessProperty);
+            dtp_NgayMua.ClearValue(BackgroundProperty);
+        }
+    }
+
+    private void chk_NhapBuNgayCu_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+
+        bool batNhapBu = chk_NhapBuNgayCu.IsChecked == true;
+        CapNhatTrangThaiNhapBu(tuDongChonHomQua: batNhapBu);
+
+        if (batNhapBu && SessionContext.IsOwner && pnl_Lapphieu.IsEnabled)
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusControl(dtp_NgayMua));
+    }
+
+    private static void DatConTroCuoiDatePicker(DatePicker dp)
+    {
+        if (dp.Template?.FindName("PART_TextBox", dp) is TextBox dpTbNow)
+        {
+            dpTbNow.CaretIndex = dpTbNow.Text.Length;
+            dpTbNow.SelectionLength = 0;
+        }
+
+        _ = dp.Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (dp.IsKeyboardFocusWithin && dp.Template?.FindName("PART_TextBox", dp) is TextBox dpTb)
+            {
                 dpTb.CaretIndex = dpTb.Text.Length;
+                dpTb.SelectionLength = 0;
+            }
         });
+    }
+
+    private void dtp_NgayMua_SelectedDateChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (dtp_NgayMua.IsKeyboardFocusWithin)
+            DatConTroCuoiDatePicker(dtp_NgayMua);
     }
 
     private void dtp_NgayMua_DateValidationError(object sender, DatePickerDateValidationErrorEventArgs e)
     {
         if (TryParseNgayNhanh(e.Text, out DateTime ngay))
         {
-            dtp_NgayMua.SelectedDate = ngay;
-            dtp_NgayMua.DisplayDate = ngay;
-            e.ThrowException = false;
-            DatConTroCuoiNgayNhap();
+            bool trongGioiHan = (!dtp_NgayMua.DisplayDateStart.HasValue || ngay >= dtp_NgayMua.DisplayDateStart.Value.Date)
+                             && (!dtp_NgayMua.DisplayDateEnd.HasValue || ngay <= dtp_NgayMua.DisplayDateEnd.Value.Date);
+            if (trongGioiHan)
+            {
+                dtp_NgayMua.SelectedDate = ngay;
+                dtp_NgayMua.DisplayDate = ngay;
+                e.ThrowException = false;
+                DatConTroCuoiDatePicker(dtp_NgayMua);
+            }
         }
     }
 
@@ -233,14 +318,33 @@ public partial class ucThuMua : UserControl
         return DateTime.TryParseExact(s, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out result);
     }
 
-    private void ChuanHoaNgayNeuDangGo()
+    private static void ChuanHoaNgayDatePicker(DatePicker dp, bool datConTroCuoi = true)
     {
-        if (dtp_NgayMua.IsKeyboardFocusWithin && TryParseNgayNhanh(dtp_NgayMua.Text, out DateTime ngay))
+        TextBox? dpTb = dp.Template?.FindName("PART_TextBox", dp) as TextBox;
+        string? raw = dpTb is not null ? dpTb.Text : dp.Text;
+
+        if (TryParseNgayNhanh(raw, out DateTime ngay))
         {
-            dtp_NgayMua.SelectedDate = ngay;
-            dtp_NgayMua.DisplayDate = ngay;
-            DatConTroCuoiNgayNhap();
+            bool trongGioiHan = (!dp.DisplayDateStart.HasValue || ngay >= dp.DisplayDateStart.Value.Date)
+                             && (!dp.DisplayDateEnd.HasValue || ngay <= dp.DisplayDateEnd.Value.Date);
+            if (trongGioiHan)
+            {
+                if (dp.SelectedDate != ngay)
+                {
+                    dp.SelectedDate = ngay;
+                    dp.DisplayDate = ngay;
+                }
+                else if (dpTb is not null)
+                {
+                    string formatted = ngay.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                    if (!string.Equals(dpTb.Text, formatted, StringComparison.Ordinal))
+                        dpTb.Text = formatted;
+                }
+            }
         }
+
+        if (datConTroCuoi)
+            DatConTroCuoiDatePicker(dp);
     }
 
     // Thêm nhanh Thương lái / Hộ nuôi mới trực tiếp vào SQL Server
@@ -337,6 +441,28 @@ public partial class ucThuMua : UserControl
             MessageBox.Show("Vui lòng chọn Nhà cung cấp / Thương lái trước khi lập phiếu!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             cbo_Thuonglai.Focus();
             return;
+        }
+
+        if (SessionContext.IsOwner && chk_NhapBuNgayCu.IsChecked == true)
+        {
+            string? rawNgay = dtp_NgayMua.Template?.FindName("PART_TextBox", dtp_NgayMua) is TextBox dpTb
+                ? dpTb.Text
+                : dtp_NgayMua.Text;
+
+            if (!TryParseNgayNhanh(rawNgay, out DateTime ngayNhap)
+                || ngayNhap.Date > DateTime.Today
+                || ngayNhap.Date < DateTime.Today.AddDays(-SoNgayNhapBuToiDa))
+            {
+                MessageBox.Show(
+                    $"Ngày nhập bù không hợp lệ!\nChỉ được chọn từ {DateTime.Today.AddDays(-SoNgayNhapBuToiDa):dd/MM/yyyy} đến {DateTime.Today:dd/MM/yyyy}.",
+                    "Ngày nhập bù không hợp lệ",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                FocusControl(dtp_NgayMua);
+                return;
+            }
+
+            ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: false);
         }
 
         pnl_Lapphieu.IsEnabled = false;
@@ -486,6 +612,9 @@ public partial class ucThuMua : UserControl
         btn_Them.IsDefault = false;
         btn_Lap.IsDefault = true;
 
+        chk_NhapBuNgayCu.IsChecked = false;
+        CapNhatTrangThaiNhapBu();
+
         CapNhatTongKetPhieuHienTai();
     }
 
@@ -521,23 +650,62 @@ public partial class ucThuMua : UserControl
             return;
         }
 
-        if (MessageBox.Show(
-                $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({httt})\n\nHệ thống sẽ lưu vào SQL Server, cập nhật tồn kho & mở bản xem trước in phiếu.",
-                "Xác nhận Lưu & In phiếu",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question) != MessageBoxResult.Yes)
-        {
-            return;
-        }
+        bool laNhapBu = SessionContext.IsOwner
+                     && chk_NhapBuNgayCu.IsChecked == true
+                     && dtp_NgayMua.SelectedDate.HasValue
+                     && dtp_NgayMua.SelectedDate.Value.Date < DateTime.Today;
 
-        DateTime? ngayChon = SessionContext.IsOwner && dtp_NgayMua.SelectedDate.HasValue
-            ? dtp_NgayMua.SelectedDate.Value.Date + DateTime.Now.TimeOfDay
-            : null;
-        if (ngayChon.HasValue && ngayChon.Value.Date > DateTime.Today)
+        DateTime? ngayChon = null;
+        string? ghiChuGuiApi = string.IsNullOrWhiteSpace(txt_GhiChuThuMua.Text) ? null : txt_GhiChuThuMua.Text.Trim();
+
+        if (laNhapBu)
         {
-            MessageBox.Show("Ngày nhập phiếu thu mua không được lớn hơn ngày hôm nay!", "Ngày không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            dtp_NgayMua.Focus();
-            return;
+            DateTime ngayBu = dtp_NgayMua.SelectedDate!.Value.Date;
+            if (ngayBu > DateTime.Today || ngayBu < DateTime.Today.AddDays(-SoNgayNhapBuToiDa))
+            {
+                MessageBox.Show(
+                    $"Chỉ được nhập bù phiếu thu mua trong vòng {SoNgayNhapBuToiDa} ngày gần nhất ({DateTime.Today.AddDays(-SoNgayNhapBuToiDa):dd/MM/yyyy} – {DateTime.Today:dd/MM/yyyy})!",
+                    "Ngày không hợp lệ",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                FocusControl(dtp_NgayMua);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(ghiChuGuiApi))
+            {
+                MessageBox.Show(
+                    $"Bạn đang nhập bù phiếu cho ngày {ngayBu:dd/MM/yyyy}.\nVui lòng nhập lý do ngắn vào ô \"Ghi chú phiếu thu mua\" để phục vụ kiểm toán.",
+                    "Thiếu lý do nhập bù",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                FocusControl(txt_GhiChuThuMua);
+                return;
+            }
+
+            if (MessageBox.Show(
+                    $"XÁC NHẬN NHẬP BÙ NGÀY CŨ cho [{ncc.TenNCC}]?\n• Ngày ghi nhận phiếu: {ngayBu:dd/MM/yyyy} (lập thực tế lúc {DateTime.Now:dd/MM/yyyy HH:mm})\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({httt})\n• Lý do: {ghiChuGuiApi}\n\nHệ thống sẽ lưu vào SQL Server theo ngày {ngayBu:dd/MM/yyyy}, tự đóng dấu kiểm toán vào ghi chú & khóa lại về ngày hôm nay.",
+                    "Xác nhận Lưu & In phiếu nhập bù",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            string dauVet = $"[Nhập bù {ngayBu:dd/MM/yyyy} - lập {DateTime.Now:dd/MM/yyyy HH:mm}] {ghiChuGuiApi}";
+            ghiChuGuiApi = dauVet.Length > 300 ? dauVet[..300] : dauVet;
+            ngayChon = ngayBu + DateTime.Now.TimeOfDay;
+        }
+        else
+        {
+            if (MessageBox.Show(
+                    $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Ngày lập phiếu: {DateTime.Today:dd/MM/yyyy}\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({httt})\n\nHệ thống sẽ lưu vào SQL Server, cập nhật tồn kho & mở bản xem trước in phiếu.",
+                    "Xác nhận Lưu & In phiếu",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question) != MessageBoxResult.Yes)
+            {
+                return;
+            }
         }
 
         btn_Hoanthanhphieu.IsEnabled = false;
@@ -547,7 +715,7 @@ public partial class ucThuMua : UserControl
                 MaNCC: ncc.MaNCC,
                 DaThanhToan: daThanhToan,
                 HinhThucTT: httt,
-                GhiChu: string.IsNullOrWhiteSpace(txt_GhiChuThuMua.Text) ? null : txt_GhiChuThuMua.Text.Trim(),
+                GhiChu: ghiChuGuiApi,
                 ChiTiet: _dsChiTiet.Select(x => new PhieuThuMuaItemRequest(x.MaMHId, x.SoLuongDecimal, x.DonGiaDecimal)).ToList(),
                 NgayNhap: ngayChon);
 
@@ -612,11 +780,17 @@ public partial class ucThuMua : UserControl
         if (!_dangNapBoLoc) ApDungLocLichSu();
     }
 
+    private void chk_ChiNhapBu_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_dangNapBoLoc) ApDungLocLichSu();
+    }
+
     private async void btn_DatLaiLocPhieu_Click(object sender, RoutedEventArgs e)
     {
         _dangNapBoLoc = true;
         txt_TimPhieu.Text = string.Empty;
         if (cbo_LocThuongLai.Items.Count > 0) cbo_LocThuongLai.SelectedIndex = 0;
+        chk_ChiNhapBu.IsChecked = false;
         _dangNapBoLoc = false;
         await TaiLichSuPhieuTuApiAsync();
     }
@@ -630,7 +804,9 @@ public partial class ucThuMua : UserControl
             return;
         }
 
-        lbl_TieuDeChiTietLichSu.Text = $"Chi tiết phiếu {phieu.SoPhieu} — {phieu.TenNCC} ({phieu.TongTienHienThi})";
+        string tagBu = phieu.LaNhapBu ? "  •  [PHIẾU NHẬP BÙ]" : string.Empty;
+        string ghiChuPhu = !string.IsNullOrWhiteSpace(phieu.GhiChu) ? $" — {phieu.GhiChu}" : string.Empty;
+        lbl_TieuDeChiTietLichSu.Text = $"Chi tiết phiếu {phieu.SoPhieu} — {phieu.TenNCC} ({phieu.TongTienHienThi}){tagBu}{ghiChuPhu}";
         try
         {
             PhieuThuMuaDetailDto detail = await ApiClient.Instance.GetProcurementDetailAsync(phieu.MaPTM);
@@ -753,6 +929,8 @@ public partial class ucThuMua : UserControl
         {
             dpTb.Focus();
             dpTb.CaretIndex = dpTb.Text.Length;
+            dpTb.SelectionLength = 0;
+            DatConTroCuoiDatePicker(dp);
         }
     }
 
@@ -818,12 +996,12 @@ public partial class ucThuMua : UserControl
             else if (e.Key is Key.Left or Key.Right)
             {
                 Control[] row = openCombo == cbo_LocThuongLai
-                    ? [txt_TimPhieu, cbo_LocThuongLai, btn_DatLaiLocPhieu, btn_InLaiPhieu, btn_HuyPhieuCu]
+                    ? [txt_TimPhieu, cbo_LocThuongLai, chk_ChiNhapBu, btn_DatLaiLocPhieu, btn_InLaiPhieu, btn_HuyPhieuCu]
                     : openCombo == cbo_MatHang
                         ? [cbo_MatHang, txt_Soluong, txt_DonGiaNhap, btn_Them]
                         : openCombo == cbo_HinhThucTT
                             ? [cbo_HinhThucTT, txt_DaThanhToan, txt_GhiChuThuMua]
-                            : [cbo_Thuonglai, btn_ThemNhanhNCC, dtp_NgayMua, btn_Lap];
+                            : [cbo_Thuonglai, btn_ThemNhanhNCC, chk_NhapBuNgayCu, dtp_NgayMua, btn_Lap];
                 int idx = Array.IndexOf(row, openCombo);
                 Control? target = TimControlHopLe(row, idx, e.Key == Key.Left ? -1 : 1);
                 if (target is not null)
@@ -880,30 +1058,51 @@ public partial class ucThuMua : UserControl
         {
             if (pnl_Lapphieu.IsEnabled)
             {
-                Control[] lapRow = [cbo_Thuonglai, btn_ThemNhanhNCC, dtp_NgayMua, btn_Lap];
+                Control[] lapRow = [cbo_Thuonglai, btn_ThemNhanhNCC, chk_NhapBuNgayCu, dtp_NgayMua, btn_Lap];
                 int lapIdx = Array.FindIndex(lapRow, c => c.IsKeyboardFocusWithin);
                 if (lapIdx >= 0)
                 {
-                    if (lapRow[lapIdx] == dtp_NgayMua && e.Key is Key.Enter or Key.Left or Key.Right or Key.Up or Key.Down)
-                        ChuanHoaNgayNeuDangGo();
-
-                    if (e.Key == Key.Up) { tab_LapPhieu.Focus(); e.Handled = true; }
-                    else if (e.Key == Key.Down) { FocusControl(cbo_HinhThucTT); e.Handled = true; }
+                    if (e.Key == Key.Up)
+                    {
+                        if (lapRow[lapIdx] == dtp_NgayMua) ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: false);
+                        tab_LapPhieu.Focus();
+                        e.Handled = true;
+                    }
+                    else if (e.Key == Key.Down)
+                    {
+                        if (lapRow[lapIdx] == dtp_NgayMua) ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: false);
+                        FocusControl(cbo_HinhThucTT);
+                        e.Handled = true;
+                    }
                     else if (e.Key is Key.Left or Key.Right)
                     {
-                        if (Keyboard.FocusedElement is TextBox tb)
+                        if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
                         {
                             if (e.Key == Key.Left && tb.CaretIndex > 0) return;
                             if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
                         }
                         Control? ke = TimControlHopLe(lapRow, lapIdx, e.Key == Key.Left ? -1 : 1);
+                        if (lapRow[lapIdx] == dtp_NgayMua) ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: ke is null);
                         if (ke is not null) { FocusControl(ke); e.Handled = true; }
                         else if (e.Key == Key.Right) { FocusControl(cbo_HinhThucTT); e.Handled = true; }
                     }
-                    else if (e.Key == Key.Enter && lapRow[lapIdx] is ComboBox combo)
+                    else if (e.Key == Key.Enter)
                     {
-                        combo.IsDropDownOpen = true;
-                        e.Handled = true;
+                        if (lapRow[lapIdx] == chk_NhapBuNgayCu)
+                        {
+                            chk_NhapBuNgayCu.IsChecked = !(chk_NhapBuNgayCu.IsChecked == true);
+                            e.Handled = true;
+                        }
+                        else if (lapRow[lapIdx] == dtp_NgayMua)
+                        {
+                            ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: true);
+                            e.Handled = true;
+                        }
+                        else if (lapRow[lapIdx] is ComboBox combo)
+                        {
+                            combo.IsDropDownOpen = true;
+                            e.Handled = true;
+                        }
                     }
                     return;
                 }
@@ -1015,7 +1214,7 @@ public partial class ucThuMua : UserControl
         }
         else if (tab_ThuMua.SelectedItem == tab_LichSuPhieu)
         {
-            Control[] lsToolbar = [txt_TimPhieu, cbo_LocThuongLai, btn_DatLaiLocPhieu, btn_InLaiPhieu, btn_HuyPhieuCu];
+            Control[] lsToolbar = [txt_TimPhieu, cbo_LocThuongLai, chk_ChiNhapBu, btn_DatLaiLocPhieu, btn_InLaiPhieu, btn_HuyPhieuCu];
             int lsIdx = Array.FindIndex(lsToolbar, c => c.IsKeyboardFocusWithin);
             if (lsIdx >= 0)
             {
@@ -1035,10 +1234,18 @@ public partial class ucThuMua : UserControl
                     Control? ke = TimControlHopLe(lsToolbar, lsIdx, e.Key == Key.Left ? -1 : 1);
                     if (ke is not null) { FocusControl(ke); e.Handled = true; }
                 }
-                else if (e.Key == Key.Enter && lsToolbar[lsIdx] is ComboBox combo)
+                else if (e.Key == Key.Enter)
                 {
-                    combo.IsDropDownOpen = true;
-                    e.Handled = true;
+                    if (lsToolbar[lsIdx] == chk_ChiNhapBu)
+                    {
+                        chk_ChiNhapBu.IsChecked = !(chk_ChiNhapBu.IsChecked == true);
+                        e.Handled = true;
+                    }
+                    else if (lsToolbar[lsIdx] is ComboBox combo)
+                    {
+                        combo.IsDropDownOpen = true;
+                        e.Handled = true;
+                    }
                 }
                 return;
             }
@@ -1115,13 +1322,39 @@ public class PhieuThuMuaRowView
     public decimal DaThanhToan { get; }
     public decimal ConNo { get; }
     public string HinhThucTT { get; }
+    public string? GhiChu { get; }
     public bool DaHuy { get; }
+    public bool LaNhapBu { get; }
+    public string? NgayLapThucTeHienThi { get; }
 
     public string NgayNhapHienThi => NgayNhap.ToString("dd/MM/yyyy HH:mm");
     public string TongTienHienThi => $"{TongTien:N0} đ";
     public string DaTraHienThi => $"{DaThanhToan:N0} đ";
     public string ConNoHienThi => $"{ConNo:N0} đ";
+    public string HinhThucTTHienThi => HinhThucTT switch
+    {
+        PaymentMethods.TienMat => "Tiền mặt",
+        PaymentMethods.ChuyenKhoan => "Chuyển khoản",
+        PaymentMethods.GhiNo => "Ghi nợ NCC",
+        _ => HinhThucTT
+    };
     public string TrangThaiHienThi => DaHuy ? "Đã hủy" : "Hoàn tất";
+    public string ToolTipHienThi
+    {
+        get
+        {
+            if (LaNhapBu)
+            {
+                string ngayLap = NgayLapThucTeHienThi is not null ? $" (lập ngày {NgayLapThucTeHienThi})" : string.Empty;
+                string gc = !string.IsNullOrWhiteSpace(GhiChu) ? $"\nGhi chú: {GhiChu}" : string.Empty;
+                return $"Phiếu nhập bù cho ngày {NgayNhap:dd/MM/yyyy}{ngayLap}{gc}";
+            }
+
+            return string.IsNullOrWhiteSpace(GhiChu)
+                ? $"Phiếu thu mua lập đúng ngày {NgayNhap:dd/MM/yyyy}"
+                : $"Ghi chú: {GhiChu}";
+        }
+    }
 
     public PhieuThuMuaRowView(PhieuThuMuaSummaryDto dto)
     {
@@ -1133,6 +1366,23 @@ public class PhieuThuMuaRowView
         DaThanhToan = dto.DaThanhToan;
         ConNo = dto.ConNo;
         HinhThucTT = dto.HinhThucTT;
+        GhiChu = dto.GhiChu;
         DaHuy = dto.TrangThai == 2;
+
+        bool ghiChuCoNhapBu = !string.IsNullOrWhiteSpace(dto.GhiChu)
+                           && dto.GhiChu.Contains("[Nhập bù", StringComparison.OrdinalIgnoreCase);
+
+        bool lechNgaySoPhieu = false;
+        if (!string.IsNullOrWhiteSpace(dto.SoPhieu)
+            && dto.SoPhieu.Length >= 11
+            && dto.SoPhieu.StartsWith("PTM", StringComparison.OrdinalIgnoreCase)
+            && DateTime.TryParseExact(dto.SoPhieu.AsSpan(3, 8), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime ngayTrenSoPhieu)
+            && ngayTrenSoPhieu.Date > dto.NgayNhap.Date)
+        {
+            lechNgaySoPhieu = true;
+            NgayLapThucTeHienThi = ngayTrenSoPhieu.ToString("dd/MM/yyyy");
+        }
+
+        LaNhapBu = ghiChuCoNhapBu || lechNgaySoPhieu;
     }
 }

@@ -3,7 +3,9 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using GUI.BLL;
 using GUI.Services;
 using Microsoft.Win32;
@@ -347,6 +349,82 @@ public partial class ucBaoCao : UserControl
             GiaVonHangBan = dto.GiaVonHangBan;
             ThietHaiHangHoan = dto.ThietHaiHangHoan;
             LoiNhuanGopHoaDon = dto.LoiNhuanGopHoaDon;
+        }
+    }
+
+    private static void DatConTroCuoiDatePicker(DatePicker dp)
+    {
+        if (dp.Template?.FindName("PART_TextBox", dp) is TextBox dpTbNow)
+        {
+            dpTbNow.CaretIndex = dpTbNow.Text.Length;
+            dpTbNow.SelectionLength = 0;
+        }
+
+        _ = dp.Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (dp.IsKeyboardFocusWithin && dp.Template?.FindName("PART_TextBox", dp) is TextBox dpTb)
+            {
+                dpTb.CaretIndex = dpTb.Text.Length;
+                dpTb.SelectionLength = 0;
+            }
+        });
+    }
+
+    private static bool TryParseNgayNhanh(string? input, out DateTime result)
+    {
+        result = default;
+        if (string.IsNullOrWhiteSpace(input)) return false;
+        string[] formats = ["ddMMyyyy", "dMyyyy", "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy", "dd.MM.yyyy", "d.M.yyyy"];
+        return DateTime.TryParseExact(input.Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out result);
+    }
+
+    private static void ChuanHoaNgayDatePicker(DatePicker dp, bool datConTroCuoi = true)
+    {
+        TextBox? dpTb = dp.Template?.FindName("PART_TextBox", dp) as TextBox;
+        string? raw = dpTb is not null ? dpTb.Text : dp.Text;
+
+        if (TryParseNgayNhanh(raw, out DateTime parsed))
+        {
+            if (dp.SelectedDate != parsed)
+            {
+                dp.SelectedDate = parsed;
+                dp.DisplayDate = parsed;
+            }
+            else if (dpTb is not null)
+            {
+                string formatted = parsed.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                if (!string.Equals(dpTb.Text, formatted, StringComparison.Ordinal))
+                    dpTb.Text = formatted;
+            }
+        }
+
+        if (datConTroCuoi)
+            DatConTroCuoiDatePicker(dp);
+    }
+
+    private void DatePicker_DateValidationError(object sender, DatePickerDateValidationErrorEventArgs e)
+    {
+        if (sender is DatePicker dp && TryParseNgayNhanh(e.Text, out DateTime ngay))
+        {
+            dp.SelectedDate = ngay;
+            dp.DisplayDate = ngay;
+            e.ThrowException = false;
+            DatConTroCuoiDatePicker(dp);
+        }
+    }
+
+    private void DatePicker_SelectedDateChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is DatePicker dp && dp.IsKeyboardFocusWithin)
+            DatConTroCuoiDatePicker(dp);
+    }
+
+    private void DatePicker_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is DatePicker dp && e.Key == Key.Enter)
+        {
+            ChuanHoaNgayDatePicker(dp, datConTroCuoi: true);
+            e.Handled = true;
         }
     }
 

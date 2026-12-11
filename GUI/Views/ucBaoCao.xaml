@@ -112,9 +112,17 @@
                     <Button Content="Tháng này" Style="{StaticResource SecondaryButtonStyle}" Height="32" Padding="10,0" Margin="0,0,5,0" Click="btn_KyThangNay_Click" />
                     <Button Content="Tất cả" Style="{StaticResource SecondaryButtonStyle}" Height="32" Padding="10,0" Margin="0,0,10,0" Click="btn_KyTatCa_Click" />
 
-                    <DatePicker x:Name="dp_TuNgay" Width="120" VerticalContentAlignment="Center" Margin="0,0,6,0" />
+                    <DatePicker x:Name="dp_TuNgay" Width="120" Language="vi-VN" VerticalContentAlignment="Center" Margin="0,0,6,0"
+                                ToolTip="Từ ngày (gõ nhanh 8 số ddMMyyyy)"
+                                DateValidationError="DatePicker_DateValidationError"
+                                SelectedDateChanged="DatePicker_SelectedDateChanged"
+                                PreviewKeyDown="DatePicker_PreviewKeyDown" />
                     <TextBlock Text="–" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
-                    <DatePicker x:Name="dp_DenNgay" Width="120" VerticalContentAlignment="Center" Margin="0,0,8,0" />
+                    <DatePicker x:Name="dp_DenNgay" Width="120" Language="vi-VN" VerticalContentAlignment="Center" Margin="0,0,8,0"
+                                ToolTip="Đến ngày (gõ nhanh 8 số ddMMyyyy)"
+                                DateValidationError="DatePicker_DateValidationError"
+                                SelectedDateChanged="DatePicker_SelectedDateChanged"
+                                PreviewKeyDown="DatePicker_PreviewKeyDown" />
 
                     <Button x:Name="btn_TaiBaoCao" Content="Lọc báo cáo" Style="{StaticResource PrimaryButtonStyle}" Height="32" Margin="0,0,6,0" Click="btn_TaiBaoCao_Click" />
                     <Button x:Name="btn_XuatCsv" Content="Xuất CSV" Style="{StaticResource SecondaryButtonStyle}" Height="32" Click="btn_XuatCsv_Click" />
