@@ -5,6 +5,10 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GUI", "GUI\GUI.csproj", "{7F3E2D1A-8B4C-4F1E-9A2D-5C6E7F8A9B01}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shared", "Shared\Shared.csproj", "{A1B2C3D4-1111-4A2B-8C3D-111111111101}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Api", "Api\Api.csproj", "{A1B2C3D4-2222-4A2B-8C3D-222222222202}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +19,14 @@ Global
 		{7F3E2D1A-8B4C-4F1E-9A2D-5C6E7F8A9B01}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7F3E2D1A-8B4C-4F1E-9A2D-5C6E7F8A9B01}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7F3E2D1A-8B4C-4F1E-9A2D-5C6E7F8A9B01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1B2C3D4-1111-4A2B-8C3D-111111111101}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1B2C3D4-1111-4A2B-8C3D-111111111101}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1B2C3D4-1111-4A2B-8C3D-111111111101}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1B2C3D4-1111-4A2B-8C3D-111111111101}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1B2C3D4-2222-4A2B-8C3D-222222222202}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1B2C3D4-2222-4A2B-8C3D-222222222202}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1B2C3D4-2222-4A2B-8C3D-222222222202}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1B2C3D4-2222-4A2B-8C3D-222222222202}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -486,10 +486,12 @@
                         <ComboBox x:Name="cbo_KhachHang"
                                   Grid.Column="0"
                                   Height="34"
-                                  IsEditable="True"
+                                  IsEditable="False"
+                                  DisplayMemberPath="TenKH"
+                                  SelectedValuePath="MaKH"
                                   FontSize="13"
                                   VerticalContentAlignment="Center"
-                                  ToolTip="Chọn hoặc tìm khách hàng (F4)"
+                                  ToolTip="Chọn khách hàng (F4)"
                                   SelectionChanged="cbo_KhachHang_SelectionChanged" />
 
                         <ComboBox x:Name="cbo_NhomHang"
@@ -579,8 +581,31 @@
                         </ItemsControl>
                     </ScrollViewer>
 
-                    <!-- Khu vực phương thức thanh toán & nút Thanh toán -->
+                    <!-- Khu vực người giao hàng (đơn sỉ), phương thức thanh toán & nút Thanh toán -->
                     <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                        <Grid x:Name="pnl_NguoiGiaoHang" Margin="0,0,0,8" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="Người giao:"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0" />
+                            <TextBox x:Name="txt_NguoiGiaoHang"
+                                     Grid.Column="1"
+                                     Height="30"
+                                     Padding="8,0"
+                                     FontSize="13"
+                                     VerticalContentAlignment="Center"
+                                     BorderBrush="{StaticResource BorderLightBrush}"
+                                     ToolTip="Bắt buộc khi xuất đơn sỉ đi giao nghiệm thu sau"
+                                     TextChanged="txt_NguoiGiaoHang_TextChanged" />
+                        </Grid>
+
                         <Border BorderBrush="{StaticResource BorderLightBrush}"
                                 BorderThickness="0,1,0,0"
                                 Padding="0,10,0,8">

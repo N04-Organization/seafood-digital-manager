@@ -27,7 +27,7 @@ public partial class frmThemSuaMatHang : Window
         InitializeComponent();
 
         _dsHienCo = dsHienCo;
-        _dsDanhMucMaHang = HangHoaGiaBLL.TaoMockDanhMucMaHangChuan(dsHienCo);
+        _dsDanhMucMaHang = HangHoaGiaBLL.TaoDanhMucGoiYSKU(dsHienCo);
         _matHangGoc = matHangSua;
         _laThemMoi = matHangSua is null;
 
@@ -73,6 +73,8 @@ public partial class frmThemSuaMatHang : Window
             txt_GiaBanLe.Text = matHangSua.GiaBanLe.ToString("0", CultureInfo.InvariantCulture);
             txt_GiaBanSi.Text = matHangSua.GiaBanSi.ToString("0", CultureInfo.InvariantCulture);
             txt_SoLuongTon.Text = matHangSua.SoLuongTon.ToString("0.###", CultureInfo.InvariantCulture);
+            txt_SoLuongTon.IsReadOnly = true;
+            txt_SoLuongTon.ToolTip = "Tồn kho chỉ được điều chỉnh qua Thu mua / Bán hàng / Kiểm kê để bảo toàn Sổ cái Thẻ kho.";
             txt_NguongTonToiThieu.Text = matHangSua.NguongTonToiThieu.ToString("0.###", CultureInfo.InvariantCulture);
         }
 
@@ -316,11 +318,6 @@ public partial class frmThemSuaMatHang : Window
 
     private void Gia_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (cbo_MaNhom.SelectedItem is NhomHangDTO nhom && !nhom.NguongKgGiaSi.HasValue && sender == txt_GiaBanLe)
-        {
-            txt_GiaBanSi.Text = txt_GiaBanLe.Text;
-        }
-
         CapNhatBienLaiDuKien();
     }
 
@@ -331,16 +328,14 @@ public partial class frmThemSuaMatHang : Window
             return;
         }
 
+        txt_GiaBanSi.IsEnabled = true;
         if (nhom.NguongKgGiaSi.HasValue)
         {
-            lbl_ThongTinNguongSi.Text = $"Quy tắc nhóm: Tự động áp Giá sỉ khi khách mua tổng ≥ {nhom.NguongKgGiaSi.Value:0.###} kg.";
-            txt_GiaBanSi.IsEnabled = true;
+            lbl_ThongTinNguongSi.Text = $"Quy tắc nhóm: Khách lẻ mua tổng ≥ {nhom.NguongKgGiaSi.Value:0.###} kg tự động áp Giá sỉ; Đại lý/Nhà hàng luôn áp Giá sỉ.";
         }
         else
         {
-            lbl_ThongTinNguongSi.Text = "Quy tắc nhóm: Nhóm cao cấp chỉ bán lẻ (không áp dụng giá sỉ).";
-            txt_GiaBanSi.IsEnabled = false;
-            txt_GiaBanSi.Text = txt_GiaBanLe.Text;
+            lbl_ThongTinNguongSi.Text = "Quy tắc nhóm: Khách lẻ không tự nhảy giá sỉ theo kg; Đại lý/Nhà hàng vẫn áp dụng Giá bán sỉ.";
         }
     }
 
@@ -351,17 +346,8 @@ public partial class frmThemSuaMatHang : Window
         TryParseSo(txt_GiaBanSi.Text, out decimal giaSi);
 
         decimal bienLe = HangHoaGiaBLL.TinhBienLaiPhanTram(giaLe, giaNhap);
-        bool coGiaSi = cbo_MaNhom.SelectedItem is NhomHangDTO { NguongKgGiaSi: not null };
-
-        if (coGiaSi)
-        {
-            decimal bienSi = HangHoaGiaBLL.TinhBienLaiPhanTram(giaSi, giaNhap);
-            lbl_BienLaiDuKien.Text = $"Biên lãi dự kiến: Lẻ {bienLe:+0.0;-0.0;0.0}% | Sỉ {bienSi:+0.0;-0.0;0.0}%";
-        }
-        else
-        {
-            lbl_BienLaiDuKien.Text = $"Biên lãi dự kiến: Lẻ {bienLe:+0.0;-0.0;0.0}% (Không áp giá sỉ)";
-        }
+        decimal bienSi = HangHoaGiaBLL.TinhBienLaiPhanTram(giaSi, giaNhap);
+        lbl_BienLaiDuKien.Text = $"Biên lãi dự kiến: Lẻ {bienLe:+0.0;-0.0;0.0}% | Sỉ {bienSi:+0.0;-0.0;0.0}%";
 
         lbl_BienLaiDuKien.Foreground = bienLe <= 0m
             ? (Brush)FindResource("DangerStrongBrush")
@@ -406,33 +392,33 @@ public partial class frmThemSuaMatHang : Window
         NhomHangDTO? nhomChon = cbo_MaNhom.SelectedItem as NhomHangDTO;
         KhoBeDTO? khoChon = cbo_MaKhoBe.SelectedItem as KhoBeDTO;
 
-        decimal giaBanSi = giaBanLe;
-        if (nhomChon?.NguongKgGiaSi.HasValue == true)
+        if (!TryParseSo(txt_GiaBanSi.Text, out decimal giaBanSi))
         {
-            if (!TryParseSo(txt_GiaBanSi.Text, out giaBanSi))
-            {
-                MessageBox.Show("Vui lòng nhập Giá bán sỉ hợp lệ.", "Dữ liệu chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
+            MessageBox.Show("Vui lòng nhập Giá bán sỉ hợp lệ (> 0).", "Dữ liệu chưa hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
 
         string maSku = (cbo_MaSKU.SelectedValue as string ?? cbo_MaSKU.Text).Trim().ToUpperInvariant();
         string? maKhoBe = string.IsNullOrWhiteSpace(khoChon?.MaKhoBe) ? null : khoChon.MaKhoBe;
+        int? maBeId = khoChon is not null && khoChon.MaBeId > 0 ? khoChon.MaBeId : null;
 
         MatHangDTO mhMoi = new()
         {
+            MaMH = _matHangGoc?.MaMH ?? 0,
             MaSKU = maSku,
             TenMH = txt_TenMH.Text.Trim(),
+            MaNhomId = nhomChon?.MaNhomId ?? 0,
             MaNhom = nhomChon?.MaNhom ?? string.Empty,
             TenNhom = nhomChon?.TenNhom ?? string.Empty,
             NguongKgGiaSi = nhomChon?.NguongKgGiaSi,
+            MaBeId = maBeId,
             MaKhoBe = maKhoBe,
             TenKhoBe = maKhoBe is null ? "Chưa gán" : khoChon!.TenKhoBe,
             PhanLoaiHang = cbo_PhanLoaiHang.SelectedItem?.ToString() ?? "Tươi sống",
             GiaNhapGanNhat = giaNhap,
             GiaBanLe = giaBanLe,
             GiaBanSi = giaBanSi,
-            SoLuongTon = soTon,
+            SoLuongTon = _laThemMoi ? soTon : _matHangGoc!.SoLuongTon,
             NguongTonToiThieu = nguongTon,
             DangKinhDoanh = _matHangGoc?.DangKinhDoanh ?? true,
             NgayCapNhatGia = DateTime.Now
