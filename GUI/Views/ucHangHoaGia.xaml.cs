@@ -264,10 +264,9 @@ public partial class ucHangHoaGia : UserControl
                         btn_SuaMatHang_Click(btn_SuaMatHang, new RoutedEventArgs());
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Delete && _vaiTroHienTai == UserRoles.ChuSoHuu && dg_MatHang.SelectedItem is MatHangDTO)
+                else if (e.Key == Key.Delete && _vaiTroHienTai == UserRoles.ChuSoHuu && dg_MatHang.SelectedItem is MatHangDTO mhXoa)
                 {
-                    // Trên bản nối SQL Server: Delete kích hoạt Khóa / Mở bán đồng bộ thẳng CSDL (không xóa cứng lệch khóa ngoại)
-                    btn_KhoaMatHang_Click(btn_KhoaMatHang, new RoutedEventArgs());
+                    XoaMatHang(mhXoa);
                     e.Handled = true;
                 }
                 return;
@@ -562,11 +561,11 @@ public partial class ucHangHoaGia : UserControl
 
         cbo_LocTrangThai.ItemsSource = new List<KeyValuePair<string, string>>
         {
-            new("ALL", "Tất cả trạng thái"),
-            new("DangBan", "Đang bán"),
+            new("ALL", "Đang kinh doanh"),
+            new("DangBan", "Hàng tươi sống"),
             new("SapHetTon", "Sắp hết tồn bể"),
             new("ThanhLy", "Hàng ngộp / Thanh lý"),
-            new("DaKhoa", "Đã khóa")
+            new("DaKhoa", "Đã xóa / Đã khóa")
         };
         cbo_LocTrangThai.SelectedIndex = 0;
 
@@ -660,7 +659,10 @@ public partial class ucHangHoaGia : UserControl
             trangThai);
 
         dg_MatHang.ItemsSource = ketQua;
-        lbl_DemKetQuaLoc.Text = $"Đang hiển thị {ketQua.Count} / {_dsMatHang.Count} mặt hàng";
+        int tongTrongNhomTrangThai = string.Equals(trangThai, "DaKhoa", StringComparison.OrdinalIgnoreCase)
+            ? _dsMatHang.Count(m => !m.DangKinhDoanh)
+            : _dsMatHang.Count(m => m.DangKinhDoanh);
+        lbl_DemKetQuaLoc.Text = $"Đang hiển thị {ketQua.Count} / {tongTrongNhomTrangThai} mặt hàng";
     }
 
     private void KhoiTaoBangGiaNgay()
@@ -743,7 +745,7 @@ public partial class ucHangHoaGia : UserControl
         btn_KhoaMatHang.Visibility = quyenSua;
         btn_XemLichSuGia.Visibility = quyenSua;
         col_GiaNhap.Visibility = quyenSua;
-        col_XoaMatHang.Visibility = Visibility.Collapsed; // DB V3 cấm xóa vật lý MatHang
+        col_XoaMatHang.Visibility = quyenSua;
         tab_BangGiaNgay.Visibility = quyenSua;
 
         btn_LuuBangGiaNgay.IsEnabled = laChuSoHuu;
@@ -886,13 +888,58 @@ public partial class ucHangHoaGia : UserControl
         }
     }
 
-    private void XoaMatHang(MatHangDTO dangChon)
+    private async void XoaMatHang(MatHangDTO dangChon)
     {
-        MessageBox.Show(
-            $"Hệ thống bảo toàn lịch sử sổ cái nên không xóa vật lý mặt hàng \"{dangChon.TenMH}\".\nVui lòng dùng nút \"Khóa / Mở bán\" để ngừng kinh doanh.",
-            "Quy tắc toàn vẹn dữ liệu",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+        if (_vaiTroHienTai != UserRoles.ChuSoHuu)
+        {
+            MessageBox.Show("Chỉ Chủ sở hữu mới có quyền xóa mặt hàng.", "Phân quyền", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!dangChon.DangKinhDoanh)
+        {
+            MessageBox.Show(
+                $"Mặt hàng \"{dangChon.TenMH}\" ({dangChon.MaSKU}) đã được xóa / ngừng kinh doanh trước đó.\nBạn có thể chọn lại nút \"Khóa / Mở bán\" nếu muốn khôi phục.",
+                "Thông báo",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        string canhBaoTon = dangChon.SoLuongTon > 0m
+            ? $"\nLưu ý: Mặt hàng này hiện còn tồn {dangChon.SoLuongTon:0.###} kg trong kho."
+            : string.Empty;
+
+        MessageBoxResult xacNhan = MessageBox.Show(
+            $"Bạn có chắc chắn muốn xóa mặt hàng \"{dangChon.TenMH}\" ({dangChon.MaSKU}) khỏi danh mục mặt hàng?{canhBaoTon}",
+            "Xác nhận xóa mặt hàng",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (xacNhan != MessageBoxResult.Yes)
+            return;
+
+        try
+        {
+            await ApiClient.Instance.UpdateProductAsync(dangChon.MaMH, new UpdateMatHangRequest(
+                dangChon.MaSKU,
+                dangChon.TenMH,
+                dangChon.MaNhomId,
+                dangChon.MaBeId,
+                dangChon.NguongTonToiThieu,
+                TrangThai: false));
+
+            await DongBoLaiTuApiAsync();
+            MessageBox.Show(
+                $"Đã xóa mặt hàng \"{dangChon.TenMH}\" ({dangChon.MaSKU}) khỏi danh mục đang kinh doanh.",
+                "Đã xóa mặt hàng",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể xóa mặt hàng", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private async void btn_KhoaMatHang_Click(object sender, RoutedEventArgs e)

@@ -409,7 +409,7 @@
                                 <DataGridTemplateColumn x:Name="col_XoaMatHang"
                                                         Header=""
                                                         Width="42"
-                                                        Visibility="Collapsed"
+                                                        Visibility="Visible"
                                                         CanUserResize="False">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
