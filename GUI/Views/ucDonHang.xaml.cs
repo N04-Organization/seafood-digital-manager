@@ -203,6 +203,9 @@ public partial class ucDonHang : UserControl
 
     private async void BoLocNgay_Changed(object sender, SelectionChangedEventArgs e)
     {
+        if (sender is DatePicker dp && dp.IsKeyboardFocusWithin)
+            DatConTroCuoiDatePicker(dp);
+
         if (!_dangNapBoLoc && _daKhoiTao) await TaiToanBoDuLieuAsync();
     }
 
@@ -649,18 +652,66 @@ public partial class ucDonHang : UserControl
         if (!e.Text.All(char.IsDigit)) e.Handled = true;
     }
 
+    private static void DatConTroCuoiDatePicker(DatePicker dp)
+    {
+        if (dp.Template?.FindName("PART_TextBox", dp) is TextBox dpTbNow)
+        {
+            dpTbNow.CaretIndex = dpTbNow.Text.Length;
+            dpTbNow.SelectionLength = 0;
+        }
+
+        _ = dp.Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (dp.IsKeyboardFocusWithin && dp.Template?.FindName("PART_TextBox", dp) is TextBox dpTb)
+            {
+                dpTb.CaretIndex = dpTb.Text.Length;
+                dpTb.SelectionLength = 0;
+            }
+        });
+    }
+
+    private static void ChuanHoaNgayDatePicker(DatePicker dp, bool datConTroCuoi = true)
+    {
+        TextBox? dpTb = dp.Template?.FindName("PART_TextBox", dp) as TextBox;
+        string? raw = dpTb is not null ? dpTb.Text : dp.Text;
+
+        if (TryParseNgayNhanh(raw, out DateTime parsed))
+        {
+            bool trongGioiHan = (!dp.DisplayDateStart.HasValue || parsed >= dp.DisplayDateStart.Value.Date)
+                             && (!dp.DisplayDateEnd.HasValue || parsed <= dp.DisplayDateEnd.Value.Date);
+            if (trongGioiHan)
+            {
+                if (dp.SelectedDate != parsed)
+                {
+                    dp.SelectedDate = parsed;
+                    dp.DisplayDate = parsed;
+                }
+                else if (dpTb is not null)
+                {
+                    string formatted = parsed.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                    if (!string.Equals(dpTb.Text, formatted, StringComparison.Ordinal))
+                        dpTb.Text = formatted;
+                }
+            }
+        }
+
+        if (datConTroCuoi)
+            DatConTroCuoiDatePicker(dp);
+    }
+
     private void DatePicker_DateValidationError(object sender, DatePickerDateValidationErrorEventArgs e)
     {
         if (sender is DatePicker dp && TryParseNgayNhanh(e.Text, out DateTime ngay))
         {
-            dp.SelectedDate = ngay;
-            dp.DisplayDate = ngay;
-            e.ThrowException = false;
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            bool trongGioiHan = (!dp.DisplayDateStart.HasValue || ngay >= dp.DisplayDateStart.Value.Date)
+                             && (!dp.DisplayDateEnd.HasValue || ngay <= dp.DisplayDateEnd.Value.Date);
+            if (trongGioiHan)
             {
-                if (dp.Template?.FindName("PART_TextBox", dp) is TextBox dpTb)
-                    dpTb.CaretIndex = dpTb.Text.Length;
-            });
+                dp.SelectedDate = ngay;
+                dp.DisplayDate = ngay;
+                e.ThrowException = false;
+                DatConTroCuoiDatePicker(dp);
+            }
         }
     }
 
@@ -681,6 +732,8 @@ public partial class ucDonHang : UserControl
         {
             dpTb.Focus();
             dpTb.CaretIndex = dpTb.Text.Length;
+            dpTb.SelectionLength = 0;
+            DatConTroCuoiDatePicker(dp);
         }
     }
 
@@ -794,16 +847,18 @@ public partial class ucDonHang : UserControl
             int fIdx = Array.FindIndex(filterRow, c => c.IsKeyboardFocusWithin);
             if (fIdx >= 0)
             {
-                if (filterRow[fIdx] is DatePicker activeDp && e.Key is Key.Enter or Key.Left or Key.Right or Key.Up or Key.Down)
+                if (e.Key == Key.Up)
                 {
-                    if (TryParseNgayNhanh(activeDp.Text, out DateTime parsed))
-                    {
-                        activeDp.SelectedDate = parsed;
-                        activeDp.DisplayDate = parsed;
-                    }
+                    if (filterRow[fIdx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: false);
+                    tab_TraCuu.Focus();
+                    e.Handled = true;
                 }
-                if (e.Key == Key.Up) { tab_TraCuu.Focus(); e.Handled = true; }
-                else if (e.Key == Key.Down && dg_HoaDon.Items.Count > 0) { FocusDataGridRow(dg_HoaDon, Math.Max(0, dg_HoaDon.SelectedIndex)); e.Handled = true; }
+                else if (e.Key == Key.Down && dg_HoaDon.Items.Count > 0)
+                {
+                    if (filterRow[fIdx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: false);
+                    FocusDataGridRow(dg_HoaDon, Math.Max(0, dg_HoaDon.SelectedIndex));
+                    e.Handled = true;
+                }
                 else if (e.Key is Key.Left or Key.Right)
                 {
                     if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
@@ -812,9 +867,22 @@ public partial class ucDonHang : UserControl
                         if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
                     }
                     Control? ke = TimControlHopLe(filterRow, fIdx, e.Key == Key.Left ? -1 : 1);
+                    if (filterRow[fIdx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: ke is null);
                     if (ke is not null) { FocusControl(ke); e.Handled = true; }
                 }
-                else if (e.Key == Key.Enter && filterRow[fIdx] is ComboBox combo) { combo.IsDropDownOpen = true; e.Handled = true; }
+                else if (e.Key == Key.Enter)
+                {
+                    if (filterRow[fIdx] is DatePicker activeDp)
+                    {
+                        ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: true);
+                        e.Handled = true;
+                    }
+                    else if (filterRow[fIdx] is ComboBox combo)
+                    {
+                        combo.IsDropDownOpen = true;
+                        e.Handled = true;
+                    }
+                }
                 return;
             }
 

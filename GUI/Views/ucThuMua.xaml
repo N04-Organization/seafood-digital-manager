@@ -184,6 +184,49 @@
             </Style.Triggers>
         </Style>
 
+        <Style x:Key="LichSuPhieuRowStyle" TargetType="DataGridRow">
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="BorderThickness" Value="3,0,0,1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ToolTip" Value="{Binding ToolTipHienThi}" />
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding LaNhapBu}" Value="True" />
+                        <Condition Binding="{Binding DaHuy}" Value="False" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="#FFFBEB" />
+                    <Setter Property="BorderThickness" Value="4,0,0,1" />
+                    <Setter Property="BorderBrush" Value="#F59E0B" />
+                </MultiDataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#EFF6FF" />
+                    <Setter Property="BorderThickness" Value="3.5,1,1,1" />
+                    <Setter Property="BorderBrush" Value="#3B82F6" />
+                </Trigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding LaNhapBu}" Value="True" />
+                        <Condition Binding="{Binding DaHuy}" Value="False" />
+                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="#FEF3C7" />
+                    <Setter Property="BorderThickness" Value="4,1,1,1" />
+                    <Setter Property="BorderBrush" Value="#D97706" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="#DBEAFE" />
+                    <Setter Property="BorderThickness" Value="4,1,1,1" />
+                    <Setter Property="BorderBrush" Value="#0070F4" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="RightHeaderStyle" TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="#F8FAFC" />
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
@@ -297,14 +340,31 @@
                                     <ColumnDefinition Width="6" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="145" />
+                                    <ColumnDefinition Width="168" />
                                     <ColumnDefinition Width="12" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
                                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Mã phiếu (Trigger SQL)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5" />
                                 <TextBlock Grid.Row="0" Grid.Column="2" Text="Thương lái / Hộ nuôi *" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,5" />
-                                <TextBlock Grid.Row="0" Grid.Column="6" Text="Ngày nhập" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,5" />
+                                <DockPanel Grid.Row="0" Grid.Column="6" LastChildFill="True" Margin="0,0,0,5">
+                                    <CheckBox x:Name="chk_NhapBuNgayCu"
+                                              DockPanel.Dock="Right"
+                                              Content="Nhập bù"
+                                              FontSize="11.5"
+                                              FontWeight="SemiBold"
+                                              Foreground="#B45309"
+                                              VerticalAlignment="Center"
+                                              Cursor="Hand"
+                                              ToolTip="Chỉ Chủ sở hữu: Mở khóa chọn ngày nhập bù trong 7 ngày gần nhất"
+                                              Checked="chk_NhapBuNgayCu_Changed"
+                                              Unchecked="chk_NhapBuNgayCu_Changed" />
+                                    <TextBlock Text="Ngày nhập"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               VerticalAlignment="Center" />
+                                </DockPanel>
 
                                 <TextBox x:Name="txt_Maphieu"
                                          Grid.Row="1" Grid.Column="0"
@@ -341,9 +401,11 @@
                                             Grid.Row="1" Grid.Column="6"
                                             Height="34"
                                             Language="vi-VN"
+                                            IsEnabled="False"
                                             VerticalContentAlignment="Center"
-                                            ToolTip="Chủ sở hữu có thể chọn ngày cũ để nhập bù (gõ nhanh 8 số ddMMyyyy, không cho chọn ngày tương lai)"
-                                            DateValidationError="dtp_NgayMua_DateValidationError" />
+                                            ToolTip="Mặc định cố định ngày hôm nay để tránh nhập nhầm. Chủ sở hữu tích 'Nhập bù' để lập bù phiếu trong 7 ngày gần nhất."
+                                            DateValidationError="dtp_NgayMua_DateValidationError"
+                                            SelectedDateChanged="dtp_NgayMua_SelectedDateChanged" />
 
                                 <Button x:Name="btn_Lap"
                                         Grid.Row="1" Grid.Column="8"
@@ -626,7 +688,9 @@
                                 <ColumnDefinition Width="1.4*" />
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="1.2*" />
-                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="Auto" />
@@ -658,20 +722,32 @@
                                       VerticalContentAlignment="Center"
                                       SelectionChanged="cbo_LocThuongLai_SelectionChanged" />
 
+                            <CheckBox x:Name="chk_ChiNhapBu"
+                                      Grid.Column="4"
+                                      Content="Chỉ nhập bù"
+                                      FontSize="12.5"
+                                      FontWeight="SemiBold"
+                                      Foreground="#B45309"
+                                      VerticalAlignment="Center"
+                                      Cursor="Hand"
+                                      ToolTip="Lọc riêng các phiếu được lập bù cho ngày cũ"
+                                      Checked="chk_ChiNhapBu_Changed"
+                                      Unchecked="chk_ChiNhapBu_Changed" />
+
                             <Button x:Name="btn_DatLaiLocPhieu"
-                                    Grid.Column="4"
+                                    Grid.Column="6"
                                     Content="Tải lại"
                                     Style="{StaticResource ThuMuaSecondaryBtnStyle}"
                                     Click="btn_DatLaiLocPhieu_Click" />
 
                             <Button x:Name="btn_InLaiPhieu"
-                                    Grid.Column="6"
+                                    Grid.Column="8"
                                     Content="🖨 Xem &amp; In lại"
                                     Style="{StaticResource ThuMuaPrimaryBtnStyle}"
                                     Click="btn_InLaiPhieu_Click" />
 
                             <Button x:Name="btn_HuyPhieuCu"
-                                    Grid.Column="8"
+                                    Grid.Column="10"
                                     Content="✕ Hủy phiếu"
                                     Style="{StaticResource ThuMuaSecondaryBtnStyle}"
                                     Foreground="{StaticResource DangerStrongBrush}"
@@ -681,17 +757,58 @@
                         <DataGrid x:Name="dg_LichSuPhieu"
                                   Grid.Row="2"
                                   Style="{StaticResource DashboardDataGridStyle}"
-                                  RowStyle="{StaticResource ThuMuaRowHoverStyle}"
+                                  RowStyle="{StaticResource LichSuPhieuRowStyle}"
                                   SelectionChanged="dg_LichSuPhieu_SelectionChanged"
                                   MouseDoubleClick="dg_LichSuPhieu_MouseDoubleClick">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Số phiếu" Binding="{Binding SoPhieu}" Width="145" />
-                                <DataGridTextColumn Header="Ngày nhập" Binding="{Binding NgayNhapHienThi}" Width="128" />
-                                <DataGridTextColumn Header="Thương lái / NCC" Binding="{Binding TenNCC}" Width="1.5*" />
+                                <DataGridTextColumn Header="Số phiếu" Binding="{Binding SoPhieu}" Width="140" />
+                                <DataGridTemplateColumn Header="Ngày nhập" Width="190">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding NgayNhapHienThi}" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding LaNhapBu}" Value="True">
+                                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                                    <Setter Property="Foreground" Value="#B45309" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <Border Margin="6,0,0,0"
+                                                        Padding="6,1"
+                                                        CornerRadius="8"
+                                                        Background="#FEF3C7"
+                                                        BorderBrush="#F59E0B"
+                                                        BorderThickness="1"
+                                                        VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding LaNhapBu}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="Nhập bù"
+                                                               FontSize="10.5"
+                                                               FontWeight="Bold"
+                                                               Foreground="#B45309" />
+                                                </Border>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Thương lái / NCC" Binding="{Binding TenNCC}" Width="1.4*" />
                                 <DataGridTextColumn Header="Tổng tiền"
                                                     Binding="{Binding TongTienHienThi}"
                                                     HeaderStyle="{StaticResource RightHeaderStyle}"
-                                                    Width="122">
+                                                    Width="118">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="HorizontalAlignment" Value="Right" />
@@ -703,7 +820,7 @@
                                 <DataGridTextColumn Header="Đã trả"
                                                     Binding="{Binding DaTraHienThi}"
                                                     HeaderStyle="{StaticResource RightHeaderStyle}"
-                                                    Width="112">
+                                                    Width="108">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
                                     </DataGridTextColumn.ElementStyle>
@@ -711,7 +828,7 @@
                                 <DataGridTextColumn Header="Còn nợ"
                                                     Binding="{Binding ConNoHienThi}"
                                                     HeaderStyle="{StaticResource RightHeaderStyle}"
-                                                    Width="112">
+                                                    Width="100">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="HorizontalAlignment" Value="Right" />
@@ -720,8 +837,8 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridTextColumn Header="Thanh toán" Binding="{Binding HinhThucTT}" Width="108" />
-                                <DataGridTemplateColumn Header="Trạng thái" HeaderStyle="{StaticResource CenterHeaderStyle}" Width="100">
+                                <DataGridTextColumn Header="Thanh toán" Binding="{Binding HinhThucTTHienThi}" Width="100" />
+                                <DataGridTemplateColumn Header="Trạng thái" HeaderStyle="{StaticResource CenterHeaderStyle}" Width="92">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border CornerRadius="10" Padding="8,2" HorizontalAlignment="Center">

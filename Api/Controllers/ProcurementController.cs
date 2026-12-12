@@ -30,9 +30,17 @@ public sealed class ProcurementController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<CreatedVoucherResponse>> Create([FromBody] CreatePhieuThuMuaRequest request, CancellationToken ct)
     {
-        // Bảo mật 2 lớp: Chỉ Chủ sở hữu mới được nhập bù phiếu theo ngày cũ; Nhân viên luôn dùng giờ máy chủ
+        // Bảo mật 2 lớp: Chỉ Chủ sở hữu mới được nhập bù phiếu theo ngày cũ (tối đa 7 ngày); Nhân viên luôn dùng giờ máy chủ
         if (!User.IsOwner() && request.NgayNhap.HasValue)
+        {
             request = request with { NgayNhap = null };
+        }
+        else if (request.NgayNhap.HasValue)
+        {
+            DateTime ngay = request.NgayNhap.Value.Date;
+            if (ngay > DateTime.Today || ngay < DateTime.Today.AddDays(-7))
+                return BadRequest(new { message = "Chỉ được nhập bù phiếu thu mua trong vòng 7 ngày gần nhất và không được chọn ngày tương lai." });
+        }
 
         return Ok(await _procurement.CreateAsync(User.GetUserId(), request, ct));
     }
