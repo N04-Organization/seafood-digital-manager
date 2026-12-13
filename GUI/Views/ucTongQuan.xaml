@@ -371,10 +371,6 @@
                                            FontSize="16"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimaryBrush}" />
-                                <TextBlock Text="Cập nhật theo dữ liệu điều hành tại cửa hàng (bấm vào từng thẻ để mở nhanh)"
-                                           FontSize="11.5"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                           Margin="0,2,0,0" />
                             </StackPanel>
                         </DockPanel>
 
@@ -388,6 +384,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Doanh thu hôm nay"
                                                FontSize="12"
+                                               FontWeight="Bold"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="lbl_DoanhThuHomNay"
                                                Text="0 đ"
@@ -396,7 +393,7 @@
                                                Foreground="{StaticResource PrimaryBlueBrush}"
                                                Margin="0,6,0,2" />
                                     <TextBlock x:Name="lbl_ChiTietDonHomNay"
-                                               Text="0 đơn bán lẻ • 0 đơn sỉ"
+                                               
                                                FontSize="11.5"
                                                Foreground="{StaticResource BrandAccentBrush}" />
                                 </StackPanel>
@@ -411,6 +408,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Đơn sỉ đang giao"
                                                FontSize="12"
+                                               FontWeight="Bold"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="lbl_DonSiDangGiao"
                                                Text="0 phiếu"
@@ -418,7 +416,7 @@
                                                FontWeight="Bold"
                                                Foreground="#15803D"
                                                Margin="0,6,0,2" />
-                                    <TextBlock Text="Chờ nghiệm thu thực nhận"
+                                    <TextBlock 
                                                FontSize="11.5"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
@@ -433,6 +431,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Cảnh báo tồn bể"
                                                FontSize="12"
+                                               FontWeight="Bold"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="lbl_SoCanhBaoTon"
                                                Text="0 mặt hàng"
@@ -440,7 +439,7 @@
                                                FontWeight="Bold"
                                                Foreground="{StaticResource DangerRedBrush}"
                                                Margin="0,6,0,2" />
-                                    <TextBlock Text="Tồn ≤ ngưỡng tối thiểu"
+                                    <TextBlock 
                                                FontSize="11.5"
                                                Foreground="{StaticResource DangerRedBrush}" />
                                 </StackPanel>
@@ -454,6 +453,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Chờ duyệt hoàn hàng"
                                                FontSize="12"
+                                               FontWeight="Bold"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="lbl_SoChoDuyetHoan"
                                                Text="0 hóa đơn"
@@ -461,7 +461,7 @@
                                                FontWeight="Bold"
                                                Foreground="#D97706"
                                                Margin="0,6,0,2" />
-                                    <TextBlock Text="Chờ Chủ sở hữu thẩm định"
+                                    <TextBlock 
                                                FontSize="11.5"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
@@ -717,7 +717,7 @@
                                        FontSize="15"
                                        FontWeight="Bold"
                                        Foreground="{StaticResource TextPrimaryBrush}" />
-                            <TextBlock Text="Mặt hàng có tồn hiện tại ≤ ngưỡng tối thiểu"
+                            <TextBlock 
                                        FontSize="11.5"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        Margin="0,2,0,0" />
@@ -796,7 +796,7 @@
                                        FontWeight="Bold"
                                        Foreground="{StaticResource TextPrimaryBrush}" />
                             <TextBlock x:Name="lbl_PhuDeHoanHang"
-                                       Text="Bấm đúp hoặc chọn Thẩm định để duyệt 3 hướng"
+                                       
                                        FontSize="11.5"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        Margin="0,2,0,0" />

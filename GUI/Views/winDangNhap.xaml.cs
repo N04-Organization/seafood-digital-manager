@@ -10,7 +10,7 @@ public partial class winDangNhap : Window
     public winDangNhap()
     {
         InitializeComponent();
-        lbl_ApiUrl.Text = $"Máy chủ API: {ApiClient.Instance.BaseUrl}";
+        //lbl_ApiUrl.Text = $"Máy chủ API: {ApiClient.Instance.BaseUrl}";
         Loaded += (_, _) => txt_TenDangNhap.Focus();
     }
 

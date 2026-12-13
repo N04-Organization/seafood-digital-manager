@@ -290,11 +290,7 @@
                                FontSize="18"
                                FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}" />
-                    <TextBlock x:Name="lbl_PhuDeCongNo"
-                               Text="Gạch nợ hai chiều Khách hàng / Nhà cung cấp, quản lý Sổ quỹ tiền mặt, đối soát VietQR &amp; Sổ cái Công nợ."
-                               FontSize="12.5"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               Margin="0,2,0,0" />
+                    
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -308,7 +304,7 @@
                         SelectionChanged="tab_CongNo_SelectionChanged">
 
                 <!-- TAB 1: GẠCH NỢ 2 CHIỀU -->
-                <TabItem x:Name="tab_GachNo" Header="Gạch nợ hai chiều (Thu / Chi)">
+                <TabItem x:Name="tab_GachNo" Header="Gạch nợ hai chiều ">
                     <Grid Margin="16,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -332,7 +328,7 @@
                                 <DockPanel Grid.Row="0">
                                     <Button x:Name="btn_LamMoiGachNo" DockPanel.Dock="Right" Content="Làm mới" Height="28" Padding="10,0" Style="{StaticResource CongNoSecondaryBtnStyle}" Click="btn_LamMoiGachNo_Click" />
                                     <StackPanel>
-                                        <TextBlock Text="Thu nợ Khách hàng (Đại lý / Nhà hàng)" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource PrimaryBlueBrush}" />
+                                        <TextBlock Text="Thu nợ Khách hàng " FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource PrimaryBlueBrush}" />
                                         <TextBlock Text="Chọn khách hàng còn dư nợ để lập Phiếu thu gạch nợ nhiều đợt." FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
                                     </StackPanel>
                                 </DockPanel>
@@ -460,7 +456,7 @@
 
                                 <DockPanel Grid.Row="0">
                                     <StackPanel>
-                                        <TextBlock Text="Chi trả nợ Nhà cung cấp (Thương lái / Hộ nuôi)" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}" />
+                                        <TextBlock Text="Chi trả nợ Nhà cung cấp " FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource BrandAccentBrush}" />
                                         <TextBlock Text="Chọn nhà cung cấp còn dư nợ phải trả để lập Phiếu chi thanh toán." FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
                                     </StackPanel>
                                 </DockPanel>
@@ -899,7 +895,7 @@
                 </TabItem>
 
                 <!-- TAB 4: SỔ CÁI CÔNG NỢ (ĐỐI SOÁT 2 CHIỀU) -->
-                <TabItem x:Name="tab_SoCaiCongNo" Header="Sổ cái Công nợ (Đối soát)">
+                <TabItem x:Name="tab_SoCaiCongNo" Header="Sổ cái Công nợ ">
                     <Grid Margin="16,14">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />

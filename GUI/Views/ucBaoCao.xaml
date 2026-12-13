@@ -193,10 +193,6 @@
                                FontSize="18"
                                FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}" />
-                    <TextBlock Text="Doanh thu thuần, Giá vốn bình quân di động, Lợi nhuận gộp (P&amp;L), Top sản phẩm &amp; Tự kiểm toán số dư."
-                               FontSize="12.5"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               Margin="0,2,0,0" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -449,7 +445,7 @@
                                     <Border DockPanel.Dock="Right" Style="{StaticResource FocusInputBorderStyle}" Width="260" Height="30">
                                         <Grid>
                                             <TextBox x:Name="txt_TimTopSP" BorderThickness="0" Background="Transparent" Padding="10,0" VerticalContentAlignment="Center" FontSize="12" TextChanged="txt_TimTopSP_TextChanged" />
-                                            <TextBlock x:Name="lbl_PlaceholderTimTopSP" Text="Tìm mã SKU, tên mặt hàng, nhóm..." Foreground="#94A3B8" FontSize="12" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                            <TextBlock x:Name="lbl_PlaceholderTimTopSP" Text="Tìm mã kho, tên mặt hàng, nhóm..." Foreground="#94A3B8" FontSize="12" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
                                         </Grid>
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
@@ -536,7 +532,7 @@
                 </TabItem>
 
                 <!-- TAB 4: TỰ KIỂM TOÁN SỐ DƯ CSDL -->
-                <TabItem x:Name="tab_KiemToan" Header="Tự kiểm toán Số dư (Audit)">
+                <TabItem x:Name="tab_KiemToan" Header="Tự kiểm toán Số dư ">
                     <Grid Margin="16,14">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -560,8 +556,7 @@
                                                FontWeight="Bold"
                                                Foreground="#15803D" />
                                     <TextBlock x:Name="lbl_MoTaKiemToan"
-                                               Text="Tự động kiểm tra khớp 100% giữa bảng chính (MatHang, KhachHang, NhaCungCap) và chuỗi sổ cái bất biến (TheKho, SoCongNo)."
-                                               FontSize="12"
+                                                                         FontSize="12"
                                                Foreground="#166534"
                                                Margin="0,3,0,0" />
                                 </StackPanel>

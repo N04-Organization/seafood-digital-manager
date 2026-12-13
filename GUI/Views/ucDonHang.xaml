@@ -245,10 +245,6 @@
                                FontSize="18"
                                FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}" />
-                    <TextBlock Text="Tra cứu hóa đơn, nghiệm thu đơn sỉ &amp; duyệt hàng hoàn theo quy trình Maker–Checker."
-                               FontSize="12.5"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               Margin="0,2,0,0" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -679,7 +675,7 @@
                 </TabItem>
 
                 <!-- TAB 3: DUYỆT HOÀN HÀNG (MAKER - CHECKER, TrangThai = 2) -->
-                <TabItem x:Name="tab_DuyetHoan" Header="Duyệt hoàn hàng (Maker–Checker)">
+                <TabItem x:Name="tab_DuyetHoan" Header="Duyệt hoàn hàng ">
                     <Grid Margin="16,14">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -724,7 +720,7 @@
                             </Border>
 
                             <TextBlock x:Name="lbl_HuongDanChecker"
-                                       Text="Chế độ Chủ sở hữu (Checker): Chọn đơn chờ duyệt hoàn, kiểm tra chi tiết bên dưới rồi bấm Thẩm định &amp; Duyệt hoàn (hoặc bấm đúp dòng)."
+                                       
                                        FontSize="12.5"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        VerticalAlignment="Center" />

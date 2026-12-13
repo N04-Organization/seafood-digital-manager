@@ -1,0 +1,212 @@
+<Window x:Class="GUI.Views.Popups.frmThemSuaTaiKhoan"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Thông tin Tài khoản"
+        Width="500"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource SurfaceWhiteBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
+                    <Setter Property="BorderThickness" Value="1.5" />
+                </Trigger>
+                <Trigger Property="IsReadOnly" Value="True">
+                    <Setter Property="Background" Value="#F8FAFC" />
+                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="PasswordBox">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
+                    <Setter Property="BorderThickness" Value="1.5" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PopupPrimaryBtnStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="RenderTransform">
+                <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value>
+            </Setter>
+            <Setter Property="Effect">
+                <Setter.Value><DropShadowEffect BlurRadius="0" ShadowDepth="0" Opacity="0" Color="#0070F4" /></Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.35" Color="#0070F4" /></Setter.Value></Setter>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4" Color="#0070F4" /></Setter.Value></Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PopupSecondaryBtnStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="RenderTransform">
+                <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value>
+            </Setter>
+            <Setter Property="Effect">
+                <Setter.Value><DropShadowEffect BlurRadius="0" ShadowDepth="0" Opacity="0" Color="#3B82F6" /></Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="#3B82F6" />
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.22" Color="#3B82F6" /></Setter.Value></Setter>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="#0070F4" />
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3" Color="#0070F4" /></Setter.Value></Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="22">
+        <DockPanel Margin="0,0,0,14">
+            <Border x:Name="bd_BadgeCheDo"
+                    DockPanel.Dock="Right"
+                    Background="#DBEAFE"
+                    CornerRadius="10"
+                    Padding="9,3"
+                    VerticalAlignment="Center">
+                <TextBlock x:Name="lbl_BadgeCheDo"
+                           Text="Tạo mới"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           Foreground="#0070F4" />
+            </Border>
+            <TextBlock x:Name="lbl_TieuDe"
+                       Text="Tạo tài khoản mới"
+                       FontSize="17"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       VerticalAlignment="Center" />
+        </DockPanel>
+
+        <TextBlock Text="Tên đăng nhập *" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+        <TextBox x:Name="txt_TenDangNhap"
+                 MaxLength="40"
+                 PreviewTextInput="TenDangNhap_PreviewTextInput"
+                 Margin="0,0,0,12" />
+
+        <TextBlock Text="Họ và tên *" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+        <TextBox x:Name="txt_HoTenUser"
+                 MaxLength="100"
+                 Margin="0,0,0,12" />
+
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Vai trò *" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                <ComboBox x:Name="cbo_VaiTroUser" Height="34" FontSize="13" VerticalContentAlignment="Center">
+                    <ComboBoxItem Content="Nhân viên" Tag="NhanVien" IsSelected="True" />
+                    <ComboBoxItem Content="Chủ sở hữu" Tag="ChuSoHuu" />
+                </ComboBox>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Số điện thoại" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                <TextBox x:Name="txt_SdtUser"
+                         MaxLength="15"
+                         PreviewTextInput="ChiSo_PreviewTextInput" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock x:Name="lbl_NhanMatKhau"
+                   Text="Mật khẩu * (tối thiểu 6 ký tự)"
+                   FontSize="12.5"
+                   FontWeight="SemiBold"
+                   Foreground="{StaticResource TextPrimaryBrush}"
+                   Margin="0,0,0,4" />
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="36" />
+            </Grid.ColumnDefinitions>
+            <PasswordBox x:Name="pwd_MatKhauUser"
+                         Grid.Column="0"
+                         MaxLength="64" />
+            <TextBox x:Name="txt_MatKhauUserHien"
+                     Grid.Column="0"
+                     MaxLength="64"
+                     Visibility="Collapsed" />
+            <Button x:Name="btn_HienAnMatKhau"
+                    Grid.Column="2"
+                    Content="👁"
+                    Height="34"
+                    Padding="0"
+                    Style="{StaticResource PopupSecondaryBtnStyle}"
+                    ToolTip="Hiện / Ẩn mật khẩu đang nhập"
+                    Click="btn_HienAnMatKhau_Click" />
+        </Grid>
+
+        <CheckBox x:Name="chk_TrangThaiUser"
+                  Content="Đang hoạt động (bật lại để mở khóa tài khoản)"
+                  IsChecked="True"
+                  FontSize="12.5"
+                  Foreground="{StaticResource TextPrimaryBrush}"
+                  Margin="0,2,0,12" />
+
+        <Border Background="#F8FAFC"
+                BorderBrush="{StaticResource BorderLightBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,8"
+                Margin="0,0,0,16">
+            <TextBlock x:Name="lbl_ThongTinBaoMatUser"
+                       Text="Mật khẩu được mã hóa BCrypt (workFactor=11) trước khi lưu vào SQL Server."
+                       FontSize="12"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       TextWrapping="Wrap" />
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="btn_HuyBo"
+                    Content="Đóng"
+                    IsCancel="True"
+                    Style="{StaticResource PopupSecondaryBtnStyle}"
+                    Margin="0,0,8,0"
+                    Click="btn_HuyBo_Click" />
+            <Button x:Name="btn_LuuUser"
+                    Content="Lưu tài khoản"
+                    IsDefault="True"
+                    Style="{StaticResource PopupPrimaryBtnStyle}"
+                    Click="btn_LuuUser_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

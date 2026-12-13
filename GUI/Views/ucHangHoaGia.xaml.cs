@@ -770,10 +770,6 @@ public partial class ucHangHoaGia : UserControl
         _vaiTroHienTai = vaiTro;
         bool laChuSoHuu = vaiTro == UserRoles.ChuSoHuu;
 
-        lbl_PhuDeHangHoa.Text = laChuSoHuu
-            ? "Quản lý danh mục mặt hàng (SKU), định giá bán sỉ/lẻ theo ngày, ngưỡng tồn kho & bể chứa."
-            : "Tra cứu danh mục mặt hàng, số lượng tồn bể & bảng giá bán sỉ/lẻ niêm yết hiện hành.";
-
         lbl_TrangThaiQuyen.Text = laChuSoHuu
             ? "Quyền: Chủ sở hữu (Toàn quyền)"
             : "Quyền: Nhân viên (Chỉ xem giá bán)";

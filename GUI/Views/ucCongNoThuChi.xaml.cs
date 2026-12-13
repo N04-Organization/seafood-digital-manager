@@ -105,9 +105,6 @@ public partial class ucCongNoThuChi : UserControl
         bd_QuyenCongNo.Background = isOwner ? QuyenChuBgBrush : QuyenNvBgBrush;
         lbl_QuyenCongNo.Foreground = isOwner ? QuyenChuFgBrush : QuyenNvFgBrush;
         lbl_QuyenCongNo.Text = isOwner ? "Quyền: Chủ sở hữu" : "Quyền: Nhân viên (Thu / Chi & Quỹ)";
-        lbl_PhuDeCongNo.Text = isOwner
-            ? "Gạch nợ hai chiều Khách hàng / Nhà cung cấp, quản lý Sổ quỹ tiền mặt, đối soát VietQR & Sổ cái Công nợ."
-            : "Gạch nợ hai chiều Khách hàng / Nhà cung cấp, lập & in phiếu Thu / Chi và theo dõi Sổ quỹ theo ngày.";
 
         btn_HuyChungTuQuy.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
         tab_VietQR.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;

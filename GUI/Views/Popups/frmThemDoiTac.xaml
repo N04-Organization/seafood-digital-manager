@@ -1,7 +1,7 @@
 <Window x:Class="GUI.Views.Popups.frmThemDoiTac"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Thêm Đối tác mới"
+        Title="Thông tin Đối tác"
         Width="500"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
@@ -16,10 +16,15 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
             <Style.Triggers>
                 <Trigger Property="IsFocused" Value="True">
                     <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
                     <Setter Property="BorderThickness" Value="1.5" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Background" Value="#F8FAFC" />
+                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -70,16 +75,26 @@
     </Window.Resources>
 
     <StackPanel Margin="22">
-        <TextBlock x:Name="lbl_TieuDe"
-                   Text="Thêm Khách hàng mới"
-                   FontSize="17"
-                   FontWeight="Bold"
-                   Foreground="{StaticResource TextPrimaryBrush}" />
-        <TextBlock x:Name="lbl_MoTa"
-                   Text="Nhập thông tin khách hàng mới để lưu vào hệ thống."
-                   FontSize="12.5"
-                   Foreground="{StaticResource TextSecondaryBrush}"
-                   Margin="0,3,0,14" />
+        <DockPanel Margin="0,0,0,12">
+            <Border x:Name="bd_BadgeCheDo"
+                    DockPanel.Dock="Right"
+                    Background="#DBEAFE"
+                    CornerRadius="10"
+                    Padding="9,3"
+                    VerticalAlignment="Center">
+                <TextBlock x:Name="lbl_BadgeCheDo"
+                           Text="Thêm mới"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           Foreground="#0070F4" />
+            </Border>
+            <TextBlock x:Name="lbl_TieuDe"
+                       Text="Thông tin Khách hàng"
+                       FontSize="17"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       VerticalAlignment="Center" />
+        </DockPanel>
 
         <Border x:Name="bd_GhiChuQuyen"
                 Background="#FFFBEB"
@@ -89,7 +104,7 @@
                 Padding="10,7"
                 Margin="0,0,0,12"
                 Visibility="Collapsed">
-            <TextBlock Text="Nhân viên chỉ được thêm Khách lẻ. Quản lý Đại lý và Nhà hàng thuộc quyền Chủ sở hữu."
+            <TextBlock Text="Nhân viên chỉ được thêm/sửa Khách lẻ. Quản lý Đại lý và Nhà hàng thuộc quyền Chủ sở hữu."
                        FontSize="12"
                        Foreground="#92400E"
                        TextWrapping="Wrap" />
@@ -178,11 +193,51 @@
                   IsChecked="True"
                   FontSize="12.5"
                   Foreground="{StaticResource TextPrimaryBrush}"
-                  Margin="0,0,0,18" />
+                  Margin="0,2,0,14" />
+
+        <!-- Box tóm tắt công nợ đối tác -->
+        <Border x:Name="bd_CongNo"
+                Background="#F8FAFC"
+                BorderBrush="{StaticResource BorderLightBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="12"
+                Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock x:Name="lbl_TieuDeCongNo"
+                           Text="CÔNG NỢ PHẢI THU HIỆN TẠI"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource TextSecondaryBrush}" />
+                <TextBlock x:Name="lbl_DuNoChiTiet"
+                           Text="0 đ"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource WarningOrangeBrush}"
+                           Margin="0,4,0,8" />
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="btn_XuLyNoNhanh"
+                            Content="Thu nợ ngay"
+                            Height="30"
+                            Padding="12,0"
+                            Style="{StaticResource PopupPrimaryBtnStyle}"
+                            Margin="0,0,8,0"
+                            IsEnabled="False"
+                            Click="btn_XuLyNoNhanh_Click" />
+                    <Button x:Name="btn_XemSoNo"
+                            Content="Sổ công nợ"
+                            Height="30"
+                            Padding="12,0"
+                            Style="{StaticResource PopupSecondaryBtnStyle}"
+                            IsEnabled="False"
+                            Click="btn_XemSoNo_Click" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="btn_HuyBo"
-                    Content="Hủy"
+                    Content="Đóng"
                     IsCancel="True"
                     Style="{StaticResource PopupSecondaryBtnStyle}"
                     Margin="0,0,8,0"

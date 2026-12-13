@@ -40,10 +40,6 @@ public sealed class SpAuthService : IAuthService
         if (!user.TrangThai)
             throw new BusinessException("ACCOUNT_DISABLED", "Tài khoản đã bị vô hiệu hóa.", 403);
 
-        if (user.DangBiKhoaTam)
-            throw new BusinessException("ACCOUNT_LOCKED",
-                $"Tài khoản đang bị tạm khóa do nhập sai nhiều lần đến {user.KhoaDenLuc:HH:mm dd/MM/yyyy}.", 423);
-
         if (user.CanKhoiTaoMatKhauLanDau)
             throw new BusinessException("PASSWORD_NOT_INITIALIZED",
                 "Tài khoản admin chưa khởi tạo mật khẩu lần đầu.", 403);

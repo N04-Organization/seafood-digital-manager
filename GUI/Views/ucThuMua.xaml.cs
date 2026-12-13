@@ -116,9 +116,6 @@ public partial class ucThuMua : UserControl
         bd_QuyenThuMua.Background = laChu ? QuyenChuBgBrush : QuyenNvBgBrush;
         lbl_QuyenThuMua.Foreground = laChu ? QuyenChuFgBrush : QuyenNvFgBrush;
         lbl_QuyenThuMua.Text = laChu ? "Quyền: Chủ sở hữu" : "Quyền: Nhân viên (Lập phiếu & In)";
-        lbl_PhuDeThuMua.Text = laChu
-            ? "Lập phiếu nhập từ thương lái / hộ nuôi, tự động cập nhật tồn kho bể, giá vốn bình quân & công nợ nhà cung cấp."
-            : "Lập phiếu nhập từ thương lái / hộ nuôi, tự động cập nhật tồn kho bể & công nợ nhà cung cấp.";
     }
 
     private void KpiThuMua_Click(object sender, MouseButtonEventArgs e)

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using GUI.Services;
 using Seafood.Shared.Contracts;
 
@@ -8,33 +9,80 @@ namespace GUI.Views.Popups;
 
 public partial class frmThemDoiTac : Window
 {
-    private readonly bool _laNhaCungCap;
+    private static readonly Brush CheDoThemBgBrush = TaoBrushDongBang(219, 234, 254);
+    private static readonly Brush CheDoThemFgBrush = TaoBrushDongBang(0, 112, 244);
+    private static readonly Brush CheDoSuaBgBrush = TaoBrushDongBang(220, 252, 231);
+    private static readonly Brush CheDoSuaFgBrush = TaoBrushDongBang(21, 128, 61);
+    private static readonly Brush CheDoChiXemBgBrush = TaoBrushDongBang(254, 243, 199);
+    private static readonly Brush CheDoChiXemFgBrush = TaoBrushDongBang(146, 64, 14);
+    private static readonly Brush DuNoPhaiThuBrush = TaoBrushDongBang(249, 115, 22);
+    private static readonly Brush DuNoPhaiTraBrush = TaoBrushDongBang(220, 38, 38);
 
-    public int? MaDoiTacMoi { get; private set; }
+    private static Brush TaoBrushDongBang(byte r, byte g, byte b)
+    {
+        SolidColorBrush brush = new(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    private readonly bool _laNhaCungCap;
+    private readonly int? _maDoiTacDangSua;
+    private readonly bool _laMacDinh;
+    private bool _dangLuu;
+
+    public int? MaDoiTacKetQua { get; private set; }
+    public (int TabIndex, int? MaKH, int? MaNCC)? YeuCauMoCongNo { get; private set; }
 
     public frmThemDoiTac(bool laNhaCungCap)
     {
         InitializeComponent();
         _laNhaCungCap = laNhaCungCap;
 
-        KhoiTaoGiaoDienTheoLoai();
+        KhoiTaoKhungTheoLoai();
+        ApDungCheDoThemMoi();
         Loaded += (_, _) => txt_TenDoiTac.Focus();
         PreviewKeyDown += FrmThemDoiTac_PreviewKeyDown;
     }
 
-    private void KhoiTaoGiaoDienTheoLoai()
+    public frmThemDoiTac(KhachHangDto kh)
+    {
+        InitializeComponent();
+        _laNhaCungCap = false;
+        _maDoiTacDangSua = kh.MaKH;
+        _laMacDinh = kh.LaMacDinh;
+
+        KhoiTaoKhungTheoLoai();
+        NapChiTietKhachHang(kh);
+        Loaded += (_, _) => (txt_TenDoiTac.IsEnabled ? (Control)txt_TenDoiTac : btn_HuyBo).Focus();
+        PreviewKeyDown += FrmThemDoiTac_PreviewKeyDown;
+    }
+
+    public frmThemDoiTac(NhaCungCapDto ncc)
+    {
+        InitializeComponent();
+        _laNhaCungCap = true;
+        _maDoiTacDangSua = ncc.MaNCC;
+
+        KhoiTaoKhungTheoLoai();
+        NapChiTietNhaCungCap(ncc);
+        Loaded += (_, _) => txt_TenDoiTac.Focus();
+        PreviewKeyDown += FrmThemDoiTac_PreviewKeyDown;
+    }
+
+    private void KhoiTaoKhungTheoLoai()
     {
         cbo_LoaiDoiTac.Items.Clear();
+        btn_XemSoNo.Visibility = SessionContext.IsOwner ? Visibility.Visible : Visibility.Collapsed;
 
         if (_laNhaCungCap)
         {
-            Title = "Thêm Nhà cung cấp mới";
-            lbl_TieuDe.Text = "Thêm Nhà cung cấp mới";
-            lbl_MoTa.Text = "Nhập thông tin Thương lái hoặc Hộ nuôi để lưu vào danh mục Nhà cung cấp.";
             lbl_TenDoiTac.Text = "Tên nhà cung cấp / Chủ vựa / Hộ nuôi *";
             lbl_LoaiDoiTac.Text = "Loại nhà cung cấp *";
             lbl_DiaChi.Text = "Địa chỉ / Vùng nuôi / Bến cảng";
             chk_TrangThai.Content = "Đang hoạt động (cho phép lập phiếu thu mua)";
+            lbl_TieuDeCongNo.Text = "CÔNG NỢ PHẢI TRẢ HIỆN TẠI";
+            lbl_DuNoChiTiet.Foreground = DuNoPhaiTraBrush;
+            btn_XuLyNoNhanh.Content = "Chi trả nợ ngay";
             btn_LuuDoiTac.Content = "Lưu nhà cung cấp";
 
             bd_GhiChuQuyen.Visibility = Visibility.Collapsed;
@@ -42,36 +90,101 @@ public partial class frmThemDoiTac : Window
 
             cbo_LoaiDoiTac.Items.Add(new ComboBoxItem { Content = "Thương lái", Tag = "ThuongLai", IsSelected = true });
             cbo_LoaiDoiTac.Items.Add(new ComboBoxItem { Content = "Hộ nuôi", Tag = "HoNuoi" });
-            cbo_LoaiDoiTac.IsEnabled = true;
             return;
         }
 
-        Title = "Thêm Khách hàng mới";
-        lbl_TieuDe.Text = "Thêm Khách hàng mới";
-        lbl_MoTa.Text = "Nhập thông tin khách hàng mới để theo dõi công nợ và giao dịch bán hàng.";
         lbl_TenDoiTac.Text = "Tên khách hàng *";
         lbl_LoaiDoiTac.Text = "Nhóm khách hàng *";
         lbl_DiaChi.Text = "Địa chỉ giao hàng / Liên hệ";
         chk_TrangThai.Content = "Đang hoạt động (cho phép lập hóa đơn / giao dịch)";
+        lbl_TieuDeCongNo.Text = "CÔNG NỢ PHẢI THU HIỆN TẠI";
+        lbl_DuNoChiTiet.Foreground = DuNoPhaiThuBrush;
+        btn_XuLyNoNhanh.Content = "Thu nợ ngay";
         btn_LuuDoiTac.Content = "Lưu khách hàng";
+
+        bd_GhiChuQuyen.Visibility = SessionContext.IsOwner ? Visibility.Collapsed : Visibility.Visible;
         pnl_NganHang.Visibility = Visibility.Collapsed;
 
         cbo_LoaiDoiTac.Items.Add(new ComboBoxItem { Content = "Đại lý", Tag = CustomerTypes.DaiLy });
         cbo_LoaiDoiTac.Items.Add(new ComboBoxItem { Content = "Nhà hàng", Tag = CustomerTypes.NhaHang });
         cbo_LoaiDoiTac.Items.Add(new ComboBoxItem { Content = "Khách lẻ", Tag = CustomerTypes.KhachLe });
+    }
 
-        if (SessionContext.IsOwner)
+    private void ApDungCheDoThemMoi()
+    {
+        if (_laNhaCungCap)
         {
-            bd_GhiChuQuyen.Visibility = Visibility.Collapsed;
+            Title = "Thêm Nhà cung cấp mới";
+            lbl_TieuDe.Text = "Thêm Nhà cung cấp mới";
+            ChonComboBoxTag("ThuongLai");
             cbo_LoaiDoiTac.IsEnabled = true;
-            ChonComboBoxTag(CustomerTypes.DaiLy);
         }
         else
         {
-            bd_GhiChuQuyen.Visibility = Visibility.Visible;
-            ChonComboBoxTag(CustomerTypes.KhachLe);
-            cbo_LoaiDoiTac.IsEnabled = false;
+            Title = "Thêm Khách hàng mới";
+            lbl_TieuDe.Text = "Thêm Khách hàng mới";
+            bool isOwner = SessionContext.IsOwner;
+            ChonComboBoxTag(isOwner ? CustomerTypes.DaiLy : CustomerTypes.KhachLe);
+            cbo_LoaiDoiTac.IsEnabled = isOwner;
         }
+
+        lbl_BadgeCheDo.Text = "Thêm mới";
+        bd_BadgeCheDo.Background = CheDoThemBgBrush;
+        lbl_BadgeCheDo.Foreground = CheDoThemFgBrush;
+
+        lbl_DuNoChiTiet.Text = "0 đ";
+        btn_XuLyNoNhanh.IsEnabled = false;
+        btn_XemSoNo.IsEnabled = false;
+    }
+
+    private void NapChiTietKhachHang(KhachHangDto kh)
+    {
+        Title = $"Chi tiết Khách hàng #{kh.MaKH}";
+        lbl_TieuDe.Text = $"Chi tiết Khách hàng #{kh.MaKH}";
+
+        bool coTheSua = !kh.LaMacDinh && (SessionContext.IsOwner || kh.LoaiKhachHang == CustomerTypes.KhachLe);
+        lbl_BadgeCheDo.Text = kh.LaMacDinh ? "Mặc định" : coTheSua ? "Chỉnh sửa" : "Chỉ xem";
+        bd_BadgeCheDo.Background = coTheSua ? CheDoSuaBgBrush : CheDoChiXemBgBrush;
+        lbl_BadgeCheDo.Foreground = coTheSua ? CheDoSuaFgBrush : CheDoChiXemFgBrush;
+
+        txt_TenDoiTac.Text = kh.TenKH;
+        txt_SoDienThoai.Text = kh.SoDienThoai ?? string.Empty;
+        txt_DiaChi.Text = kh.DiaChi ?? string.Empty;
+        chk_TrangThai.IsChecked = kh.TrangThai;
+        ChonComboBoxTag(kh.LoaiKhachHang);
+
+        txt_TenDoiTac.IsEnabled = coTheSua;
+        txt_SoDienThoai.IsEnabled = coTheSua;
+        txt_DiaChi.IsEnabled = coTheSua;
+        chk_TrangThai.IsEnabled = coTheSua;
+        cbo_LoaiDoiTac.IsEnabled = !kh.LaMacDinh && SessionContext.IsOwner;
+        btn_LuuDoiTac.IsEnabled = coTheSua;
+
+        lbl_DuNoChiTiet.Text = $"{kh.DuNoPhaiThu:N0} đ";
+        btn_XuLyNoNhanh.IsEnabled = kh.DuNoPhaiThu > 0m && kh.LoaiKhachHang != CustomerTypes.KhachLe;
+        btn_XemSoNo.IsEnabled = SessionContext.IsOwner;
+    }
+
+    private void NapChiTietNhaCungCap(NhaCungCapDto ncc)
+    {
+        Title = $"Chi tiết Nhà cung cấp #{ncc.MaNCC}";
+        lbl_TieuDe.Text = $"Chi tiết Nhà cung cấp #{ncc.MaNCC}";
+
+        lbl_BadgeCheDo.Text = "Chỉnh sửa";
+        bd_BadgeCheDo.Background = CheDoSuaBgBrush;
+        lbl_BadgeCheDo.Foreground = CheDoSuaFgBrush;
+
+        txt_TenDoiTac.Text = ncc.TenNCC;
+        txt_SoDienThoai.Text = ncc.SoDienThoai ?? string.Empty;
+        txt_DiaChi.Text = ncc.DiaChi ?? string.Empty;
+        txt_NganHang.Text = ncc.NganHang ?? string.Empty;
+        txt_SoTaiKhoan.Text = ncc.SoTaiKhoan ?? string.Empty;
+        chk_TrangThai.IsChecked = ncc.TrangThai;
+        ChonComboBoxTag(ncc.LoaiNCC);
+
+        lbl_DuNoChiTiet.Text = $"{ncc.DuNoPhaiTra:N0} đ";
+        btn_XuLyNoNhanh.IsEnabled = ncc.DuNoPhaiTra > 0m;
+        btn_XemSoNo.IsEnabled = SessionContext.IsOwner;
     }
 
     private void ChonComboBoxTag(string tag)
@@ -103,8 +216,30 @@ public partial class frmThemDoiTac : Window
         }
     }
 
+    private void btn_XuLyNoNhanh_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_maDoiTacDangSua.HasValue) return;
+        YeuCauMoCongNo = _laNhaCungCap ? (0, null, _maDoiTacDangSua.Value) : (0, _maDoiTacDangSua.Value, null);
+        DialogResult = false;
+    }
+
+    private void btn_XemSoNo_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_maDoiTacDangSua.HasValue) return;
+        YeuCauMoCongNo = _laNhaCungCap ? (3, null, _maDoiTacDangSua.Value) : (3, _maDoiTacDangSua.Value, null);
+        DialogResult = false;
+    }
+
     private async void btn_LuuDoiTac_Click(object sender, RoutedEventArgs e)
     {
+        if (_dangLuu) return;
+
+        if (!_laNhaCungCap && _laMacDinh)
+        {
+            MessageBox.Show("Không thể chỉnh sửa bản ghi hệ thống Khách lẻ vãng lai.", "Cảnh báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         string ten = (txt_TenDoiTac.Text ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(ten))
         {
@@ -132,22 +267,38 @@ public partial class frmThemDoiTac : Window
         string? diaChi = string.IsNullOrWhiteSpace(txt_DiaChi.Text) ? null : txt_DiaChi.Text.Trim();
         bool trangThai = chk_TrangThai.IsChecked == true;
 
+        string? stk = null;
+        string? nganHang = null;
+        if (_laNhaCungCap)
+        {
+            stk = string.IsNullOrWhiteSpace(txt_SoTaiKhoan.Text) ? null : txt_SoTaiKhoan.Text.Trim();
+            if (stk is not null && (stk.Length < 6 || stk.Length > 25 || !stk.All(char.IsDigit)))
+            {
+                MessageBox.Show(
+                    "Số tài khoản ngân hàng không hợp lệ (chỉ gồm 6–25 chữ số).",
+                    "Dữ liệu không hợp lệ",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                txt_SoTaiKhoan.Focus();
+                return;
+            }
+            nganHang = string.IsNullOrWhiteSpace(txt_NganHang.Text) ? null : txt_NganHang.Text.Trim();
+        }
+
+        _dangLuu = true;
         btn_LuuDoiTac.IsEnabled = false;
         try
         {
             if (_laNhaCungCap)
             {
                 string loaiNcc = (cbo_LoaiDoiTac.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "ThuongLai";
-                string? stk = string.IsNullOrWhiteSpace(txt_SoTaiKhoan.Text) ? null : txt_SoTaiKhoan.Text.Trim();
-                string? nganHang = string.IsNullOrWhiteSpace(txt_NganHang.Text) ? null : txt_NganHang.Text.Trim();
-
                 CreatedIdResponse res = await ApiClient.Instance.SaveSupplierAsync(
-                    new SaveNhaCungCapRequest(null, ten, loaiNcc, sdt, diaChi, stk, nganHang, trangThai));
+                    new SaveNhaCungCapRequest(_maDoiTacDangSua, ten, loaiNcc, sdt, diaChi, stk, nganHang, trangThai));
 
-                MaDoiTacMoi = res.Id;
+                MaDoiTacKetQua = res.Id;
                 MessageBox.Show(
-                    $"Đã thêm nhà cung cấp \"{ten}\" (Mã NCC-{res.Id:D3}) vào SQL Server.",
-                    "Thêm mới thành công",
+                    $"Đã lưu thông tin nhà cung cấp \"{ten}\" (Mã NCC-{res.Id:D3}) thành công.",
+                    "Lưu thành công",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
             }
@@ -158,12 +309,12 @@ public partial class frmThemDoiTac : Window
                     : CustomerTypes.KhachLe;
 
                 CreatedIdResponse res = await ApiClient.Instance.SaveCustomerAsync(
-                    new SaveKhachHangRequest(null, ten, loaiKh, sdt, diaChi, trangThai));
+                    new SaveKhachHangRequest(_maDoiTacDangSua, ten, loaiKh, sdt, diaChi, trangThai));
 
-                MaDoiTacMoi = res.Id;
+                MaDoiTacKetQua = res.Id;
                 MessageBox.Show(
-                    $"Đã thêm khách hàng \"{ten}\" (Mã KH-{res.Id:D3}) vào SQL Server.",
-                    "Thêm mới thành công",
+                    $"Đã lưu thông tin khách hàng \"{ten}\" (Mã KH-{res.Id:D3}) thành công.",
+                    "Lưu thành công",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
             }
@@ -180,7 +331,8 @@ public partial class frmThemDoiTac : Window
         }
         finally
         {
-            btn_LuuDoiTac.IsEnabled = true;
+            _dangLuu = false;
+            btn_LuuDoiTac.IsEnabled = _laNhaCungCap || !_laMacDinh;
         }
     }
 

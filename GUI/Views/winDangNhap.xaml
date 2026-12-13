@@ -29,7 +29,7 @@
                            Margin="10,0,0,0" />
             </StackPanel>
 
-            <TextBlock Text="Đăng nhập vào hệ thống qua Seafood API"
+            <TextBlock 
                        FontSize="12.5"
                        Foreground="{StaticResource TextSecondaryBrush}"
                        HorizontalAlignment="Center"
@@ -76,11 +76,7 @@
                     IsDefault="True"
                     Click="btn_DangNhap_Click" />
 
-            <TextBlock x:Name="lbl_ApiUrl"
-                       FontSize="11"
-                       Foreground="{StaticResource TextSecondaryBrush}"
-                       HorizontalAlignment="Center"
-                       Margin="0,12,0,0" />
+            
         </StackPanel>
     </Border>
 </Window>

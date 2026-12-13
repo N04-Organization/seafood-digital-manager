@@ -263,11 +263,6 @@
                                FontSize="18"
                                FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}" />
-                    <TextBlock x:Name="lbl_PhuDeHangHoa"
-                               Text="Quản lý danh mục mặt hàng (SKU), định giá bán sỉ/lẻ theo ngày, ngưỡng tồn kho &amp; bể chứa."
-                               FontSize="12.5"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               Margin="0,2,0,0" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -890,7 +885,6 @@
                                        Foreground="{StaticResource TextPrimaryBrush}"
                                        VerticalAlignment="Center" />
                             <TextBlock DockPanel.Dock="Right"
-                                       Text="Biên lãi: Xanh (≥ 10%) • Cam (&lt; 10%) • Đỏ (≤ 0% bán lỗ)"
                                        FontSize="12"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        VerticalAlignment="Center" />

@@ -39,7 +39,7 @@
             </StackPanel>
         </Border>
 
-        <TextBlock Text="Chọn hướng xử lý thẩm định (Maker-Checker):"
+        <TextBlock Text="Chọn hướng xử lý thẩm định :"
                    FontSize="13"
                    FontWeight="SemiBold"
                    Foreground="{StaticResource TextPrimaryBrush}"
