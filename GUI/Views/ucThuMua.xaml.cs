@@ -19,6 +19,10 @@ public partial class ucThuMua : UserControl
 
     private static readonly Brush WarningBorderBrush = TaoBrushDongBang(217, 119, 6);
     private static readonly Brush WarningBgBrush = TaoBrushDongBang(255, 251, 235);
+    private static readonly Brush QuyenChuBgBrush = TaoBrushDongBang(241, 245, 249);
+    private static readonly Brush QuyenChuFgBrush = TaoBrushDongBang(51, 65, 85);
+    private static readonly Brush QuyenNvBgBrush = TaoBrushDongBang(254, 249, 195);
+    private static readonly Brush QuyenNvFgBrush = TaoBrushDongBang(146, 64, 14);
 
     private static Brush TaoBrushDongBang(byte r, byte g, byte b)
     {
@@ -32,6 +36,9 @@ public partial class ucThuMua : UserControl
     private List<PhieuThuMuaRowView> _dsLichSuPhieu = new();
     private decimal _tongTienPhieu;
     private bool _dangNapBoLoc;
+    private bool _dangLuuPhieu;
+    private bool _dangHuyPhieuCu;
+    private int _phienBanDaNap = -1;
 
     public ucThuMua()
     {
@@ -42,7 +49,7 @@ public partial class ucThuMua : UserControl
 
     private async void UserControl_Loaded(object sender, RoutedEventArgs e)
     {
-        chk_NhapBuNgayCu.Visibility = SessionContext.IsOwner ? Visibility.Visible : Visibility.Collapsed;
+        ApDungPhanQuyenHienThi();
         if (pnl_Lapphieu.IsEnabled)
         {
             chk_NhapBuNgayCu.IsChecked = false;
@@ -54,9 +61,6 @@ public partial class ucThuMua : UserControl
             dtp_NgayMua.DisplayDateEnd = DateTime.Today;
         }
         txt_Maphieu.Text = "(Tự động sinh PTM...)";
-
-        NapDanhSachNhaCungCap();
-        NapDanhSachMatHang();
 
         if (cbo_HinhThucTT.ItemsSource is null)
         {
@@ -71,19 +75,28 @@ public partial class ucThuMua : UserControl
             cbo_HinhThucTT.SelectedIndex = 0;
         }
 
-        btn_HuyPhieuCu.Visibility = SessionContext.IsOwner ? Visibility.Visible : Visibility.Collapsed;
-
         if (_dsChiTiet.Count == 0 && pnl_Lapphieu.IsEnabled)
         {
             pnl_Chitiet.IsEnabled = false;
+            pnl_ThanhToan.IsEnabled = false;
             btn_HuyPhieu.IsEnabled = false;
             btn_Hoanthanhphieu.IsEnabled = false;
             btn_Lap.IsDefault = true;
             btn_Them.IsDefault = false;
         }
+        else
+        {
+            pnl_ThanhToan.IsEnabled = pnl_Chitiet.IsEnabled;
+        }
 
         CapNhatTongKetPhieuHienTai();
-        await TaiLichSuPhieuTuApiAsync();
+        CapNhatPlaceholderDonGia();
+        if (_phienBanDaNap != KhoDuLieuChung.PhienBanDuLieu)
+        {
+            NapDanhSachNhaCungCap();
+            NapDanhSachMatHang();
+            await TaiLichSuPhieuTuApiAsync();
+        }
 
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
@@ -92,6 +105,26 @@ public partial class ucThuMua : UserControl
             else
                 tab_LichSuPhieu.Focus();
         });
+    }
+
+    private void ApDungPhanQuyenHienThi()
+    {
+        bool laChu = SessionContext.IsOwner;
+        chk_NhapBuNgayCu.Visibility = laChu ? Visibility.Visible : Visibility.Collapsed;
+        btn_HuyPhieuCu.Visibility = laChu ? Visibility.Visible : Visibility.Collapsed;
+
+        bd_QuyenThuMua.Background = laChu ? QuyenChuBgBrush : QuyenNvBgBrush;
+        lbl_QuyenThuMua.Foreground = laChu ? QuyenChuFgBrush : QuyenNvFgBrush;
+        lbl_QuyenThuMua.Text = laChu ? "Quyền: Chủ sở hữu" : "Quyền: Nhân viên (Lập phiếu & In)";
+        lbl_PhuDeThuMua.Text = laChu
+            ? "Lập phiếu nhập từ thương lái / hộ nuôi, tự động cập nhật tồn kho bể, giá vốn bình quân & công nợ nhà cung cấp."
+            : "Lập phiếu nhập từ thương lái / hộ nuôi, tự động cập nhật tồn kho bể & công nợ nhà cung cấp.";
+    }
+
+    private void KpiThuMua_Click(object sender, MouseButtonEventArgs e)
+    {
+        tab_ThuMua.SelectedItem = tab_LichSuPhieu;
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusControl(txt_TimPhieu));
     }
 
     private void NapDanhSachNhaCungCap(int? chonMaNcc = null)
@@ -125,7 +158,7 @@ public partial class ucThuMua : UserControl
                 MaMH = sp.MaMH,
                 MaSKU = sp.MaSKU,
                 TenMH = sp.TenSKU,
-                GiaThuMuaGoiY = sp.GiaThuMua > 0m ? sp.GiaThuMua : sp.GiaBanSi
+                GiaThuMuaGoiY = sp.GiaThuMua > 0m ? sp.GiaThuMua : 0m
             })
             .ToList();
 
@@ -150,6 +183,7 @@ public partial class ucThuMua : UserControl
             lbl_KpiCongNo.Text = $"Còn nợ NCC: {hoanTat.Sum(p => p.ConNo):N0} đ";
 
             ApDungLocLichSu();
+            _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
         }
         catch (Exception ex)
         {
@@ -179,6 +213,7 @@ public partial class ucThuMua : UserControl
 
         List<PhieuThuMuaRowView> ketQua = query.OrderByDescending(p => p.NgayNhap).ToList();
         dg_LichSuPhieu.ItemsSource = ketQua;
+        bd_TrongLichSuPhieu.Visibility = ketQua.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         if (ketQua.Count > 0)
         {
@@ -194,7 +229,25 @@ public partial class ucThuMua : UserControl
     private void cbo_MatHang_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (cbo_MatHang.SelectedItem is MatHangThuMuaOption opt)
-            txt_DonGiaNhap.Text = opt.GiaThuMuaGoiY.ToString("0", CultureInfo.InvariantCulture);
+        {
+            txt_DonGiaNhap.Text = opt.GiaThuMuaGoiY > 0m
+                ? opt.GiaThuMuaGoiY.ToString("0", CultureInfo.InvariantCulture)
+                : string.Empty;
+        }
+        CapNhatPlaceholderDonGia();
+    }
+
+    private void txt_DonGiaNhap_TextChanged(object sender, TextChangedEventArgs e)
+        => CapNhatPlaceholderDonGia();
+
+    private void CapNhatPlaceholderDonGia()
+    {
+        if (lbl_PlaceholderDonGia is not null)
+        {
+            lbl_PlaceholderDonGia.Visibility = string.IsNullOrEmpty(txt_DonGiaNhap.Text)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
     }
 
     private void cbo_HinhThucTT_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -426,6 +479,7 @@ public partial class ucThuMua : UserControl
             CreatedIdResponse res = await ApiClient.Instance.SaveSupplierAsync(req);
             await KhoDuLieuChung.NapTuApiAsync();
             NapDanhSachNhaCungCap(res.Id);
+            _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
             MessageBox.Show($"Đã thêm mới \"{req.TenNCC}\" và chọn sẵn vào phiếu!", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -467,6 +521,7 @@ public partial class ucThuMua : UserControl
 
         pnl_Lapphieu.IsEnabled = false;
         pnl_Chitiet.IsEnabled = true;
+        pnl_ThanhToan.IsEnabled = true;
         btn_HuyPhieu.IsEnabled = true;
         btn_Lap.IsDefault = false;
         btn_Them.IsDefault = true;
@@ -585,7 +640,7 @@ public partial class ucThuMua : UserControl
         if (_dsChiTiet.Count > 0)
         {
             MessageBoxResult xn = MessageBox.Show(
-                "Bạn có chắc muốn hủy phiếu đang lập?\nDữ liệu tạm sẽ bị xóa và không lưu vào CSDL.",
+                "Bạn có chắc muốn hủy phiếu đang lập?\nDữ liệu tạm sẽ bị xóa và không lưu vào hệ thống.",
                 "Xác nhận hủy phiếu",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -607,6 +662,7 @@ public partial class ucThuMua : UserControl
 
         pnl_Lapphieu.IsEnabled = true;
         pnl_Chitiet.IsEnabled = false;
+        pnl_ThanhToan.IsEnabled = false;
         btn_HuyPhieu.IsEnabled = false;
         btn_Hoanthanhphieu.IsEnabled = false;
         btn_Them.IsDefault = false;
@@ -616,10 +672,21 @@ public partial class ucThuMua : UserControl
         CapNhatTrangThaiNhapBu();
 
         CapNhatTongKetPhieuHienTai();
+        CapNhatPlaceholderDonGia();
     }
+
+    private static string TenHinhThucTT(string httt) => httt switch
+    {
+        PaymentMethods.TienMat => "Tiền mặt",
+        PaymentMethods.ChuyenKhoan => "Chuyển khoản",
+        PaymentMethods.GhiNo => "Ghi nợ NCC",
+        _ => httt
+    };
 
     private async void btn_Hoanthanhphieu_Click(object sender, RoutedEventArgs e)
     {
+        if (_dangLuuPhieu) return;
+
         if (_dsChiTiet.Count == 0)
         {
             MessageBox.Show("Phiếu thu mua chưa có mặt hàng nào để lưu!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -635,11 +702,29 @@ public partial class ucThuMua : UserControl
         string httt = cbo_HinhThucTT.SelectedValue as string ?? PaymentMethods.TienMat;
         string cleanDaTT = new(txt_DaThanhToan.Text.Where(char.IsDigit).ToArray());
         decimal daThanhToan = 0m;
-        if (!string.IsNullOrEmpty(cleanDaTT) && !decimal.TryParse(cleanDaTT, NumberStyles.Integer, CultureInfo.InvariantCulture, out daThanhToan))
+        if (httt == PaymentMethods.GhiNo)
         {
-            MessageBox.Show("Số tiền trả ngay quá lớn hoặc không hợp lệ!", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_DaThanhToan.Focus();
-            return;
+            daThanhToan = 0m;
+        }
+        else
+        {
+            if (!string.IsNullOrEmpty(cleanDaTT) && !decimal.TryParse(cleanDaTT, NumberStyles.Integer, CultureInfo.InvariantCulture, out daThanhToan))
+            {
+                MessageBox.Show("Số tiền trả ngay quá lớn hoặc không hợp lệ!", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txt_DaThanhToan.Focus();
+                return;
+            }
+
+            if (daThanhToan <= 0m)
+            {
+                MessageBox.Show(
+                    "Hình thức thanh toán \"Tiền mặt\" hoặc \"Chuyển khoản\" yêu cầu Số tiền trả ngay lớn hơn 0 đ.\nNếu chưa thanh toán ngay (0 đ), vui lòng chọn hình thức \"Ghi nợ NCC\".",
+                    "Hình thức thanh toán chưa khớp",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                cbo_HinhThucTT.Focus();
+                return;
+            }
         }
 
         if (daThanhToan > _tongTienPhieu)
@@ -649,6 +734,9 @@ public partial class ucThuMua : UserControl
             txt_DaThanhToan.Focus();
             return;
         }
+
+        decimal conNo = _tongTienPhieu - daThanhToan;
+        string tenHttt = TenHinhThucTT(httt);
 
         bool laNhapBu = SessionContext.IsOwner
                      && chk_NhapBuNgayCu.IsChecked == true
@@ -684,7 +772,7 @@ public partial class ucThuMua : UserControl
             }
 
             if (MessageBox.Show(
-                    $"XÁC NHẬN NHẬP BÙ NGÀY CŨ cho [{ncc.TenNCC}]?\n• Ngày ghi nhận phiếu: {ngayBu:dd/MM/yyyy} (lập thực tế lúc {DateTime.Now:dd/MM/yyyy HH:mm})\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({httt})\n• Lý do: {ghiChuGuiApi}\n\nHệ thống sẽ lưu vào SQL Server theo ngày {ngayBu:dd/MM/yyyy}, tự đóng dấu kiểm toán vào ghi chú & khóa lại về ngày hôm nay.",
+                    $"XÁC NHẬN NHẬP BÙ NGÀY CŨ cho [{ncc.TenNCC}]?\n• Ngày ghi nhận phiếu: {ngayBu:dd/MM/yyyy} (lập thực tế lúc {DateTime.Now:dd/MM/yyyy HH:mm})\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} đ\n• Lý do: {ghiChuGuiApi}\n\nHệ thống sẽ lưu phiếu theo ngày {ngayBu:dd/MM/yyyy}, tự đóng dấu kiểm toán vào ghi chú & khóa lại về ngày hôm nay.",
                     "Xác nhận Lưu & In phiếu nhập bù",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning) != MessageBoxResult.Yes)
@@ -699,7 +787,7 @@ public partial class ucThuMua : UserControl
         else
         {
             if (MessageBox.Show(
-                    $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Ngày lập phiếu: {DateTime.Today:dd/MM/yyyy}\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({httt})\n\nHệ thống sẽ lưu vào SQL Server, cập nhật tồn kho & mở bản xem trước in phiếu.",
+                    $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Ngày lập phiếu: {DateTime.Today:dd/MM/yyyy}\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} đ\n\nHệ thống sẽ lưu phiếu, cập nhật tồn kho bể & mở bản xem trước in phiếu.",
                     "Xác nhận Lưu & In phiếu",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -708,6 +796,7 @@ public partial class ucThuMua : UserControl
             }
         }
 
+        _dangLuuPhieu = true;
         btn_Hoanthanhphieu.IsEnabled = false;
         try
         {
@@ -730,8 +819,11 @@ public partial class ucThuMua : UserControl
             }
             catch
             {
+                string boSung = SessionContext.IsOwner
+                    ? "Tồn kho, giá vốn bình quân & công nợ đã được cập nhật."
+                    : "Tồn kho bể & công nợ nhà cung cấp đã được cập nhật.";
                 MessageBox.Show(
-                    $"Đã lưu phiếu thu mua thành công!\nSố phiếu: {res.SoChungTu}\nTồn kho & giá vốn bình quân đã được cập nhật.",
+                    $"Đã lưu phiếu thu mua thành công!\nSố phiếu: {res.SoChungTu}\n{boSung}",
                     "Thành công",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -747,6 +839,7 @@ public partial class ucThuMua : UserControl
         }
         finally
         {
+            _dangLuuPhieu = false;
             btn_Hoanthanhphieu.IsEnabled = _dsChiTiet.Count > 0;
         }
     }
@@ -763,7 +856,7 @@ public partial class ucThuMua : UserControl
     // --- TAB 2: LỊCH SỬ PHIẾU THU MUA ---
     private async void tab_ThuMua_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.Source == tab_ThuMua && tab_ThuMua.SelectedItem == tab_LichSuPhieu)
+        if (e.Source == tab_ThuMua && tab_ThuMua.SelectedItem == tab_LichSuPhieu && _phienBanDaNap != KhoDuLieuChung.PhienBanDuLieu)
             await TaiLichSuPhieuTuApiAsync();
     }
 
@@ -864,6 +957,8 @@ public partial class ucThuMua : UserControl
 
     private async void btn_HuyPhieuCu_Click(object sender, RoutedEventArgs e)
     {
+        if (_dangHuyPhieuCu) return;
+
         if (!SessionContext.IsOwner)
         {
             MessageBox.Show("Chỉ Chủ sở hữu mới có quyền hủy phiếu thu mua.", "Phân quyền", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -883,7 +978,7 @@ public partial class ucThuMua : UserControl
         }
 
         if (MessageBox.Show(
-                $"Bạn có chắc chắn muốn hủy phiếu {phieu.SoPhieu} ({phieu.TongTienHienThi})?\nSQL Server sẽ hoàn lại tồn kho bể và công nợ nhà cung cấp.",
+                $"Bạn có chắc chắn muốn hủy phiếu {phieu.SoPhieu} ({phieu.TongTienHienThi})?\nHệ thống sẽ hoàn lại tồn kho bể và công nợ nhà cung cấp.",
                 "Xác nhận hủy phiếu thu mua",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
@@ -891,6 +986,8 @@ public partial class ucThuMua : UserControl
             return;
         }
 
+        _dangHuyPhieuCu = true;
+        btn_HuyPhieuCu.IsEnabled = false;
         try
         {
             await ApiClient.Instance.CancelProcurementAsync(phieu.MaPTM, "Hủy phiếu thu mua do nhập nhầm");
@@ -901,6 +998,11 @@ public partial class ucThuMua : UserControl
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Không thể hủy phiếu", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            _dangHuyPhieuCu = false;
+            btn_HuyPhieuCu.IsEnabled = true;
         }
     }
 
@@ -948,8 +1050,13 @@ public partial class ucThuMua : UserControl
         index = Math.Clamp(index, 0, grid.Items.Count - 1);
         grid.SelectedIndex = index;
         grid.ScrollIntoView(grid.Items[index]);
-        grid.UpdateLayout();
-        if (grid.ItemContainerGenerator.ContainerFromIndex(index) is DataGridRow row)
+        DataGridRow? row = grid.ItemContainerGenerator.ContainerFromIndex(index) as DataGridRow;
+        if (row is null)
+        {
+            grid.UpdateLayout();
+            row = grid.ItemContainerGenerator.ContainerFromIndex(index) as DataGridRow;
+        }
+        if (row is not null)
             row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
         else
             grid.Focus();
@@ -957,6 +1064,14 @@ public partial class ucThuMua : UserControl
 
     private void UcThuMua_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        Key phim = e.Key == Key.System
+            ? e.SystemKey
+            : e.Key == Key.ImeProcessed
+                ? e.ImeProcessedKey
+                : e.Key == Key.DeadCharProcessed
+                    ? e.DeadCharProcessedKey
+                    : e.Key;
+
         ComboBox? openCombo = cbo_Thuonglai.IsDropDownOpen ? cbo_Thuonglai
                             : cbo_MatHang.IsDropDownOpen ? cbo_MatHang
                             : cbo_HinhThucTT.IsDropDownOpen ? cbo_HinhThucTT
@@ -964,7 +1079,7 @@ public partial class ucThuMua : UserControl
                             : null;
         if (openCombo is not null)
         {
-            if (e.Key is Key.Down or Key.Up && openCombo.Items.Count > 0)
+            if (phim is Key.Down or Key.Up && openCombo.Items.Count > 0)
             {
                 int count = openCombo.Items.Count;
                 int curItemIdx = Keyboard.FocusedElement is ComboBoxItem focusedItem
@@ -972,7 +1087,7 @@ public partial class ucThuMua : UserControl
                     : Math.Max(0, openCombo.SelectedIndex);
                 if (curItemIdx < 0) curItemIdx = Math.Max(0, openCombo.SelectedIndex);
 
-                int nextIdx = e.Key == Key.Down
+                int nextIdx = phim == Key.Down
                     ? (curItemIdx + 1) % count
                     : (curItemIdx - 1 + count) % count;
 
@@ -983,7 +1098,7 @@ public partial class ucThuMua : UserControl
                     e.Handled = true;
                 }
             }
-            else if (e.Key == Key.Enter)
+            else if (phim == Key.Enter)
             {
                 if (Keyboard.FocusedElement is ComboBoxItem focusedItem)
                 {
@@ -993,7 +1108,7 @@ public partial class ucThuMua : UserControl
                 openCombo.IsDropDownOpen = false;
                 e.Handled = true;
             }
-            else if (e.Key is Key.Left or Key.Right)
+            else if (phim is Key.Left or Key.Right)
             {
                 Control[] row = openCombo == cbo_LocThuongLai
                     ? [txt_TimPhieu, cbo_LocThuongLai, chk_ChiNhapBu, btn_DatLaiLocPhieu, btn_InLaiPhieu, btn_HuyPhieuCu]
@@ -1003,7 +1118,7 @@ public partial class ucThuMua : UserControl
                             ? [cbo_HinhThucTT, txt_DaThanhToan, txt_GhiChuThuMua]
                             : [cbo_Thuonglai, btn_ThemNhanhNCC, chk_NhapBuNgayCu, dtp_NgayMua, btn_Lap];
                 int idx = Array.IndexOf(row, openCombo);
-                Control? target = TimControlHopLe(row, idx, e.Key == Key.Left ? -1 : 1);
+                Control? target = TimControlHopLe(row, idx, phim == Key.Left ? -1 : 1);
                 if (target is not null)
                 {
                     openCombo.IsDropDownOpen = false;
@@ -1017,33 +1132,33 @@ public partial class ucThuMua : UserControl
         if (dtp_NgayMua.IsDropDownOpen) return;
 
         // Phím Esc khi đang lập phiếu (đã bấm Lập phiếu): Hủy phiếu để quay lại chọn Thương lái / làm lại từ đầu
-        if (e.Key == Key.Escape && tab_ThuMua.SelectedItem == tab_LapPhieu && pnl_Chitiet.IsEnabled)
+        if (phim == Key.Escape && tab_ThuMua.SelectedItem == tab_LapPhieu && pnl_Chitiet.IsEnabled)
         {
             btn_HuyPhieu_Click(btn_HuyPhieu, new RoutedEventArgs());
             e.Handled = true;
             return;
         }
 
-        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.Delete))
+        if (phim is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.Delete))
             return;
 
         TabItem[] tabs = [tab_LapPhieu, tab_LichSuPhieu];
         int tabIdx = Array.FindIndex(tabs, t => t.IsFocused);
         if (tabIdx >= 0)
         {
-            if (e.Key == Key.Left && tabIdx > 0)
+            if (phim == Key.Left && tabIdx > 0)
             {
                 tab_ThuMua.SelectedIndex = tabIdx - 1;
                 tabs[tabIdx - 1].Focus();
                 e.Handled = true;
             }
-            else if (e.Key == Key.Right && tabIdx < tabs.Length - 1)
+            else if (phim == Key.Right && tabIdx < tabs.Length - 1)
             {
                 tab_ThuMua.SelectedIndex = tabIdx + 1;
                 tabs[tabIdx + 1].Focus();
                 e.Handled = true;
             }
-            else if (e.Key == Key.Down)
+            else if (phim == Key.Down)
             {
                 if (tab_ThuMua.SelectedItem == tab_LapPhieu)
                     FocusControl(pnl_Lapphieu.IsEnabled ? cbo_Thuonglai : cbo_MatHang);
@@ -1062,31 +1177,34 @@ public partial class ucThuMua : UserControl
                 int lapIdx = Array.FindIndex(lapRow, c => c.IsKeyboardFocusWithin);
                 if (lapIdx >= 0)
                 {
-                    if (e.Key == Key.Up)
+                    if (phim == Key.Up)
                     {
                         if (lapRow[lapIdx] == dtp_NgayMua) ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: false);
                         tab_LapPhieu.Focus();
                         e.Handled = true;
                     }
-                    else if (e.Key == Key.Down)
+                    else if (phim == Key.Down)
                     {
                         if (lapRow[lapIdx] == dtp_NgayMua) ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: false);
-                        FocusControl(cbo_HinhThucTT);
+                        if (pnl_ThanhToan.IsEnabled)
+                            FocusControl(cbo_HinhThucTT);
+                        else
+                            btn_Lap.Focus();
                         e.Handled = true;
                     }
-                    else if (e.Key is Key.Left or Key.Right)
+                    else if (phim is Key.Left or Key.Right)
                     {
                         if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
                         {
-                            if (e.Key == Key.Left && tb.CaretIndex > 0) return;
-                            if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                            if (phim == Key.Left && tb.CaretIndex > 0) return;
+                            if (phim == Key.Right && tb.CaretIndex < tb.Text.Length) return;
                         }
-                        Control? ke = TimControlHopLe(lapRow, lapIdx, e.Key == Key.Left ? -1 : 1);
+                        Control? ke = TimControlHopLe(lapRow, lapIdx, phim == Key.Left ? -1 : 1);
                         if (lapRow[lapIdx] == dtp_NgayMua) ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: ke is null);
                         if (ke is not null) { FocusControl(ke); e.Handled = true; }
-                        else if (e.Key == Key.Right) { FocusControl(cbo_HinhThucTT); e.Handled = true; }
+                        else if (phim == Key.Right && pnl_ThanhToan.IsEnabled) { FocusControl(cbo_HinhThucTT); e.Handled = true; }
                     }
-                    else if (e.Key == Key.Enter)
+                    else if (phim == Key.Enter)
                     {
                         if (lapRow[lapIdx] == chk_NhapBuNgayCu)
                         {
@@ -1114,27 +1232,36 @@ public partial class ucThuMua : UserControl
                 int ctIdx = Array.FindIndex(ctRow, c => c.IsKeyboardFocusWithin);
                 if (ctIdx >= 0)
                 {
-                    if (e.Key == Key.Up) { tab_LapPhieu.Focus(); e.Handled = true; }
-                    else if (e.Key == Key.Down)
+                    if (phim == Key.Up) { tab_LapPhieu.Focus(); e.Handled = true; }
+                    else if (phim == Key.Down)
                     {
                         if (dg_Thumua.Items.Count > 0) FocusDataGridRow(dg_Thumua, Math.Max(0, dg_Thumua.SelectedIndex));
-                        else FocusControl(cbo_HinhThucTT);
+                        else if (pnl_ThanhToan.IsEnabled) FocusControl(cbo_HinhThucTT);
                         e.Handled = true;
                     }
-                    else if (e.Key is Key.Left or Key.Right)
+                    else if (phim is Key.Left or Key.Right)
                     {
                         if (Keyboard.FocusedElement is TextBox tb)
                         {
-                            if (e.Key == Key.Left && tb.CaretIndex > 0) return;
-                            if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                            if (phim == Key.Left && tb.CaretIndex > 0) return;
+                            if (phim == Key.Right && tb.CaretIndex < tb.Text.Length) return;
                         }
-                        Control? ke = TimControlHopLe(ctRow, ctIdx, e.Key == Key.Left ? -1 : 1);
+                        Control? ke = TimControlHopLe(ctRow, ctIdx, phim == Key.Left ? -1 : 1);
                         if (ke is not null) { FocusControl(ke); e.Handled = true; }
                     }
-                    else if (e.Key == Key.Enter && ctRow[ctIdx] is ComboBox combo)
+                    else if (phim == Key.Enter)
                     {
-                        combo.IsDropDownOpen = true;
-                        e.Handled = true;
+                        if (ctRow[ctIdx] is ComboBox combo)
+                        {
+                            combo.IsDropDownOpen = true;
+                            e.Handled = true;
+                        }
+                        else if (ctRow[ctIdx] == txt_Soluong && string.IsNullOrWhiteSpace(txt_DonGiaNhap.Text))
+                        {
+                            // Nhập nhanh cho Nhân viên: chưa có đơn giá gợi ý -> nhấn Enter ở Số lượng nhảy thẳng sang Đơn giá mua
+                            FocusControl(txt_DonGiaNhap);
+                            e.Handled = true;
+                        }
                     }
                     return;
                 }
@@ -1143,19 +1270,19 @@ public partial class ucThuMua : UserControl
             if (dg_Thumua.IsKeyboardFocusWithin)
             {
                 int cur = dg_Thumua.SelectedIndex;
-                if (e.Key == Key.Up)
+                if (phim == Key.Up)
                 {
                     if (cur > 0) FocusDataGridRow(dg_Thumua, cur - 1);
                     else FocusControl(cbo_MatHang);
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Down)
+                else if (phim == Key.Down)
                 {
                     if (cur < dg_Thumua.Items.Count - 1) FocusDataGridRow(dg_Thumua, cur + 1);
-                    else FocusControl(cbo_HinhThucTT);
+                    else if (pnl_ThanhToan.IsEnabled) FocusControl(cbo_HinhThucTT);
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Delete && dg_Thumua.SelectedItem is ChiTietThuMuaItem item)
+                else if (phim == Key.Delete && dg_Thumua.SelectedItem is ChiTietThuMuaItem item)
                 {
                     XoaDongChiTiet(item);
                     e.Handled = true;
@@ -1163,50 +1290,58 @@ public partial class ucThuMua : UserControl
                 return;
             }
 
-            Control[] payRow = [cbo_HinhThucTT, txt_DaThanhToan, txt_GhiChuThuMua];
-            int payIdx = Array.FindIndex(payRow, c => c.IsKeyboardFocusWithin);
-            if (payIdx >= 0)
+            if (pnl_ThanhToan.IsEnabled)
             {
-                if (e.Key == Key.Up)
+                Control[] payRow = [cbo_HinhThucTT, txt_DaThanhToan, txt_GhiChuThuMua];
+                int payIdx = Array.FindIndex(payRow, c => c.IsKeyboardFocusWithin);
+                if (payIdx >= 0)
                 {
-                    if (dg_Thumua.Items.Count > 0) FocusDataGridRow(dg_Thumua, dg_Thumua.Items.Count - 1);
-                    else if (pnl_Chitiet.IsEnabled) FocusControl(cbo_MatHang);
-                    else if (pnl_Lapphieu.IsEnabled) btn_Lap.Focus();
-                    e.Handled = true;
-                }
-                else if (e.Key == Key.Down)
-                {
-                    if (btn_Hoanthanhphieu.IsEnabled) btn_Hoanthanhphieu.Focus();
-                    else if (btn_HuyPhieu.IsEnabled) btn_HuyPhieu.Focus();
-                    e.Handled = true;
-                }
-                else if (e.Key is Key.Left or Key.Right)
-                {
-                    if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
+                    if (phim == Key.Up)
                     {
-                        if (e.Key == Key.Left && tb.CaretIndex > 0) return;
-                        if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                        if (dg_Thumua.Items.Count > 0) FocusDataGridRow(dg_Thumua, dg_Thumua.Items.Count - 1);
+                        else if (pnl_Chitiet.IsEnabled) FocusControl(cbo_MatHang);
+                        else if (pnl_Lapphieu.IsEnabled) btn_Lap.Focus();
+                        e.Handled = true;
                     }
-                    Control? ke = TimControlHopLe(payRow, payIdx, e.Key == Key.Left ? -1 : 1);
-                    if (ke is not null) { FocusControl(ke); e.Handled = true; }
-                    else if (e.Key == Key.Left && pnl_Lapphieu.IsEnabled) { btn_Lap.Focus(); e.Handled = true; }
+                    else if (phim == Key.Down)
+                    {
+                        if (btn_Hoanthanhphieu.IsEnabled) btn_Hoanthanhphieu.Focus();
+                        else if (btn_HuyPhieu.IsEnabled) btn_HuyPhieu.Focus();
+                        e.Handled = true;
+                    }
+                    else if (phim is Key.Left or Key.Right)
+                    {
+                        if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
+                        {
+                            if (phim == Key.Left && tb.CaretIndex > 0) return;
+                            if (phim == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                        }
+                        Control? ke = TimControlHopLe(payRow, payIdx, phim == Key.Left ? -1 : 1);
+                        if (ke is not null) { FocusControl(ke); e.Handled = true; }
+                        else if (phim == Key.Left && pnl_Lapphieu.IsEnabled) { btn_Lap.Focus(); e.Handled = true; }
+                    }
+                    else if (phim == Key.Enter && payRow[payIdx] is ComboBox combo)
+                    {
+                        combo.IsDropDownOpen = true;
+                        e.Handled = true;
+                    }
+                    return;
                 }
-                else if (e.Key == Key.Enter && payRow[payIdx] is ComboBox combo)
-                {
-                    combo.IsDropDownOpen = true;
-                    e.Handled = true;
-                }
-                return;
             }
 
             Button[] footerBtns = [btn_HuyPhieu, btn_Hoanthanhphieu];
             int fIdx = Array.FindIndex(footerBtns, b => b.IsFocused);
             if (fIdx >= 0)
             {
-                if (e.Key == Key.Up) { FocusControl(cbo_HinhThucTT); e.Handled = true; }
-                else if (e.Key is Key.Left or Key.Right)
+                if (phim == Key.Up)
                 {
-                    Control? ke = TimControlHopLe(footerBtns, fIdx, e.Key == Key.Left ? -1 : 1);
+                    if (pnl_ThanhToan.IsEnabled) FocusControl(cbo_HinhThucTT);
+                    else if (pnl_Chitiet.IsEnabled) FocusControl(cbo_MatHang);
+                    e.Handled = true;
+                }
+                else if (phim is Key.Left or Key.Right)
+                {
+                    Control? ke = TimControlHopLe(footerBtns, fIdx, phim == Key.Left ? -1 : 1);
                     if (ke is not null) { ke.Focus(); e.Handled = true; }
                 }
                 return;
@@ -1218,23 +1353,23 @@ public partial class ucThuMua : UserControl
             int lsIdx = Array.FindIndex(lsToolbar, c => c.IsKeyboardFocusWithin);
             if (lsIdx >= 0)
             {
-                if (e.Key == Key.Up) { tab_LichSuPhieu.Focus(); e.Handled = true; }
-                else if (e.Key == Key.Down && dg_LichSuPhieu.Items.Count > 0)
+                if (phim == Key.Up) { tab_LichSuPhieu.Focus(); e.Handled = true; }
+                else if (phim == Key.Down && dg_LichSuPhieu.Items.Count > 0)
                 {
                     FocusDataGridRow(dg_LichSuPhieu, Math.Max(0, dg_LichSuPhieu.SelectedIndex));
                     e.Handled = true;
                 }
-                else if (e.Key is Key.Left or Key.Right)
+                else if (phim is Key.Left or Key.Right)
                 {
                     if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
                     {
-                        if (e.Key == Key.Left && tb.CaretIndex > 0) return;
-                        if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                        if (phim == Key.Left && tb.CaretIndex > 0) return;
+                        if (phim == Key.Right && tb.CaretIndex < tb.Text.Length) return;
                     }
-                    Control? ke = TimControlHopLe(lsToolbar, lsIdx, e.Key == Key.Left ? -1 : 1);
+                    Control? ke = TimControlHopLe(lsToolbar, lsIdx, phim == Key.Left ? -1 : 1);
                     if (ke is not null) { FocusControl(ke); e.Handled = true; }
                 }
-                else if (e.Key == Key.Enter)
+                else if (phim == Key.Enter)
                 {
                     if (lsToolbar[lsIdx] == chk_ChiNhapBu)
                     {
@@ -1253,20 +1388,38 @@ public partial class ucThuMua : UserControl
             if (dg_LichSuPhieu.IsKeyboardFocusWithin)
             {
                 int cur = dg_LichSuPhieu.SelectedIndex;
-                if (e.Key == Key.Up)
+                if (phim == Key.Up)
                 {
                     if (cur > 0) FocusDataGridRow(dg_LichSuPhieu, cur - 1);
                     else FocusControl(txt_TimPhieu);
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Down && cur < dg_LichSuPhieu.Items.Count - 1)
+                else if (phim == Key.Down)
                 {
-                    FocusDataGridRow(dg_LichSuPhieu, cur + 1);
+                    if (cur < dg_LichSuPhieu.Items.Count - 1) FocusDataGridRow(dg_LichSuPhieu, cur + 1);
+                    else if (dg_ChiTietLichSu.Items.Count > 0) FocusDataGridRow(dg_ChiTietLichSu, 0);
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Enter)
+                else if (phim == Key.Enter)
                 {
                     _ = MoInPhieuDangChonAsync();
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            if (dg_ChiTietLichSu.IsKeyboardFocusWithin)
+            {
+                int cur = dg_ChiTietLichSu.SelectedIndex;
+                if (phim == Key.Up)
+                {
+                    if (cur > 0) FocusDataGridRow(dg_ChiTietLichSu, cur - 1);
+                    else FocusDataGridRow(dg_LichSuPhieu, Math.Max(0, dg_LichSuPhieu.SelectedIndex));
+                    e.Handled = true;
+                }
+                else if (phim == Key.Down && cur < dg_ChiTietLichSu.Items.Count - 1)
+                {
+                    FocusDataGridRow(dg_ChiTietLichSu, cur + 1);
                     e.Handled = true;
                 }
                 return;
@@ -1274,7 +1427,7 @@ public partial class ucThuMua : UserControl
         }
 
         // Nếu bị mất focus đâu đó mà bấm phím mũi tên -> đưa con trỏ về ô đang thao tác chính
-        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+        if (phim is Key.Left or Key.Right or Key.Up or Key.Down)
         {
             if (tab_ThuMua.SelectedItem == tab_LapPhieu)
                 FocusControl(pnl_Chitiet.IsEnabled ? cbo_MatHang : cbo_Thuonglai);

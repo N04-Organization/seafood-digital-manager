@@ -39,22 +39,13 @@
     <!-- Font chữ hệ thống -->
     <FontFamily x:Key="AppFontFamily">Segoe UI</FontFamily>
 
-    <!-- Style khung Card bo góc chuẩn cho các màn hình con -->
+    <!-- Style khung Card bo góc chuẩn cho các màn hình con (viền đáy tạo chiều sâu phẳng, GPU cost = 0) -->
     <Style x:Key="CardBorderStyle" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="#CBD5E1" />
+        <Setter Property="BorderThickness" Value="1,1,1,2" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="20,16" />
-        <Setter Property="Effect">
-            <Setter.Value>
-                <DropShadowEffect BlurRadius="8"
-                                  ShadowDepth="1"
-                                  Direction="270"
-                                  Opacity="0.06"
-                                  Color="#0F172A" />
-            </Setter.Value>
-        </Setter>
     </Style>
 
     <!-- Style nút menu chính trên thanh điều hướng xanh -->
@@ -317,6 +308,10 @@
         <Setter Property="IsReadOnly" Value="True" />
         <Setter Property="AutoGenerateColumns" Value="False" />
         <Setter Property="SelectionMode" Value="Single" />
+        <Setter Property="EnableRowVirtualization" Value="True" />
+        <Setter Property="EnableColumnVirtualization" Value="True" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
         <Setter Property="RowBackground" Value="{StaticResource SurfaceWhiteBrush}" />
         <Setter Property="AlternatingRowBackground" Value="#FAFCFF" />
         <Setter Property="ColumnHeaderStyle">

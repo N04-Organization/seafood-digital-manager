@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using GUI.BLL;
 using Seafood.Shared.Contracts;
 
 namespace GUI.Views.Popups;
@@ -16,6 +17,10 @@ public partial class frmXemTruocPhieuThuMua : Window
 
         PhieuThuMuaSummaryDto h = detail.Header;
         _soPhieu = h.SoPhieu;
+
+        CauHinhHeThongDTO cfg = CauHinhHeThongBLL.HienTai;
+        lbl_TenCuaHangIn.Text = cfg.TenCuaHang.ToUpperInvariant();
+        lbl_ThongTinCuaHangIn.Text = $"ĐC: {cfg.DiaChi}  •  SĐT: {cfg.SoDienThoai}  •  MST: {cfg.MaSoThue}";
 
         List<ChiTietThuMuaItem> items = detail.ChiTiet.Select((c, i) => new ChiTietThuMuaItem
         {
@@ -36,7 +41,14 @@ public partial class frmXemTruocPhieuThuMua : Window
         lbl_MaPhieuIn.Text = $"Số phiếu: {h.SoPhieu}";
         lbl_ThuongLaiIn.Text = $"Thương lái / NCC: {h.TenNCC}";
         lbl_NgayNhapIn.Text = $"Ngày nhập: {h.NgayNhap:dd/MM/yyyy HH:mm}";
-        lbl_ThanhToanIn.Text = $"Thanh toán: {h.HinhThucTT}";
+        string tenHttt = h.HinhThucTT switch
+        {
+            "TienMat" => "Tiền mặt",
+            "ChuyenKhoan" => "Chuyển khoản",
+            "GhiNo" => "Ghi nợ NCC",
+            _ => string.IsNullOrWhiteSpace(h.HinhThucTT) ? "Chưa rõ" : h.HinhThucTT
+        };
+        lbl_ThanhToanIn.Text = $"Thanh toán: {tenHttt}";
         lbl_NguoiLapIn.Text = $"Người lập: {(string.IsNullOrWhiteSpace(h.TenNV) ? "Nhân viên" : h.TenNV)}";
         lbl_GhiChuIn.Text = string.IsNullOrWhiteSpace(h.GhiChu) ? string.Empty : $"Ghi chú: {h.GhiChu}";
         lbl_GhiChuIn.Visibility = string.IsNullOrWhiteSpace(h.GhiChu) ? Visibility.Collapsed : Visibility.Visible;

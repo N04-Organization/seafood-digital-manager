@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using GUI.DTO;
 
 namespace GUI.Views;
@@ -25,6 +26,15 @@ public partial class winThamDinhHoanHang : Window
             .ToList();
         cbo_MaMHDich.ItemsSource = dsDich;
         if (dsDich.Count > 0) cbo_MaMHDich.SelectedIndex = 0;
+
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                DialogResult = false;
+                e.Handled = true;
+            }
+        };
     }
 
     private void HuongXuLy_Checked(object sender, RoutedEventArgs e)
