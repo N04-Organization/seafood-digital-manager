@@ -35,10 +35,62 @@
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
                                 <Setter TargetName="Bd" Property="Background" Value="#F8FBFF" />
                             </Trigger>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#DBEAFE" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="1.5,1.5,1.5,3" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style x:Key="FocusInputBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
+                    <Setter Property="BorderThickness" Value="1.5" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="HeThongPrimaryBtnStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value></Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.04" ScaleY="1.04" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.32" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.04" ScaleY="1.04" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="HeThongSecondaryBtnStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value></Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="#3B82F6" />
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.04" ScaleY="1.04" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.22" Color="#3B82F6" RenderingBias="Performance" /></Setter.Value></Setter>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="#0070F4" />
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.04" ScaleY="1.04" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="FormTextBoxStyle" TargetType="TextBox">
@@ -61,6 +113,22 @@
             </Style.Triggers>
         </Style>
 
+        <Style x:Key="FormPasswordBoxStyle" TargetType="PasswordBox">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
+                    <Setter Property="BorderThickness" Value="1.5" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="HeThongRowHoverStyle" TargetType="DataGridRow">
             <Setter Property="Background" Value="#FFFFFF" />
             <Setter Property="BorderThickness" Value="3,0,0,1" />
@@ -72,11 +140,15 @@
                     <Setter Property="BorderThickness" Value="3.5,1,1,1" />
                     <Setter Property="BorderBrush" Value="#3B82F6" />
                 </Trigger>
-                <Trigger Property="IsSelected" Value="True">
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
                     <Setter Property="Background" Value="#DBEAFE" />
                     <Setter Property="BorderThickness" Value="4,1,1,1" />
                     <Setter Property="BorderBrush" Value="#0070F4" />
-                </Trigger>
+                </MultiDataTrigger>
             </Style.Triggers>
         </Style>
 
@@ -90,15 +162,28 @@
             <Setter Property="Padding" Value="14,0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+            <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value></Setter>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#B91C1C" />
+                            </Trigger>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#B91C1C" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FCA5A5" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.5" />
@@ -107,6 +192,16 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.04" ScaleY="1.04" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3" Color="#DC2626" RenderingBias="Performance" /></Setter.Value></Setter>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.04" ScaleY="1.04" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.38" Color="#DC2626" RenderingBias="Performance" /></Setter.Value></Setter>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="RightHeaderStyle" TargetType="DataGridColumnHeader">
@@ -190,14 +285,16 @@
                         <Grid Grid.Column="0">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="10" />
+                                <RowDefinition Height="8" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="8" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
                             <DockPanel Grid.Row="0">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Content="Làm mới" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="btn_TaiUser_Click" />
-                                    <Button Content="+ Tạo tài khoản" Style="{StaticResource PrimaryButtonStyle}" Click="btn_TaoMoiUser_Click" />
+                                    <Button x:Name="btn_TaiUser" Content="Làm mới" Style="{StaticResource HeThongSecondaryBtnStyle}" Margin="0,0,8,0" Click="btn_TaiUser_Click" />
+                                    <Button x:Name="btn_TaoMoiUser" Content="+ Tạo tài khoản" Style="{StaticResource HeThongPrimaryBtnStyle}" Click="btn_TaoMoiUser_Click" />
                                 </StackPanel>
 
                                 <StackPanel VerticalAlignment="Center">
@@ -206,7 +303,42 @@
                                 </StackPanel>
                             </DockPanel>
 
-                            <Border Grid.Row="2" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="165" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Height="32" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
+                                    <Grid VerticalAlignment="Center">
+                                        <TextBlock x:Name="lbl_PlaceholderTimUser"
+                                                   Text="Tìm tên đăng nhập, họ tên, SĐT..."
+                                                   Foreground="#94A3B8"
+                                                   FontSize="12.5"
+                                                   IsHitTestVisible="False"
+                                                   VerticalAlignment="Center" />
+                                        <TextBox x:Name="txt_TimUser"
+                                                 BorderThickness="0"
+                                                 Background="Transparent"
+                                                 FontSize="12.5"
+                                                 VerticalContentAlignment="Center"
+                                                 TextChanged="txt_TimUser_TextChanged" />
+                                    </Grid>
+                                </Border>
+
+                                <ComboBox x:Name="cbo_LocTrangThaiUser"
+                                          Grid.Column="2"
+                                          Height="32"
+                                          VerticalContentAlignment="Center"
+                                          SelectionChanged="cbo_LocTrangThaiUser_SelectionChanged">
+                                    <ComboBoxItem Content="Tất cả trạng thái" Tag="ALL" IsSelected="True" />
+                                    <ComboBoxItem Content="Đang hoạt động" Tag="ACTIVE" />
+                                    <ComboBoxItem Content="Đã khóa / Tạm khóa" Tag="LOCKED" />
+                                </ComboBox>
+                            </Grid>
+
+                            <Border Grid.Row="4" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                 <DataGrid x:Name="dg_NguoiDung"
                                           Style="{StaticResource DashboardDataGridStyle}"
                                           RowStyle="{StaticResource HeThongRowHoverStyle}"
@@ -219,7 +351,13 @@
                                             <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="{StaticResource PrimaryBlueBrush}" /></Style></DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
                                         <DataGridTextColumn Header="Họ và tên" Binding="{Binding HoTen}" Width="1.4*">
-                                            <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold" /></Style></DataGridTextColumn.ElementStyle>
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                    <Setter Property="ToolTip" Value="{Binding HoTen}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
                                         <DataGridTextColumn Header="SĐT" Binding="{Binding SoDienThoaiHienThi}" Width="105" />
                                         <DataGridTemplateColumn Header="Vai trò" Width="105" HeaderStyle="{StaticResource CenterHeaderStyle}">
@@ -260,10 +398,10 @@
                                     </DockPanel>
 
                                     <TextBlock Text="Tên đăng nhập *" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
-                                    <TextBox x:Name="txt_TenDangNhap" Style="{StaticResource FormTextBoxStyle}" Margin="0,0,0,10" />
+                                    <TextBox x:Name="txt_TenDangNhap" Style="{StaticResource FormTextBoxStyle}" MaxLength="40" PreviewTextInput="TenDangNhap_PreviewTextInput" Margin="0,0,0,10" />
 
                                     <TextBlock Text="Họ và tên *" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
-                                    <TextBox x:Name="txt_HoTenUser" Style="{StaticResource FormTextBoxStyle}" Margin="0,0,0,10" />
+                                    <TextBox x:Name="txt_HoTenUser" Style="{StaticResource FormTextBoxStyle}" MaxLength="100" Margin="0,0,0,10" />
 
                                     <Grid Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions>
@@ -280,19 +418,35 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Số điện thoại" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
-                                            <TextBox x:Name="txt_SdtUser" Style="{StaticResource FormTextBoxStyle}" />
+                                            <TextBox x:Name="txt_SdtUser" Style="{StaticResource FormTextBoxStyle}" MaxLength="15" PreviewTextInput="ChiSo_PreviewTextInput" />
                                         </StackPanel>
                                     </Grid>
 
                                     <TextBlock x:Name="lbl_NhanMatKhau" Text="Mật khẩu * (tối thiểu 6 ký tự)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
-                                    <PasswordBox x:Name="pwd_MatKhauUser"
-                                                 Height="34"
-                                                 Padding="10,0"
-                                                 VerticalContentAlignment="Center"
-                                                 FontSize="13"
-                                                 BorderBrush="{StaticResource BorderLightBrush}"
-                                                 BorderThickness="1"
-                                                 Margin="0,0,0,10" />
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="6" />
+                                            <ColumnDefinition Width="36" />
+                                        </Grid.ColumnDefinitions>
+                                        <PasswordBox x:Name="pwd_MatKhauUser"
+                                                     Grid.Column="0"
+                                                     MaxLength="64"
+                                                     Style="{StaticResource FormPasswordBoxStyle}" />
+                                        <TextBox x:Name="txt_MatKhauUserHien"
+                                                 Grid.Column="0"
+                                                 MaxLength="64"
+                                                 Visibility="Collapsed"
+                                                 Style="{StaticResource FormTextBoxStyle}" />
+                                        <Button x:Name="btn_HienAnMatKhau"
+                                                Grid.Column="2"
+                                                Content="👁"
+                                                Height="34"
+                                                Padding="0"
+                                                Style="{StaticResource HeThongSecondaryBtnStyle}"
+                                                ToolTip="Hiện / Ẩn mật khẩu đang nhập"
+                                                Click="btn_HienAnMatKhau_Click" />
+                                    </Grid>
 
                                     <CheckBox x:Name="chk_TrangThaiUser"
                                               Content="Đang hoạt động (bật lại để mở khóa tài khoản)"
@@ -310,8 +464,8 @@
                                     </Border>
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <Button Content="Nhập mới" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="btn_TaoMoiUser_Click" />
-                                        <Button x:Name="btn_LuuUser" Content="Lưu tài khoản" Style="{StaticResource PrimaryButtonStyle}" Click="btn_LuuUser_Click" />
+                                        <Button x:Name="btn_NhapMoiUser" Content="Nhập mới" Style="{StaticResource HeThongSecondaryBtnStyle}" Margin="0,0,8,0" Click="btn_TaoMoiUser_Click" />
+                                        <Button x:Name="btn_LuuUser" Content="Lưu tài khoản" Style="{StaticResource HeThongPrimaryBtnStyle}" Click="btn_LuuUser_Click" />
                                     </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
@@ -334,8 +488,8 @@
                         <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="Kiểm tra kết nối" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="btn_KiemTraKetNoi_Click" />
-                                    <Button Content="Tải lại thông tin" Style="{StaticResource PrimaryButtonStyle}" Click="btn_TaiThongTinSql_Click" />
+                                    <Button x:Name="btn_KiemTraKetNoi" Content="Kiểm tra kết nối" Style="{StaticResource HeThongSecondaryBtnStyle}" Margin="0,0,8,0" Click="btn_KiemTraKetNoi_Click" />
+                                    <Button x:Name="btn_TaiThongTinSql" Content="Tải lại thông tin" Style="{StaticResource HeThongPrimaryBtnStyle}" Click="btn_TaiThongTinSql_Click" />
                                 </StackPanel>
 
                                 <UniformGrid Columns="4" Margin="0,0,16,0">
@@ -371,7 +525,7 @@
                             <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Padding="14">
                                 <StackPanel>
                                     <TextBlock Text="Sao lưu Cơ sở dữ liệu (Full Backup .bak)" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource PrimaryBlueBrush}" />
-                                    <TextBlock x:Name="lbl_ThuMucBackup" Text="Thư mục lưu trên SQL Server: —" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,10" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="lbl_ThuMucBackup" Text="Thư mục lưu trên SQL Server: —" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,10" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
 
                                     <TextBlock Text="Tên tệp sao lưu (.bak)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
                                     <Grid Margin="0,0,0,10">
@@ -380,11 +534,11 @@
                                             <ColumnDefinition Width="8" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBox x:Name="txt_TenFileBackup" Grid.Column="0" Style="{StaticResource FormTextBoxStyle}" />
-                                        <Button Grid.Column="2" Content="Tên tự động" Style="{StaticResource SecondaryButtonStyle}" Click="btn_TaoTenBackup_Click" />
+                                        <TextBox x:Name="txt_TenFileBackup" Grid.Column="0" MaxLength="120" Style="{StaticResource FormTextBoxStyle}" />
+                                        <Button x:Name="btn_TaoTenBackup" Grid.Column="2" Content="Tên tự động" Style="{StaticResource HeThongSecondaryBtnStyle}" Click="btn_TaoTenBackup_Click" />
                                     </Grid>
 
-                                    <Button x:Name="btn_ThucHienBackup" Content="💾 Sao lưu CSDL ngay (.bak)" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Click="btn_ThucHienBackup_Click" />
+                                    <Button x:Name="btn_ThucHienBackup" Content="💾 Sao lưu CSDL ngay (.bak)" Style="{StaticResource HeThongPrimaryBtnStyle}" HorizontalAlignment="Left" Click="btn_ThucHienBackup_Click" />
                                 </StackPanel>
                             </Border>
 
@@ -410,7 +564,14 @@
                                       SelectionChanged="dg_DanhSachBackup_SelectionChanged">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Tên tệp sao lưu (.bak)" Binding="{Binding FileName}" Width="1.3*">
-                                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="{StaticResource PrimaryBlueBrush}" /></Style></DataGridTextColumn.ElementStyle>
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="FontWeight" Value="Bold" />
+                                                <Setter Property="Foreground" Value="{StaticResource PrimaryBlueBrush}" />
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding FileName}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
                                     <DataGridTextColumn Header="Thời gian tạo" Binding="{Binding CreatedAt, StringFormat={}{0:dd/MM/yyyy HH:mm:ss}}" Width="155" HeaderStyle="{StaticResource CenterHeaderStyle}">
                                         <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Center" /></Style></DataGridTextColumn.ElementStyle>
@@ -418,7 +579,14 @@
                                     <DataGridTextColumn Header="Dung lượng" Binding="{Binding DungLuongHienThi}" Width="110" HeaderStyle="{StaticResource RightHeaderStyle}">
                                         <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="FontWeight" Value="SemiBold" /></Style></DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="Đường dẫn đầy đủ trên SQL Server" Binding="{Binding FullPath}" Width="2*" />
+                                    <DataGridTextColumn Header="Đường dẫn đầy đủ trên SQL Server" Binding="{Binding FullPath}" Width="2*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding FullPath}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Border>
@@ -448,11 +616,11 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <TextBlock Text="Tên cửa hàng / Đơn vị *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                            <TextBox x:Name="txt_CfgTenCuaHang" Style="{StaticResource FormTextBoxStyle}" />
+                                            <TextBox x:Name="txt_CfgTenCuaHang" MaxLength="150" Style="{StaticResource FormTextBoxStyle}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Mã số thuế" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                            <TextBox x:Name="txt_CfgMaSoThue" Style="{StaticResource FormTextBoxStyle}" />
+                                            <TextBox x:Name="txt_CfgMaSoThue" MaxLength="20" Style="{StaticResource FormTextBoxStyle}" />
                                         </StackPanel>
                                     </Grid>
 
@@ -464,11 +632,11 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <TextBlock Text="Số điện thoại liên hệ" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                            <TextBox x:Name="txt_CfgSdt" Style="{StaticResource FormTextBoxStyle}" />
+                                            <TextBox x:Name="txt_CfgSdt" MaxLength="20" PreviewTextInput="Sdt_PreviewTextInput" Style="{StaticResource FormTextBoxStyle}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Địa chỉ cơ sở" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                            <TextBox x:Name="txt_CfgDiaChi" Style="{StaticResource FormTextBoxStyle}" />
+                                            <TextBox x:Name="txt_CfgDiaChi" MaxLength="200" Style="{StaticResource FormTextBoxStyle}" />
                                         </StackPanel>
                                     </Grid>
 
@@ -486,12 +654,12 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="Mã BIN *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                            <TextBox x:Name="txt_CfgMaBin" Style="{StaticResource FormTextBoxStyle}" TextChanged="CfgQr_TextChanged" />
+                                            <TextBlock Text="Mã BIN * (6 số)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                            <TextBox x:Name="txt_CfgMaBin" MaxLength="6" PreviewTextInput="ChiSo_PreviewTextInput" Style="{StaticResource FormTextBoxStyle}" TextChanged="CfgQr_TextChanged" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Tên ngân hàng *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                            <TextBox x:Name="txt_CfgTenNganHang" Style="{StaticResource FormTextBoxStyle}" TextChanged="CfgQr_TextChanged" />
+                                            <TextBox x:Name="txt_CfgTenNganHang" MaxLength="120" Style="{StaticResource FormTextBoxStyle}" TextChanged="CfgQr_TextChanged" />
                                         </StackPanel>
                                     </Grid>
 
@@ -503,17 +671,17 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <TextBlock Text="Số tài khoản nhận tiền *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                            <TextBox x:Name="txt_CfgSoTaiKhoan" Style="{StaticResource FormTextBoxStyle}" FontWeight="Bold" TextChanged="CfgQr_TextChanged" />
+                                            <TextBox x:Name="txt_CfgSoTaiKhoan" MaxLength="24" PreviewTextInput="ChiSo_PreviewTextInput" Style="{StaticResource FormTextBoxStyle}" FontWeight="Bold" TextChanged="CfgQr_TextChanged" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Tên chủ tài khoản" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                            <TextBox x:Name="txt_CfgChuTaiKhoan" Style="{StaticResource FormTextBoxStyle}" TextChanged="CfgQr_TextChanged" />
+                                            <TextBox x:Name="txt_CfgChuTaiKhoan" MaxLength="100" Style="{StaticResource FormTextBoxStyle}" TextChanged="CfgQr_TextChanged" />
                                         </StackPanel>
                                     </Grid>
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <Button Content="Khôi phục mặc định" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="btn_KhoiPhucCauHinh_Click" />
-                                        <Button Content="Lưu cấu hình" Style="{StaticResource PrimaryButtonStyle}" Click="btn_LuuCauHinh_Click" />
+                                        <Button x:Name="btn_KhoiPhucCauHinh" Content="Khôi phục mặc định" Style="{StaticResource HeThongSecondaryBtnStyle}" Margin="0,0,8,0" Click="btn_KhoiPhucCauHinh_Click" />
+                                        <Button x:Name="btn_LuuCauHinh" Content="Lưu cấu hình" Style="{StaticResource HeThongPrimaryBtnStyle}" Click="btn_LuuCauHinh_Click" />
                                     </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>

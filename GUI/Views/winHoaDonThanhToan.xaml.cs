@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using GUI.BLL;
 using GUI.DTO;
@@ -24,10 +25,29 @@ public partial class winHoaDonThanhToan : Window
 
         NapThongTinHoaDon();
         TaoMaQRThanhToan();
+        PreviewKeyDown += WinHoaDonThanhToan_PreviewKeyDown;
+    }
+
+    private void WinHoaDonThanhToan_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            DialogResult = false;
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && _cheDoXacNhan)
+        {
+            if (Keyboard.FocusedElement != btn_HuyBo && Keyboard.FocusedElement != btn_InChungTu)
+            {
+                btn_XacNhanThanhToan_Click(btn_XacNhanThanhToan, new RoutedEventArgs());
+                e.Handled = true;
+            }
+        }
     }
 
     private void NapThongTinHoaDon()
     {
+        lbl_TenCuaHang.Text = CauHinhHeThongBLL.HienTai.TenCuaHang.ToUpperInvariant();
         lbl_LoaiChungTu.Text = _chungTu.LoaiChungTu.ToUpperInvariant();
         lbl_ThoiGianKhach.Text = $"{_chungTu.ThoiGian:dd/MM/yyyy HH:mm:ss} • {_chungTu.KhachHang}";
         lbl_TrangThaiChungTu.Text = _chungTu.TrangThai;
@@ -64,7 +84,7 @@ public partial class winHoaDonThanhToan : Window
             pnl_TienMat.Visibility = Visibility.Collapsed;
             pnl_ChuyenKhoan.Visibility = Visibility.Visible;
             lbl_TenNganHang.Text = VietQRBLL.TenNganHangMacDinh;
-            //lbl_SoTaiKhoan.Text = $"{VietQRBLL.SoTaiKhoanMacDinh} - {VietQRBLL.ChuTaiKhoanMacDinh}";
+            lbl_SoTaiKhoan.Text = $"{VietQRBLL.SoTaiKhoanMacDinh} - {VietQRBLL.ChuTaiKhoanMacDinh}";
             lbl_NoiDungCK.Text = noiDungCK;
         }
         else if (laDonXuatGiao)
@@ -166,6 +186,19 @@ public partial class winHoaDonThanhToan : Window
 
     private void btn_XacNhanThanhToan_Click(object sender, RoutedEventArgs e)
     {
+        if (_cheDoXacNhan && pnl_TienMat.Visibility == Visibility.Visible && _chungTu.TienKhachDua < _chungTu.TongTien)
+        {
+            decimal thieu = _chungTu.TongTien - _chungTu.TienKhachDua;
+            MessageBox.Show(
+                $"Tiền khách đưa ({_chungTu.TienKhachDua:N0} đ) còn thiếu {thieu:N0} đ so với tổng thanh toán ({_chungTu.TongTien:N0} đ)!",
+                "Chưa đủ tiền thanh toán",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            txt_TienKhachDua.Focus();
+            txt_TienKhachDua.SelectAll();
+            return;
+        }
+
         DialogResult = true;
     }
 

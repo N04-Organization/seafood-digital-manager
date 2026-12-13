@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows;
 
 namespace GUI.DTO;
 
@@ -204,9 +205,13 @@ public class DoanhThuNhomDTO
     public decimal DoanhThu { get; set; }
     public decimal TongKgDaBan { get; set; }
     public double ChieuRongThanh { get; set; }
+    public double TyLePhanTram { get; set; }
     public string MauHex { get; set; } = "#0070F4";
     public string MauNenBadgeHex { get; set; } = "#DBEAFE";
 
     public string DoanhThuHienThi => $"{DoanhThu:N0} đ";
     public string KgBadgeHienThi => $"{TongKgDaBan:0.#} kg";
+    public string TonKgTomTat => $"{TongKgDaBan:0.#} kg tồn";
+    public GridLength BarStar => new(TyLePhanTram <= 0d ? 0d : Math.Max(2d, TyLePhanTram), GridUnitType.Star);
+    public GridLength RestStar => new(Math.Max(0.001, 100d - (TyLePhanTram <= 0d ? 0d : Math.Max(2d, TyLePhanTram))), GridUnitType.Star);
 }

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using GUI.BLL;
 using Seafood.Shared.Contracts;
 
 namespace GUI.Views.Popups;
@@ -17,6 +18,10 @@ public partial class frmXemTruocHoaDon : Window
         HoaDonSummaryDto h = detail.Header;
         _soHoaDon = h.SoHoaDon;
 
+        CauHinhHeThongDTO cfg = CauHinhHeThongBLL.HienTai;
+        lbl_TenCuaHangIn.Text = cfg.TenCuaHang.ToUpperInvariant();
+        lbl_ThongTinCuaHangIn.Text = $"ĐC: {cfg.DiaChi}  •  SĐT: {cfg.SoDienThoai}  •  MST: {cfg.MaSoThue}";
+
         lbl_SoHoaDonIn.Text = $"Số hóa đơn: {h.SoHoaDon}";
         lbl_KhachHangIn.Text = $"Khách hàng: {h.TenKH}";
         lbl_NgayLapIn.Text = $"Ngày lập: {h.NgayLap:dd/MM/yyyy HH:mm}";
@@ -25,7 +30,15 @@ public partial class frmXemTruocHoaDon : Window
         lbl_GhiChuIn.Text = string.IsNullOrWhiteSpace(h.GhiChu) ? string.Empty : $"Ghi chú: {h.GhiChu}";
         lbl_GhiChuIn.Visibility = string.IsNullOrWhiteSpace(h.GhiChu) ? Visibility.Collapsed : Visibility.Visible;
 
-        lbl_ThanhToanIn.Text = $"Hình thức thanh toán: {(string.IsNullOrWhiteSpace(h.HinhThucTT) ? "Chưa chốt" : h.HinhThucTT)}";
+        string tenHttt = h.HinhThucTT switch
+        {
+            "TienMat" => "Tiền mặt",
+            "VietQR" => "Chuyển khoản (VietQR)",
+            "ChuyenKhoan" => "Chuyển khoản",
+            "GhiNo" => "Ghi nợ",
+            _ => string.IsNullOrWhiteSpace(h.HinhThucTT) ? "Chưa chốt" : h.HinhThucTT
+        };
+        lbl_ThanhToanIn.Text = $"Hình thức thanh toán: {tenHttt}";
         lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} đ  •  Còn nợ: {h.ConNo:N0} đ";
         lbl_TongTienIn.Text = $"Tổng tiền: {h.TongTien:N0} đ";
 

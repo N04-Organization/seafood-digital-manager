@@ -16,12 +16,29 @@ namespace GUI.Views;
 
 public partial class ucDonHang : UserControl
 {
+    private static readonly Brush QuyenChuBgBrush = TaoBrushDongBang(239, 246, 255);
+    private static readonly Brush QuyenChuFgBrush = TaoBrushDongBang(29, 78, 216);
+    private static readonly Brush QuyenNvBgBrush = TaoBrushDongBang(254, 243, 199);
+    private static readonly Brush QuyenNvFgBrush = TaoBrushDongBang(146, 64, 14);
+
+    private static Brush TaoBrushDongBang(byte r, byte g, byte b)
+    {
+        SolidColorBrush brush = new(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
     private List<HoaDonRowView> _dsHoaDon = new();
     private List<HoaDonPendingRowView> _dsChoNghiemThu = new();
     private List<HoaDonPendingRowView> _dsChoDuyetHoan = new();
     private readonly ObservableCollection<NghiemThuLineItem> _dsChiTietNghiemThu = new();
     private bool _daKhoiTao;
     private bool _dangNapBoLoc;
+    private bool _dangTaiDuLieu;
+    private bool _dangHuyDon;
+    private bool _dangNghiemThu;
+    private bool _dangDuyetHoan;
+    private int _phienBanDaNap = -1;
 
     public ucDonHang()
     {
@@ -77,7 +94,8 @@ public partial class ucDonHang : UserControl
             _dangNapBoLoc = false;
         }
 
-        await TaiToanBoDuLieuAsync();
+        if (_phienBanDaNap != KhoDuLieuChung.PhienBanDuLieu)
+            await TaiToanBoDuLieuAsync();
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
             if (tab_DonHang.SelectedItem is TabItem active) active.Focus();
@@ -88,7 +106,8 @@ public partial class ucDonHang : UserControl
     {
         bool laChu = SessionContext.IsOwner;
         lbl_QuyenDonHang.Text = laChu ? "Quyền: Chủ sở hữu (Checker)" : "Quyền: Nhân viên (Maker)";
-        bd_QuyenDonHang.Background = new SolidColorBrush(laChu ? Color.FromRgb(239, 246, 255) : Color.FromRgb(254, 243, 199));
+        bd_QuyenDonHang.Background = laChu ? QuyenChuBgBrush : QuyenNvBgBrush;
+        lbl_QuyenDonHang.Foreground = laChu ? QuyenChuFgBrush : QuyenNvFgBrush;
 
         // RBAC lớp UI: Chỉ Chủ sở hữu mới thấy Giá vốn, Lãi gộp, nút Hủy đơn & Duyệt/Từ chối hoàn hàng
         Visibility quyenChu = laChu ? Visibility.Visible : Visibility.Collapsed;
@@ -105,6 +124,9 @@ public partial class ucDonHang : UserControl
 
     private async Task TaiToanBoDuLieuAsync()
     {
+        if (!SessionContext.IsAuthenticated || _dangTaiDuLieu) return;
+
+        _dangTaiDuLieu = true;
         try
         {
             DateTime? tu = dtp_TuNgay.SelectedDate;
@@ -127,6 +149,8 @@ public partial class ucDonHang : UserControl
             ApDungLocHoaDon();
 
             dg_ChoNghiemThu.ItemsSource = _dsChoNghiemThu;
+            bd_TrongChoNghiemThu.Visibility = _dsChoNghiemThu.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            pnl_ThanhNghiemThu.IsEnabled = _dsChoNghiemThu.Count > 0;
             if (_dsChoNghiemThu.Count > 0) dg_ChoNghiemThu.SelectedIndex = 0;
             else
             {
@@ -137,16 +161,24 @@ public partial class ucDonHang : UserControl
             }
 
             dg_ChoDuyetHoan.ItemsSource = _dsChoDuyetHoan;
+            bd_TrongChoDuyetHoan.Visibility = _dsChoDuyetHoan.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            btn_DuyetHoanHang.IsEnabled = _dsChoDuyetHoan.Count > 0;
+            btn_TuChoiNghiemThu.IsEnabled = _dsChoDuyetHoan.Count > 0;
             if (_dsChoDuyetHoan.Count > 0) dg_ChoDuyetHoan.SelectedIndex = 0;
             else
             {
                 dg_ChiTietHoan.ItemsSource = null;
                 lbl_TieuDeChiTietHoan.Text = "Hiện không có đơn hoàn hàng nào chờ Chủ sở hữu thẩm định.";
             }
+            _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
         }
         catch (Exception ex)
         {
             lbl_TieuDeChiTietHD.Text = $"Không tải được dữ liệu đơn hàng: {ex.Message}";
+        }
+        finally
+        {
+            _dangTaiDuLieu = false;
         }
     }
 
@@ -157,13 +189,27 @@ public partial class ucDonHang : UserControl
             tab_DonHang.SelectedIndex = tabIndex;
     }
 
-    private void btn_KpiTongDon_Click(object sender, RoutedEventArgs e) => tab_DonHang.SelectedItem = tab_TraCuu;
-    private void btn_KpiChoNghiemThu_Click(object sender, RoutedEventArgs e) => tab_DonHang.SelectedItem = tab_NghiemThu;
-    private void btn_KpiChoDuyetHoan_Click(object sender, RoutedEventArgs e) => tab_DonHang.SelectedItem = tab_DuyetHoan;
+    private void btn_KpiTongDon_Click(object sender, RoutedEventArgs e)
+    {
+        tab_DonHang.SelectedItem = tab_TraCuu;
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_TraCuu.Focus());
+    }
+
+    private void btn_KpiChoNghiemThu_Click(object sender, RoutedEventArgs e)
+    {
+        tab_DonHang.SelectedItem = tab_NghiemThu;
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_NghiemThu.Focus());
+    }
+
+    private void btn_KpiChoDuyetHoan_Click(object sender, RoutedEventArgs e)
+    {
+        tab_DonHang.SelectedItem = tab_DuyetHoan;
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_DuyetHoan.Focus());
+    }
 
     private async void tab_DonHang_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.Source == tab_DonHang && _daKhoiTao)
+        if (e.Source == tab_DonHang && _daKhoiTao && _phienBanDaNap != KhoDuLieuChung.PhienBanDuLieu)
             await TaiToanBoDuLieuAsync();
     }
 
@@ -191,13 +237,18 @@ public partial class ucDonHang : UserControl
 
         List<HoaDonRowView> ketQua = query.OrderByDescending(x => x.NgayLap).ToList();
         dg_HoaDon.ItemsSource = ketQua;
+        bd_TrongHoaDon.Visibility = ketQua.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         if (ketQua.Count > 0) dg_HoaDon.SelectedIndex = 0;
         else
         {
             dg_ChiTietHoaDon.ItemsSource = null;
             lbl_TieuDeChiTietHD.Text = "Không tìm thấy hóa đơn phù hợp.";
+            lbl_ThongTinPhuHD.Text = string.Empty;
+            lbl_ThongTinPhuHD.Visibility = Visibility.Collapsed;
             lbl_TomTatLaiGop.Text = string.Empty;
+            btn_InLaiHoaDon.IsEnabled = false;
+            btn_HuyHoaDon.IsEnabled = false;
         }
     }
 
@@ -206,7 +257,20 @@ public partial class ucDonHang : UserControl
         if (sender is DatePicker dp && dp.IsKeyboardFocusWithin)
             DatConTroCuoiDatePicker(dp);
 
-        if (!_dangNapBoLoc && _daKhoiTao) await TaiToanBoDuLieuAsync();
+        if (_dangNapBoLoc || !_daKhoiTao) return;
+
+        if (dtp_TuNgay.SelectedDate.HasValue && dtp_DenNgay.SelectedDate.HasValue
+            && dtp_TuNgay.SelectedDate.Value.Date > dtp_DenNgay.SelectedDate.Value.Date)
+        {
+            _dangNapBoLoc = true;
+            if (ReferenceEquals(sender, dtp_TuNgay))
+                dtp_DenNgay.SelectedDate = dtp_TuNgay.SelectedDate.Value.Date;
+            else
+                dtp_TuNgay.SelectedDate = dtp_DenNgay.SelectedDate.Value.Date;
+            _dangNapBoLoc = false;
+        }
+
+        await TaiToanBoDuLieuAsync();
     }
 
     private void BoLocHoaDon_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -240,14 +304,28 @@ public partial class ucDonHang : UserControl
         {
             dg_ChiTietHoaDon.ItemsSource = null;
             lbl_TomTatLaiGop.Text = string.Empty;
+            lbl_ThongTinPhuHD.Text = string.Empty;
+            lbl_ThongTinPhuHD.Visibility = Visibility.Collapsed;
+            btn_InLaiHoaDon.IsEnabled = false;
+            btn_HuyHoaDon.IsEnabled = false;
             return;
         }
 
+        btn_InLaiHoaDon.IsEnabled = true;
+        btn_HuyHoaDon.IsEnabled = hd.TrangThai != 4;
         lbl_TieuDeChiTietHD.Text = $"Chi tiết hóa đơn {hd.SoHoaDon} — {hd.TenKH} ({hd.TrangThaiHienThi})";
+        CapNhatThongTinPhuHoaDon(hd.TenNV, hd.NguoiGiaoHang, hd.LyDoHuy, hd.LyDoTuChoi, hd.GhiChu);
         try
         {
             HoaDonDetailDto detail = await ApiClient.Instance.GetOrderDetailAsync(hd.MaHD);
             if (!ReferenceEquals(dg_HoaDon.SelectedItem, hd)) return;
+
+            CapNhatThongTinPhuHoaDon(
+                detail.Header.TenNV,
+                detail.Header.NguoiGiaoHang,
+                detail.Header.LyDoHuy,
+                detail.Header.LyDoTuChoi,
+                detail.Header.GhiChu);
 
             List<ChiTietHoaDonRowView> rows = detail.ChiTiet.Select(c => new ChiTietHoaDonRowView(c)).ToList();
             dg_ChiTietHoaDon.ItemsSource = rows;
@@ -262,6 +340,27 @@ public partial class ucDonHang : UserControl
         {
             dg_ChiTietHoaDon.ItemsSource = null;
             lbl_TieuDeChiTietHD.Text = $"Lỗi tải chi tiết {hd.SoHoaDon}: {ex.Message}";
+        }
+    }
+
+    private void CapNhatThongTinPhuHoaDon(string? tenNv, string? nguoiGiao, string? lyDoHuy, string? lyDoTuChoi, string? ghiChu)
+    {
+        List<string> thongTin = [];
+        if (!string.IsNullOrWhiteSpace(tenNv)) thongTin.Add($"Người lập: {tenNv}");
+        if (!string.IsNullOrWhiteSpace(nguoiGiao)) thongTin.Add($"Người giao: {nguoiGiao}");
+        if (!string.IsNullOrWhiteSpace(lyDoHuy)) thongTin.Add($"Lý do hủy: {lyDoHuy}");
+        if (!string.IsNullOrWhiteSpace(lyDoTuChoi)) thongTin.Add($"Lý do trả lại: {lyDoTuChoi}");
+        if (!string.IsNullOrWhiteSpace(ghiChu)) thongTin.Add($"Ghi chú: {ghiChu}");
+
+        if (thongTin.Count > 0)
+        {
+            lbl_ThongTinPhuHD.Text = string.Join("  •  ", thongTin);
+            lbl_ThongTinPhuHD.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            lbl_ThongTinPhuHD.Text = string.Empty;
+            lbl_ThongTinPhuHD.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -290,7 +389,7 @@ public partial class ucDonHang : UserControl
 
     private async void btn_HuyHoaDon_Click(object sender, RoutedEventArgs e)
     {
-        if (!SessionContext.IsOwner) return;
+        if (!SessionContext.IsOwner || _dangHuyDon) return;
         if (dg_HoaDon.SelectedItem is not HoaDonRowView hd)
         {
             MessageBox.Show("Vui lòng chọn hóa đơn cần hủy.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -305,6 +404,8 @@ public partial class ucDonHang : UserControl
         string? lyDo = HoiLyDoBatBuoc($"Hủy hóa đơn {hd.SoHoaDon}", "Nhập lý do hủy hóa đơn (bắt buộc):");
         if (string.IsNullOrWhiteSpace(lyDo)) return;
 
+        _dangHuyDon = true;
+        btn_HuyHoaDon.IsEnabled = false;
         try
         {
             await ApiClient.Instance.CancelOrderAsync(hd.MaHD, lyDo);
@@ -315,6 +416,11 @@ public partial class ucDonHang : UserControl
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Không thể hủy đơn", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            _dangHuyDon = false;
+            btn_HuyHoaDon.IsEnabled = dg_HoaDon.SelectedItem is HoaDonRowView cur && cur.TrangThai != 4;
         }
     }
 
@@ -396,8 +502,18 @@ public partial class ucDonHang : UserControl
         }
     }
 
+    private static string TenHinhThucTTNghiemThu(string httt) => httt switch
+    {
+        PaymentMethods.TienMat => "Tiền mặt",
+        PaymentMethods.VietQR => "Chuyển khoản / VietQR",
+        PaymentMethods.ChuyenKhoan => "Chuyển khoản",
+        PaymentMethods.GhiNo => "Ghi nợ khách sỉ",
+        _ => httt
+    };
+
     private async void btn_XacNhanNghiemThu_Click(object sender, RoutedEventArgs e)
     {
+        if (_dangNghiemThu) return;
         if (dg_ChoNghiemThu.SelectedItem is not HoaDonPendingRowView don || _dsChiTietNghiemThu.Count == 0) return;
 
         foreach (NghiemThuLineItem item in _dsChiTietNghiemThu)
@@ -410,16 +526,35 @@ public partial class ucDonHang : UserControl
             }
         }
 
+        decimal tongTienThucNhan = _dsChiTietNghiemThu.Sum(x => x.ThanhTienThucTe);
         string httt = cbo_HinhThucTTNghiemThu.SelectedValue as string ?? PaymentMethods.TienMat;
         string cleanTien = new(txt_TienKhachGui.Text.Where(char.IsDigit).ToArray());
         decimal tienKhachGui = 0m;
-        if (!string.IsNullOrEmpty(cleanTien) && !decimal.TryParse(cleanTien, NumberStyles.Integer, CultureInfo.InvariantCulture, out tienKhachGui))
+        if (httt == PaymentMethods.GhiNo || tongTienThucNhan == 0m)
         {
-            MessageBox.Show("Số tiền khách gửi quá lớn hoặc không hợp lệ!", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_TienKhachGui.Focus();
-            return;
+            tienKhachGui = 0m;
         }
-        decimal tongTienThucNhan = _dsChiTietNghiemThu.Sum(x => x.ThanhTienThucTe);
+        else
+        {
+            if (!string.IsNullOrEmpty(cleanTien) && !decimal.TryParse(cleanTien, NumberStyles.Integer, CultureInfo.InvariantCulture, out tienKhachGui))
+            {
+                MessageBox.Show("Số tiền khách gửi quá lớn hoặc không hợp lệ!", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txt_TienKhachGui.Focus();
+                return;
+            }
+
+            if (tienKhachGui <= 0m)
+            {
+                MessageBox.Show(
+                    "Hình thức \"Tiền mặt\" hoặc \"Chuyển khoản / VietQR\" yêu cầu Số tiền khách gửi lớn hơn 0 đ.\nNếu khách chưa trả tiền ngay (0 đ), vui lòng chọn hình thức \"Ghi nợ khách sỉ\".",
+                    "Hình thức thanh toán chưa khớp",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                cbo_HinhThucTTNghiemThu.Focus();
+                return;
+            }
+        }
+
         if (tienKhachGui > tongTienThucNhan)
         {
             MessageBox.Show($"Số tiền khách gửi ({tienKhachGui:N0} đ) không được vượt quá tổng tiền thực nhận ({tongTienThucNhan:N0} đ)!",
@@ -429,15 +564,23 @@ public partial class ucDonHang : UserControl
         }
 
         decimal tongHoan = _dsChiTietNghiemThu.Sum(x => x.SoLuongHoan);
+        decimal conNo = tongTienThucNhan - tienKhachGui;
+        string tenHttt = TenHinhThucTTNghiemThu(httt);
 
         string canhBao = tongHoan > 0m
             ? $"Có {tongHoan:0.###} kg hàng hoàn → đơn sẽ chuyển sang trạng thái Chờ Chủ sở hữu thẩm định (Maker–Checker)."
-            : "Khách nhận đủ 100% → đơn sẽ Hoàn tất ngay và ghi công nợ / sổ quỹ.";
+            : "Khách nhận đủ 100% → đơn sẽ Hoàn tất ngay và ghi nhận công nợ / sổ quỹ.";
 
-        if (MessageBox.Show($"Xác nhận nghiệm thu đơn {don.SoHoaDon}?\n{canhBao}", "Xác nhận nghiệm thu",
+        string xacNhanMsg = $"Xác nhận nghiệm thu đơn {don.SoHoaDon} — {don.TenKH}?\n"
+                          + $"• Tổng tiền thực nhận: {tongTienThucNhan:N0} đ\n"
+                          + $"• Khách trả ngay: {tienKhachGui:N0} đ ({tenHttt})\n"
+                          + $"• Ghi công nợ khách sỉ: {conNo:N0} đ\n\n{canhBao}";
+
+        if (MessageBox.Show(xacNhanMsg, "Xác nhận nghiệm thu",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
+        _dangNghiemThu = true;
         btn_XacNhanNghiemThu.IsEnabled = false;
         try
         {
@@ -463,6 +606,8 @@ public partial class ucDonHang : UserControl
         }
         finally
         {
+            _dangNghiemThu = false;
+            pnl_ThanhNghiemThu.IsEnabled = _dsChoNghiemThu.Count > 0;
             btn_XacNhanNghiemThu.IsEnabled = _dsChiTietNghiemThu.Count > 0;
         }
     }
@@ -500,6 +645,7 @@ public partial class ucDonHang : UserControl
 
     private async Task MoPopupDuyetHoanAsync()
     {
+        if (_dangDuyetHoan) return;
         if (!SessionContext.IsOwner)
         {
             MessageBox.Show("Chỉ Chủ sở hữu mới có quyền thẩm định và duyệt hoàn hàng.", "Phân quyền", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -511,6 +657,9 @@ public partial class ucDonHang : UserControl
             return;
         }
 
+        _dangDuyetHoan = true;
+        btn_DuyetHoanHang.IsEnabled = false;
+        btn_TuChoiNghiemThu.IsEnabled = false;
         try
         {
             HoaDonDetailDto detail = await ApiClient.Instance.GetOrderDetailAsync(don.MaHD);
@@ -571,11 +720,17 @@ public partial class ucDonHang : UserControl
         {
             MessageBox.Show(ex.Message, "Không thể duyệt hoàn hàng", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+        finally
+        {
+            _dangDuyetHoan = false;
+            btn_DuyetHoanHang.IsEnabled = _dsChoDuyetHoan.Count > 0;
+            btn_TuChoiNghiemThu.IsEnabled = _dsChoDuyetHoan.Count > 0;
+        }
     }
 
     private async void btn_TuChoiNghiemThu_Click(object sender, RoutedEventArgs e)
     {
-        if (!SessionContext.IsOwner) return;
+        if (!SessionContext.IsOwner || _dangDuyetHoan) return;
         if (dg_ChoDuyetHoan.SelectedItem is not HoaDonPendingRowView don)
         {
             MessageBox.Show("Vui lòng chọn đơn cần từ chối nghiệm thu.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -585,6 +740,9 @@ public partial class ucDonHang : UserControl
         string? lyDo = HoiLyDoBatBuoc($"Từ chối nghiệm thu {don.SoHoaDon}", "Nhập lý do từ chối (bắt buộc để nhân viên kiểm lại):");
         if (string.IsNullOrWhiteSpace(lyDo)) return;
 
+        _dangDuyetHoan = true;
+        btn_DuyetHoanHang.IsEnabled = false;
+        btn_TuChoiNghiemThu.IsEnabled = false;
         try
         {
             await ApiClient.Instance.RejectInspectionAsync(don.MaHD, lyDo);
@@ -595,6 +753,12 @@ public partial class ucDonHang : UserControl
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, "Không thể từ chối", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            _dangDuyetHoan = false;
+            btn_DuyetHoanHang.IsEnabled = _dsChoDuyetHoan.Count > 0;
+            btn_TuChoiNghiemThu.IsEnabled = _dsChoDuyetHoan.Count > 0;
         }
     }
 
@@ -751,29 +915,79 @@ public partial class ucDonHang : UserControl
         index = Math.Clamp(index, 0, grid.Items.Count - 1);
         grid.SelectedIndex = index;
         grid.ScrollIntoView(grid.Items[index]);
-        grid.UpdateLayout();
-        if (grid.ItemContainerGenerator.ContainerFromIndex(index) is DataGridRow row)
+        DataGridRow? row = grid.ItemContainerGenerator.ContainerFromIndex(index) as DataGridRow;
+        if (row is null)
+        {
+            grid.UpdateLayout();
+            row = grid.ItemContainerGenerator.ContainerFromIndex(index) as DataGridRow;
+        }
+        if (row is not null)
             row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
         else
             grid.Focus();
     }
 
+    private static T? TimVisualChild<T>(DependencyObject root) where T : DependencyObject
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, i);
+            if (child is T typed) return typed;
+            T? nested = TimVisualChild<T>(child);
+            if (nested is not null) return nested;
+        }
+        return null;
+    }
+
+    private void FocusInlineSlThucNhan(int rowIndex)
+    {
+        if (dg_ChiTietNghiemThu.Items.Count == 0) return;
+        rowIndex = Math.Clamp(rowIndex, 0, dg_ChiTietNghiemThu.Items.Count - 1);
+        dg_ChiTietNghiemThu.SelectedIndex = rowIndex;
+        dg_ChiTietNghiemThu.ScrollIntoView(dg_ChiTietNghiemThu.Items[rowIndex]);
+
+        DataGridRow? row = dg_ChiTietNghiemThu.ItemContainerGenerator.ContainerFromIndex(rowIndex) as DataGridRow;
+        if (row is null)
+        {
+            dg_ChiTietNghiemThu.UpdateLayout();
+            row = dg_ChiTietNghiemThu.ItemContainerGenerator.ContainerFromIndex(rowIndex) as DataGridRow;
+        }
+
+        if (row is not null && TimVisualChild<TextBox>(row) is TextBox tb)
+        {
+            tb.Focus();
+            tb.CaretIndex = tb.Text.Length;
+            return;
+        }
+
+        FocusDataGridRow(dg_ChiTietNghiemThu, rowIndex);
+    }
+
     private void UcDonHang_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        Key phim = e.Key == Key.System
+            ? e.SystemKey
+            : e.Key == Key.ImeProcessed
+                ? e.ImeProcessedKey
+                : e.Key == Key.DeadCharProcessed
+                    ? e.DeadCharProcessedKey
+                    : e.Key;
+
         ComboBox? openCombo = cbo_LoaiDon.IsDropDownOpen ? cbo_LoaiDon
                             : cbo_TrangThai.IsDropDownOpen ? cbo_TrangThai
                             : cbo_HinhThucTTNghiemThu.IsDropDownOpen ? cbo_HinhThucTTNghiemThu
                             : null;
         if (openCombo is not null)
         {
-            if (e.Key is Key.Down or Key.Up && openCombo.Items.Count > 0)
+            if (phim is Key.Down or Key.Up && openCombo.Items.Count > 0)
             {
                 int count = openCombo.Items.Count;
                 int cur = Keyboard.FocusedElement is ComboBoxItem fi
                     ? openCombo.ItemContainerGenerator.IndexFromContainer(fi)
                     : Math.Max(0, openCombo.SelectedIndex);
                 if (cur < 0) cur = Math.Max(0, openCombo.SelectedIndex);
-                int next = e.Key == Key.Down ? (cur + 1) % count : (cur - 1 + count) % count;
+                int next = phim == Key.Down ? (cur + 1) % count : (cur - 1 + count) % count;
                 if (openCombo.ItemContainerGenerator.ContainerFromIndex(next) is ComboBoxItem ni)
                 {
                     ni.BringIntoView();
@@ -781,7 +995,7 @@ public partial class ucDonHang : UserControl
                     e.Handled = true;
                 }
             }
-            else if (e.Key == Key.Enter)
+            else if (phim == Key.Enter)
             {
                 if (Keyboard.FocusedElement is ComboBoxItem fi)
                 {
@@ -791,13 +1005,13 @@ public partial class ucDonHang : UserControl
                 openCombo.IsDropDownOpen = false;
                 e.Handled = true;
             }
-            else if (e.Key is Key.Left or Key.Right)
+            else if (phim is Key.Left or Key.Right)
             {
                 Control[] row = openCombo == cbo_HinhThucTTNghiemThu
                     ? [cbo_HinhThucTTNghiemThu, txt_TienKhachGui, txt_GhiChuNghiemThu, btn_XacNhanNghiemThu]
                     : [dtp_TuNgay, dtp_DenNgay, cbo_LoaiDon, cbo_TrangThai, txt_TimHoaDon, btn_DatLaiLocHD, btn_TaiLaiDon, btn_InLaiHoaDon, btn_HuyHoaDon];
                 int idx = Array.IndexOf(row, openCombo);
-                Control? target = TimControlHopLe(row, idx, e.Key == Key.Left ? -1 : 1);
+                Control? target = TimControlHopLe(row, idx, phim == Key.Left ? -1 : 1);
                 if (target is not null)
                 {
                     openCombo.IsDropDownOpen = false;
@@ -810,28 +1024,51 @@ public partial class ucDonHang : UserControl
 
         if (dtp_TuNgay.IsDropDownOpen || dtp_DenNgay.IsDropDownOpen) return;
 
-        // Không cướp phím mũi tên khi đang sửa số lượng thực nhận inline
-        if (Keyboard.FocusedElement is TextBox inlineTb && inlineTb.Tag is NghiemThuLineItem) return;
+        // Xử lý phím mũi tên mượt trong ô nhập SL thực nhận inline
+        if (Keyboard.FocusedElement is TextBox inlineTb && inlineTb.Tag is NghiemThuLineItem lineItem)
+        {
+            if (phim is Key.Left or Key.Right) return;
 
-        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter)) return;
+            int idx = _dsChiTietNghiemThu.IndexOf(lineItem);
+            if (phim == Key.Up)
+            {
+                if (idx > 0) FocusInlineSlThucNhan(idx - 1);
+                else if (dg_ChoNghiemThu.Items.Count > 0) FocusDataGridRow(dg_ChoNghiemThu, Math.Max(0, dg_ChoNghiemThu.SelectedIndex));
+                else btn_TaiLaiNghiemThu.Focus();
+                e.Handled = true;
+                return;
+            }
+            if (phim is Key.Down or Key.Enter)
+            {
+                if (idx >= 0 && idx < _dsChiTietNghiemThu.Count - 1)
+                    FocusInlineSlThucNhan(idx + 1);
+                else if (pnl_ThanhNghiemThu.IsEnabled)
+                    FocusControl(cbo_HinhThucTTNghiemThu);
+                e.Handled = true;
+                return;
+            }
+            return;
+        }
+
+        if (phim is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter)) return;
 
         TabItem[] tabs = [tab_TraCuu, tab_NghiemThu, tab_DuyetHoan];
         int tabIdx = Array.FindIndex(tabs, t => t.IsFocused);
         if (tabIdx >= 0)
         {
-            if (e.Key == Key.Left && tabIdx > 0)
+            if (phim == Key.Left && tabIdx > 0)
             {
                 tab_DonHang.SelectedIndex = tabIdx - 1;
                 tabs[tabIdx - 1].Focus();
                 e.Handled = true;
             }
-            else if (e.Key == Key.Right && tabIdx < tabs.Length - 1)
+            else if (phim == Key.Right && tabIdx < tabs.Length - 1)
             {
                 tab_DonHang.SelectedIndex = tabIdx + 1;
                 tabs[tabIdx + 1].Focus();
                 e.Handled = true;
             }
-            else if (e.Key == Key.Down)
+            else if (phim == Key.Down)
             {
                 if (tab_DonHang.SelectedItem == tab_TraCuu) FocusControl(txt_TimHoaDon);
                 else if (tab_DonHang.SelectedItem == tab_NghiemThu) btn_TaiLaiNghiemThu.Focus();
@@ -847,30 +1084,30 @@ public partial class ucDonHang : UserControl
             int fIdx = Array.FindIndex(filterRow, c => c.IsKeyboardFocusWithin);
             if (fIdx >= 0)
             {
-                if (e.Key == Key.Up)
+                if (phim == Key.Up)
                 {
                     if (filterRow[fIdx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: false);
                     tab_TraCuu.Focus();
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Down && dg_HoaDon.Items.Count > 0)
+                else if (phim == Key.Down && dg_HoaDon.Items.Count > 0)
                 {
                     if (filterRow[fIdx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: false);
                     FocusDataGridRow(dg_HoaDon, Math.Max(0, dg_HoaDon.SelectedIndex));
                     e.Handled = true;
                 }
-                else if (e.Key is Key.Left or Key.Right)
+                else if (phim is Key.Left or Key.Right)
                 {
                     if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
                     {
-                        if (e.Key == Key.Left && tb.CaretIndex > 0) return;
-                        if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                        if (phim == Key.Left && tb.CaretIndex > 0) return;
+                        if (phim == Key.Right && tb.CaretIndex < tb.Text.Length) return;
                     }
-                    Control? ke = TimControlHopLe(filterRow, fIdx, e.Key == Key.Left ? -1 : 1);
+                    Control? ke = TimControlHopLe(filterRow, fIdx, phim == Key.Left ? -1 : 1);
                     if (filterRow[fIdx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: ke is null);
                     if (ke is not null) { FocusControl(ke); e.Handled = true; }
                 }
-                else if (e.Key == Key.Enter)
+                else if (phim == Key.Enter)
                 {
                     if (filterRow[fIdx] is DatePicker activeDp)
                     {
@@ -889,20 +1126,38 @@ public partial class ucDonHang : UserControl
             if (dg_HoaDon.IsKeyboardFocusWithin)
             {
                 int cur = dg_HoaDon.SelectedIndex;
-                if (e.Key == Key.Up)
+                if (phim == Key.Up)
                 {
                     if (cur > 0) FocusDataGridRow(dg_HoaDon, cur - 1);
                     else FocusControl(txt_TimHoaDon);
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Down && cur < dg_HoaDon.Items.Count - 1)
+                else if (phim == Key.Down)
                 {
-                    FocusDataGridRow(dg_HoaDon, cur + 1);
+                    if (cur < dg_HoaDon.Items.Count - 1) FocusDataGridRow(dg_HoaDon, cur + 1);
+                    else if (dg_ChiTietHoaDon.Items.Count > 0) FocusDataGridRow(dg_ChiTietHoaDon, 0);
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Enter)
+                else if (phim == Key.Enter)
                 {
                     _ = MoInHoaDonDangChonAsync();
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            if (dg_ChiTietHoaDon.IsKeyboardFocusWithin)
+            {
+                int cur = dg_ChiTietHoaDon.SelectedIndex;
+                if (phim == Key.Up)
+                {
+                    if (cur > 0) FocusDataGridRow(dg_ChiTietHoaDon, cur - 1);
+                    else FocusDataGridRow(dg_HoaDon, Math.Max(0, dg_HoaDon.SelectedIndex));
+                    e.Handled = true;
+                }
+                else if (phim == Key.Down && cur < dg_ChiTietHoaDon.Items.Count - 1)
+                {
+                    FocusDataGridRow(dg_ChiTietHoaDon, cur + 1);
                     e.Handled = true;
                 }
                 return;
@@ -912,17 +1167,14 @@ public partial class ucDonHang : UserControl
         {
             if (btn_TaiLaiNghiemThu.IsFocused)
             {
-                if (e.Key is Key.Up or Key.Left)
+                if (phim is Key.Up or Key.Left)
                 {
                     tab_NghiemThu.Focus();
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Down)
+                else if (phim == Key.Down && dg_ChoNghiemThu.Items.Count > 0)
                 {
-                    if (dg_ChoNghiemThu.Items.Count > 0)
-                        FocusDataGridRow(dg_ChoNghiemThu, Math.Max(0, dg_ChoNghiemThu.SelectedIndex));
-                    else
-                        FocusControl(cbo_HinhThucTTNghiemThu);
+                    FocusDataGridRow(dg_ChoNghiemThu, Math.Max(0, dg_ChoNghiemThu.SelectedIndex));
                     e.Handled = true;
                 }
                 return;
@@ -931,49 +1183,73 @@ public partial class ucDonHang : UserControl
             if (dg_ChoNghiemThu.IsKeyboardFocusWithin)
             {
                 int cur = dg_ChoNghiemThu.SelectedIndex;
-                if (e.Key == Key.Up)
+                if (phim == Key.Up)
                 {
                     if (cur > 0) FocusDataGridRow(dg_ChoNghiemThu, cur - 1);
                     else btn_TaiLaiNghiemThu.Focus();
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Down)
+                else if (phim == Key.Down)
                 {
                     if (cur < dg_ChoNghiemThu.Items.Count - 1) FocusDataGridRow(dg_ChoNghiemThu, cur + 1);
-                    else FocusControl(cbo_HinhThucTTNghiemThu);
+                    else if (_dsChiTietNghiemThu.Count > 0) FocusInlineSlThucNhan(0);
+                    else if (pnl_ThanhNghiemThu.IsEnabled) FocusControl(cbo_HinhThucTTNghiemThu);
                     e.Handled = true;
                 }
                 return;
             }
 
-            Control[] ntBar = [cbo_HinhThucTTNghiemThu, txt_TienKhachGui, txt_GhiChuNghiemThu, btn_XacNhanNghiemThu];
-            int ntIdx = Array.FindIndex(ntBar, c => c.IsKeyboardFocusWithin);
-            if (ntIdx >= 0)
+            if (dg_ChiTietNghiemThu.IsKeyboardFocusWithin)
             {
-                if (e.Key == Key.Up)
+                int cur = Math.Max(0, dg_ChiTietNghiemThu.SelectedIndex);
+                if (phim == Key.Up)
                 {
-                    if (dg_ChoNghiemThu.Items.Count > 0)
-                        FocusDataGridRow(dg_ChoNghiemThu, dg_ChoNghiemThu.Items.Count - 1);
-                    else
-                        tab_NghiemThu.Focus();
+                    if (cur > 0) FocusInlineSlThucNhan(cur - 1);
+                    else FocusDataGridRow(dg_ChoNghiemThu, Math.Max(0, dg_ChoNghiemThu.SelectedIndex));
                     e.Handled = true;
                 }
-                else if (e.Key is Key.Left or Key.Right)
+                else if (phim == Key.Down)
                 {
-                    if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
-                    {
-                        if (e.Key == Key.Left && tb.CaretIndex > 0) return;
-                        if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
-                    }
-                    Control? ke = TimControlHopLe(ntBar, ntIdx, e.Key == Key.Left ? -1 : 1);
-                    if (ke is not null) { FocusControl(ke); e.Handled = true; }
-                }
-                else if (e.Key == Key.Enter && ntBar[ntIdx] is ComboBox combo)
-                {
-                    combo.IsDropDownOpen = true;
+                    if (cur < dg_ChiTietNghiemThu.Items.Count - 1) FocusInlineSlThucNhan(cur + 1);
+                    else if (pnl_ThanhNghiemThu.IsEnabled) FocusControl(cbo_HinhThucTTNghiemThu);
                     e.Handled = true;
                 }
                 return;
+            }
+
+            if (pnl_ThanhNghiemThu.IsEnabled)
+            {
+                Control[] ntBar = [cbo_HinhThucTTNghiemThu, txt_TienKhachGui, txt_GhiChuNghiemThu, btn_XacNhanNghiemThu];
+                int ntIdx = Array.FindIndex(ntBar, c => c.IsKeyboardFocusWithin);
+                if (ntIdx >= 0)
+                {
+                    if (phim == Key.Up)
+                    {
+                        if (_dsChiTietNghiemThu.Count > 0)
+                            FocusInlineSlThucNhan(_dsChiTietNghiemThu.Count - 1);
+                        else if (dg_ChoNghiemThu.Items.Count > 0)
+                            FocusDataGridRow(dg_ChoNghiemThu, dg_ChoNghiemThu.Items.Count - 1);
+                        else
+                            tab_NghiemThu.Focus();
+                        e.Handled = true;
+                    }
+                    else if (phim is Key.Left or Key.Right)
+                    {
+                        if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
+                        {
+                            if (phim == Key.Left && tb.CaretIndex > 0) return;
+                            if (phim == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                        }
+                        Control? ke = TimControlHopLe(ntBar, ntIdx, phim == Key.Left ? -1 : 1);
+                        if (ke is not null) { FocusControl(ke); e.Handled = true; }
+                    }
+                    else if (phim == Key.Enter && ntBar[ntIdx] is ComboBox combo)
+                    {
+                        combo.IsDropDownOpen = true;
+                        e.Handled = true;
+                    }
+                    return;
+                }
             }
         }
         else if (tab_DonHang.SelectedItem == tab_DuyetHoan)
@@ -982,21 +1258,21 @@ public partial class ucDonHang : UserControl
             int hIdx = Array.FindIndex(hoanBtns, b => b.IsFocused);
             if (hIdx >= 0)
             {
-                if (e.Key == Key.Up)
+                if (phim == Key.Up)
                 {
                     tab_DuyetHoan.Focus();
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Down && dg_ChoDuyetHoan.Items.Count > 0)
+                else if (phim == Key.Down && dg_ChoDuyetHoan.Items.Count > 0)
                 {
                     FocusDataGridRow(dg_ChoDuyetHoan, Math.Max(0, dg_ChoDuyetHoan.SelectedIndex));
                     e.Handled = true;
                 }
-                else if (e.Key is Key.Left or Key.Right)
+                else if (phim is Key.Left or Key.Right)
                 {
-                    Control? ke = TimControlHopLe(hoanBtns, hIdx, e.Key == Key.Left ? -1 : 1);
+                    Control? ke = TimControlHopLe(hoanBtns, hIdx, phim == Key.Left ? -1 : 1);
                     if (ke is not null) { ke.Focus(); e.Handled = true; }
-                    else if (e.Key == Key.Left) { tab_DuyetHoan.Focus(); e.Handled = true; }
+                    else if (phim == Key.Left) { tab_DuyetHoan.Focus(); e.Handled = true; }
                 }
                 return;
             }
@@ -1004,20 +1280,38 @@ public partial class ucDonHang : UserControl
             if (dg_ChoDuyetHoan.IsKeyboardFocusWithin)
             {
                 int cur = dg_ChoDuyetHoan.SelectedIndex;
-                if (e.Key == Key.Up)
+                if (phim == Key.Up)
                 {
                     if (cur > 0) FocusDataGridRow(dg_ChoDuyetHoan, cur - 1);
                     else btn_TaiLaiHoan.Focus();
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Down && cur < dg_ChoDuyetHoan.Items.Count - 1)
+                else if (phim == Key.Down)
                 {
-                    FocusDataGridRow(dg_ChoDuyetHoan, cur + 1);
+                    if (cur < dg_ChoDuyetHoan.Items.Count - 1) FocusDataGridRow(dg_ChoDuyetHoan, cur + 1);
+                    else if (dg_ChiTietHoan.Items.Count > 0) FocusDataGridRow(dg_ChiTietHoan, 0);
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Enter && SessionContext.IsOwner)
+                else if (phim == Key.Enter && SessionContext.IsOwner)
                 {
                     _ = MoPopupDuyetHoanAsync();
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            if (dg_ChiTietHoan.IsKeyboardFocusWithin)
+            {
+                int cur = dg_ChiTietHoan.SelectedIndex;
+                if (phim == Key.Up)
+                {
+                    if (cur > 0) FocusDataGridRow(dg_ChiTietHoan, cur - 1);
+                    else FocusDataGridRow(dg_ChoDuyetHoan, Math.Max(0, dg_ChoDuyetHoan.SelectedIndex));
+                    e.Handled = true;
+                }
+                else if (phim == Key.Down && cur < dg_ChiTietHoan.Items.Count - 1)
+                {
+                    FocusDataGridRow(dg_ChiTietHoan, cur + 1);
                     e.Handled = true;
                 }
                 return;
@@ -1025,7 +1319,7 @@ public partial class ucDonHang : UserControl
         }
 
         // Dự phòng: nếu focus chưa nằm ở đâu mà bấm phím mũi tên -> quay về Tab đang chọn
-        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+        if (phim is Key.Left or Key.Right or Key.Up or Key.Down)
         {
             if (tab_DonHang.SelectedItem is TabItem activeTab) activeTab.Focus();
             e.Handled = true;
@@ -1068,6 +1362,11 @@ public sealed class HoaDonRowView
     public decimal ConNo { get; }
     public string? HinhThucTT { get; }
     public byte TrangThai { get; }
+    public string TenNV { get; }
+    public string? NguoiGiaoHang { get; }
+    public string? GhiChu { get; }
+    public string? LyDoTuChoi { get; }
+    public string? LyDoHuy { get; }
 
     public string NgayLapHienThi => NgayLap.ToString("dd/MM/yyyy HH:mm");
     public string LoaiDonHienThi => LoaiDon == "BanSi" ? "Bán sỉ" : "Bán lẻ";
@@ -1076,7 +1375,14 @@ public sealed class HoaDonRowView
     public string TongTienHienThi => $"{TongTien:N0} đ";
     public string DaTraHienThi => $"{DaThanhToan:N0} đ";
     public string ConNoHienThi => $"{ConNo:N0} đ";
-    public string HinhThucTTHienThi => string.IsNullOrWhiteSpace(HinhThucTT) ? "Chưa chốt" : HinhThucTT;
+    public string HinhThucTTHienThi => HinhThucTT switch
+    {
+        "TienMat" => "Tiền mặt",
+        "VietQR" => "VietQR / CK",
+        "ChuyenKhoan" => "Chuyển khoản",
+        "GhiNo" => "Ghi nợ",
+        _ => string.IsNullOrWhiteSpace(HinhThucTT) ? "Chưa chốt" : HinhThucTT
+    };
 
     public string TrangThaiHienThi => TrangThai switch
     {
@@ -1116,6 +1422,11 @@ public sealed class HoaDonRowView
         ConNo = dto.ConNo;
         HinhThucTT = dto.HinhThucTT;
         TrangThai = dto.TrangThai;
+        TenNV = dto.TenNV;
+        NguoiGiaoHang = dto.NguoiGiaoHang;
+        GhiChu = dto.GhiChu;
+        LyDoTuChoi = dto.LyDoTuChoi;
+        LyDoHuy = dto.LyDoHuy;
     }
 }
 

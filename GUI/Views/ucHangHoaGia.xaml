@@ -92,17 +92,14 @@
             <Setter Property="RenderTransform">
                 <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value>
             </Setter>
-            <Setter Property="Effect">
-                <Setter.Value><DropShadowEffect BlurRadius="0" ShadowDepth="0" Opacity="0" Color="#0070F4" /></Setter.Value>
-            </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.32" Color="#0070F4" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.32" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
                 </Trigger>
                 <Trigger Property="IsFocused" Value="True">
                     <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.38" Color="#0070F4" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.38" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -113,19 +110,16 @@
             <Setter Property="RenderTransform">
                 <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value>
             </Setter>
-            <Setter Property="Effect">
-                <Setter.Value><DropShadowEffect BlurRadius="0" ShadowDepth="0" Opacity="0" Color="#3B82F6" /></Setter.Value>
-            </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="BorderBrush" Value="#3B82F6" />
                     <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.22" Color="#3B82F6" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.22" Color="#3B82F6" RenderingBias="Performance" /></Setter.Value></Setter>
                 </Trigger>
                 <Trigger Property="IsFocused" Value="True">
                     <Setter Property="BorderBrush" Value="#0070F4" />
                     <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3" Color="#0070F4" /></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -222,21 +216,30 @@
                 <StackPanel DockPanel.Dock="Right"
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
-                    <Border Background="#EFF6FF" CornerRadius="6" Padding="10,6" Margin="0,0,8,0">
+                    <Border Background="#EFF6FF" CornerRadius="6" Padding="10,6" Margin="0,0,8,0"
+                            Cursor="Hand"
+                            ToolTip="Bấm để lọc mặt hàng Đang bán"
+                            MouseLeftButtonUp="bd_KpiTongSKU_Click">
                         <TextBlock x:Name="lbl_KpiTongSKU"
                                    Text="0 mặt hàng đang bán"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource PrimaryBlueBrush}" />
                     </Border>
-                    <Border Background="#FEF2F2" CornerRadius="6" Padding="10,6" Margin="0,0,8,0">
+                    <Border Background="#FEF2F2" CornerRadius="6" Padding="10,6" Margin="0,0,8,0"
+                            Cursor="Hand"
+                            ToolTip="Bấm để lọc các mặt hàng sắp hết tồn bể"
+                            MouseLeftButtonUp="bd_KpiCanhBaoTon_Click">
                         <TextBlock x:Name="lbl_KpiCanhBaoTon"
                                    Text="0 sắp hết bể"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource DangerStrongBrush}" />
                     </Border>
-                    <Border Background="#F0FDF4" CornerRadius="6" Padding="10,6" Margin="0,0,8,0">
+                    <Border Background="#F0FDF4" CornerRadius="6" Padding="10,6" Margin="0,0,8,0"
+                            Cursor="Hand"
+                            ToolTip="Bấm để xem Nhóm hàng &amp; Kho bể"
+                            MouseLeftButtonUp="bd_KpiNhomKho_Click">
                         <TextBlock x:Name="lbl_KpiNhomKho"
                                    Text="0 nhóm • 0 bể"
                                    FontSize="12.5"
@@ -260,7 +263,8 @@
                                FontSize="18"
                                FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}" />
-                    <TextBlock 
+                    <TextBlock x:Name="lbl_PhuDeHangHoa"
+                               Text="Quản lý danh mục mặt hàng (SKU), định giá bán sỉ/lẻ theo ngày, ngưỡng tồn kho &amp; bể chứa."
                                FontSize="12.5"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                Margin="0,2,0,0" />
@@ -369,26 +373,45 @@
 
                         <!-- Thanh thao tác CRUD -->
                         <DockPanel Grid.Row="2" LastChildFill="False">
-                            <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button x:Name="btn_ThemMatHang"
                                         Content="+ Thêm mặt hàng"
                                         Style="{StaticResource PrimaryHoverButtonStyle}"
+                                        Margin="0,0,8,0"
                                         Click="btn_ThemMatHang_Click" />
                                 <Button x:Name="btn_SuaMatHang"
-                                        Content="✎ Chỉnh Sửa "
+                                        Content="✎ Chỉnh sửa"
                                         Style="{StaticResource SecondaryHoverButtonStyle}"
-                                        Margin="8,0,0,0"
+                                        Margin="0,0,8,0"
                                         Click="btn_SuaMatHang_Click" />
                                 <Button x:Name="btn_KhoaMatHang"
                                         Content="🔒 Khóa / Mở bán"
                                         Style="{StaticResource SecondaryHoverButtonStyle}"
-                                        Margin="8,0,0,0"
+                                        Margin="0,0,8,0"
                                         Click="btn_KhoaMatHang_Click" />
                                 <Button x:Name="btn_XemLichSuGia"
                                         Content="📈 Lịch sử giá"
                                         Style="{StaticResource SecondaryHoverButtonStyle}"
-                                        Margin="8,0,0,0"
+                                        Margin="0,0,8,0"
                                         Click="btn_XemLichSuGia_Click" />
+                                <Button x:Name="btn_TaiLaiMatHang"
+                                        Content="↻ Làm mới"
+                                        Style="{StaticResource SecondaryHoverButtonStyle}"
+                                        ToolTip="Tải lại tồn kho &amp; bảng giá mới nhất từ máy chủ"
+                                        Click="btn_TaiLaiMatHang_Click" />
+                                <Border x:Name="bd_GhiChuQuyenNV"
+                                        Background="#FFFBEB"
+                                        BorderBrush="#FDE68A"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Padding="10,5"
+                                        Margin="10,0,0,0"
+                                        Visibility="Collapsed"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="Chế độ xem giá bán &amp; tồn bể • Thêm/sửa mặt hàng và giá nhập thuộc quyền Chủ sở hữu"
+                                               FontSize="12"
+                                               Foreground="#92400E" />
+                                </Border>
                             </StackPanel>
 
                             <TextBlock DockPanel.Dock="Right"
@@ -400,131 +423,153 @@
                         </DockPanel>
 
                         <!-- Bảng Danh mục mặt hàng -->
-                        <DataGrid x:Name="dg_MatHang"
-                                  Grid.Row="4"
-                                  Style="{StaticResource DashboardDataGridStyle}"
-                                  RowStyle="{StaticResource PosRowHoverStyle}"
-                                  MouseDoubleClick="dg_MatHang_MouseDoubleClick">
-                            <DataGrid.Columns>
-                                <DataGridTemplateColumn x:Name="col_XoaMatHang"
-                                                        Header=""
-                                                        Width="42"
-                                                        Visibility="Collapsed"
-                                                        CanUserResize="False">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Button Style="{StaticResource TrashIconButtonStyle}"
-                                                    ToolTip="Xóa mặt hàng (Delete)"
-                                                    HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center"
-                                                    Click="btn_XoaMatHang_Click" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Mã hàng"
-                                                    Binding="{Binding MaSKU}"
-                                                    Width="105" />
-                                <DataGridTextColumn Header="Tên mặt hàng"
-                                                    Binding="{Binding TenMH}"
-                                                    Width="1.6*" />
-                                <DataGridTextColumn Header="Nhóm hàng"
-                                                    Binding="{Binding TenNhom}"
-                                                    Width="1.1*" />
-                                <DataGridTextColumn Header="Kho / Bể mặc định"
-                                                    Binding="{Binding TenKhoBe}"
-                                                    Width="1.1*" />
-                                <DataGridTextColumn Header="Tồn kho"
-                                                    Binding="{Binding TonKhoHienThi}"
-                                                    Width="85">
-                                    <DataGridTextColumn.ElementStyle>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="HorizontalAlignment" Value="Right" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                            <Setter Property="ToolTip" Value="{Binding NguongTonTooltip}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding LaCanhBaoTon}" Value="True">
-                                                    <Setter Property="Foreground" Value="{StaticResource DangerStrongBrush}" />
-                                                    <Setter Property="FontWeight" Value="Bold" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </DataGridTextColumn.ElementStyle>
-                                </DataGridTextColumn>
-                                <DataGridTextColumn x:Name="col_GiaNhap"
-                                                    Header="Giá nhập"
-                                                    Binding="{Binding GiaNhapHienThi}"
-                                                    Width="95">
-                                    <DataGridTextColumn.ElementStyle>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="HorizontalAlignment" Value="Right" />
-                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                                        </Style>
-                                    </DataGridTextColumn.ElementStyle>
-                                </DataGridTextColumn>
-                                <DataGridTextColumn Header="Giá bán lẻ"
-                                                    Binding="{Binding GiaBanLeHienThi}"
-                                                    Width="95">
-                                    <DataGridTextColumn.ElementStyle>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="HorizontalAlignment" Value="Right" />
-                                            <Setter Property="FontWeight" Value="Bold" />
-                                            <Setter Property="Foreground" Value="{StaticResource PrimaryBlueBrush}" />
-                                        </Style>
-                                    </DataGridTextColumn.ElementStyle>
-                                </DataGridTextColumn>
-                                <DataGridTextColumn Header="Giá bán sỉ"
-                                                    Binding="{Binding GiaBanSiHienThi}"
-                                                    Width="95">
-                                    <DataGridTextColumn.ElementStyle>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="HorizontalAlignment" Value="Right" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                            <Setter Property="Foreground" Value="{StaticResource SuccessStrongBrush}" />
-                                        </Style>
-                                    </DataGridTextColumn.ElementStyle>
-                                </DataGridTextColumn>
-                                <DataGridTemplateColumn Header="Trạng thái" Width="115">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border CornerRadius="10"
-                                                    Padding="8,3"
-                                                    HorizontalAlignment="Center">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="#DCFCE7" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding DangKinhDoanh}" Value="False">
-                                                                <Setter Property="Background" Value="#F1F5F9" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding LaHangThanhLy}" Value="True">
-                                                                <Setter Property="Background" Value="#FFEDD5" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                                <TextBlock Text="{Binding TrangThaiHienThi}"
-                                                           FontSize="11.5"
-                                                           FontWeight="SemiBold">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource SuccessStrongBrush}" />
+                        <Grid Grid.Row="4">
+                            <DataGrid x:Name="dg_MatHang"
+                                      Style="{StaticResource DashboardDataGridStyle}"
+                                      RowStyle="{StaticResource PosRowHoverStyle}"
+                                      MouseDoubleClick="dg_MatHang_MouseDoubleClick">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn x:Name="col_XoaMatHang"
+                                                            Header=""
+                                                            Width="42"
+                                                            CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource TrashIconButtonStyle}"
+                                                        ToolTip="Xóa / Ngừng kinh doanh mặt hàng (Delete)"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        Click="btn_XoaMatHang_Click" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Mã hàng"
+                                                        Binding="{Binding MaSKU}"
+                                                        Width="126" />
+                                    <DataGridTextColumn Header="Tên mặt hàng"
+                                                        Binding="{Binding TenMH}"
+                                                        Width="1.6*" />
+                                    <DataGridTextColumn Header="Nhóm hàng"
+                                                        Binding="{Binding TenNhom}"
+                                                        Width="1.05*" />
+                                    <DataGridTextColumn Header="Kho / Bể mặc định"
+                                                        Binding="{Binding TenKhoBe}"
+                                                        Width="1.1*" />
+                                    <DataGridTextColumn Header="Tồn kho"
+                                                        Binding="{Binding TonKhoHienThi}"
+                                                        HeaderStyle="{StaticResource RightHeaderStyle}"
+                                                        Width="92">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="ToolTip" Value="{Binding NguongTonTooltip}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding LaCanhBaoTon}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource DangerStrongBrush}" />
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn x:Name="col_GiaNhap"
+                                                        Header="Giá nhập"
+                                                        Binding="{Binding GiaNhapHienThi}"
+                                                        HeaderStyle="{StaticResource RightHeaderStyle}"
+                                                        Width="98">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="Giá bán lẻ"
+                                                        Binding="{Binding GiaBanLeHienThi}"
+                                                        HeaderStyle="{StaticResource RightHeaderStyle}"
+                                                        Width="98">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                                <Setter Property="FontWeight" Value="Bold" />
+                                                <Setter Property="Foreground" Value="{StaticResource PrimaryBlueBrush}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="Giá bán sỉ"
+                                                        Binding="{Binding GiaBanSiHienThi}"
+                                                        HeaderStyle="{StaticResource RightHeaderStyle}"
+                                                        Width="98">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="Foreground" Value="{StaticResource SuccessStrongBrush}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTemplateColumn Header="Trạng thái"
+                                                            HeaderStyle="{StaticResource CenterHeaderStyle}"
+                                                            Width="118">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="10"
+                                                        Padding="8,3"
+                                                        HorizontalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#DCFCE7" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding DangKinhDoanh}" Value="False">
-                                                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                                    <Setter Property="Background" Value="#F1F5F9" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding LaHangThanhLy}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{StaticResource WarningOrangeBrush}" />
+                                                                    <Setter Property="Background" Value="#FFEDD5" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding TrangThaiHienThi}"
+                                                               FontSize="11.5"
+                                                               FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{StaticResource SuccessStrongBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding DangKinhDoanh}" Value="False">
+                                                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding LaHangThanhLy}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{StaticResource WarningOrangeBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Border x:Name="bd_TrongMatHang"
+                                    Background="#F8FAFC"
+                                    BorderBrush="#E2E8F0"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="18,24"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    Visibility="Collapsed">
+                                <TextBlock Text="Không tìm thấy mặt hàng phù hợp với điều kiện lọc hiện tại. Bấm 'Đặt lại lọc' để xem toàn bộ danh mục."
+                                           FontSize="12.5"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap" />
+                            </Border>
+                        </Grid>
                     </Grid>
                 </TabItem>
 
@@ -883,7 +928,7 @@
                                            Foreground="{StaticResource TextPrimaryBrush}"
                                            Margin="0,0,0,10" />
 
-                                <Grid Grid.Row="1">
+                                <Grid x:Name="pnl_FormNhomHang" Grid.Row="1">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="8" />
@@ -1029,7 +1074,7 @@
                                            Foreground="{StaticResource TextPrimaryBrush}"
                                            Margin="0,0,0,10" />
 
-                                <Grid Grid.Row="1">
+                                <Grid x:Name="pnl_FormKhoBe" Grid.Row="1">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="8" />
