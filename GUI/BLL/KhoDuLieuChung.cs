@@ -20,12 +20,17 @@ public static class KhoDuLieuChung
     public static List<ChoDuyetHoanHangDTO> DsHoanHang { get; private set; } = new();
     public static List<CanhBaoTonKhoDTO> DsCanhBaoTon { get; private set; } = new();
     public static List<ChungTuGanNhatDTO> DsHoaDonDaTao { get; private set; } = new();
+    public static List<HoaDonSummaryDto> DsHoaDonHomNay { get; private set; } = new();
 
     public static decimal DoanhThuHomNay { get; private set; }
     public static int SoDonBanLeHomNay { get; private set; }
     public static int SoDonBanSiHomNay { get; private set; }
     public static int SoDonSiDangGiao { get; private set; }
     public static int PhienBanDuLieu { get; private set; }
+
+    private static DateTime _lanNapCuoiUtc = DateTime.MinValue;
+    private static Task? _napDangChay;
+    private static readonly object _napLock = new();
 
     public static event Action? DuLieuThayDoi;
 
@@ -39,16 +44,68 @@ public static class KhoDuLieuChung
         DsHoanHang = new();
         DsCanhBaoTon = new();
         DsHoaDonDaTao = new();
+        DsHoaDonHomNay = new();
         DoanhThuHomNay = 0m;
         SoDonBanLeHomNay = 0;
         SoDonBanSiHomNay = 0;
         SoDonSiDangGiao = 0;
+        _lanNapCuoiUtc = DateTime.MinValue;
         PhienBanDuLieu++;
         DuLieuThayDoi?.Invoke();
     }
 
+    /// <summary>Chỉ gọi API khi chưa nạp lần nào hoặc dữ liệu đã quá chu kỳ làm mới.</summary>
+    public static Task NapNeuCanAsync(TimeSpan chuKyLamMoi, CancellationToken ct = default)
+    {
+        if (!SessionContext.IsAuthenticated)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (PhienBanDuLieu > 0 && (DateTime.UtcNow - _lanNapCuoiUtc) < chuKyLamMoi)
+        {
+            return Task.CompletedTask;
+        }
+
+        return NapTuApiAsync(ct);
+    }
+
     /// <summary>Nạp toàn bộ danh mục, tồn kho, khách hàng, nhà cung cấp & số liệu điều hành từ Seafood.Api.</summary>
-    public static async Task NapTuApiAsync(CancellationToken ct = default)
+    public static Task NapTuApiAsync(CancellationToken ct = default)
+    {
+        if (!SessionContext.IsAuthenticated)
+        {
+            return Task.CompletedTask;
+        }
+
+        lock (_napLock)
+        {
+            if (_napDangChay is { IsCompleted: false })
+            {
+                return _napDangChay;
+            }
+
+            _napDangChay = ChayNapTuApiAnToanAsync(ct);
+            return _napDangChay;
+        }
+    }
+
+    private static async Task ChayNapTuApiAnToanAsync(CancellationToken ct)
+    {
+        try
+        {
+            await NapTuApiNoiBoAsync(ct);
+        }
+        finally
+        {
+            lock (_napLock)
+            {
+                _napDangChay = null;
+            }
+        }
+    }
+
+    private static async Task NapTuApiNoiBoAsync(CancellationToken ct)
     {
         if (!SessionContext.IsAuthenticated)
         {
@@ -158,11 +215,13 @@ public static class KhoDuLieuChung
             })
             .ToList();
 
-        List<HoaDonSummaryDto> ordersToday = tOrdersToday.Result.Where(x => x.TrangThai != 4).ToList();
+        DsHoaDonHomNay = tOrdersToday.Result.OrderByDescending(x => x.NgayLap).ToList();
+        List<HoaDonSummaryDto> ordersToday = DsHoaDonHomNay.Where(x => x.TrangThai != 4).ToList();
         DoanhThuHomNay = ordersToday.Where(x => x.TrangThai == 3).Sum(x => x.TongTien);
         SoDonBanLeHomNay = ordersToday.Count(x => x.LoaiDon == "BanLe");
         SoDonBanSiHomNay = ordersToday.Count(x => x.LoaiDon == "BanSi");
 
+        _lanNapCuoiUtc = DateTime.UtcNow;
         PhienBanDuLieu++;
         DuLieuThayDoi?.Invoke();
     }
@@ -246,6 +305,7 @@ public static class KhoDuLieuChung
         {
             int idx = Math.Abs(nhom.MaNhomId) % BangMauNhom.Length;
             double width = giaTri <= 0m ? 0d : Math.Max(12d, (double)(giaTri / maxVal) * 260d);
+            double tyLe = giaTri <= 0m ? 0d : Math.Clamp((double)(giaTri / maxVal) * 100d, 3d, 100d);
 
             ketQua.Add(new DoanhThuNhomDTO
             {
@@ -254,6 +314,7 @@ public static class KhoDuLieuChung
                 DoanhThu = giaTri,
                 TongKgDaBan = kg,
                 ChieuRongThanh = Math.Round(width, 1),
+                TyLePhanTram = Math.Round(tyLe, 2),
                 MauHex = BangMauNhom[idx],
                 MauNenBadgeHex = BangMauNen[idx]
             });

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using GUI.Services;
 
 namespace GUI.Views;
@@ -9,6 +10,14 @@ public partial class winDoiMatKhau : Window
     {
         InitializeComponent();
         Loaded += (_, _) => pwd_HienTai.Focus();
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                DialogResult = false;
+                e.Handled = true;
+            }
+        };
     }
 
     private async void btn_Luu_Click(object sender, RoutedEventArgs e)
@@ -17,15 +26,32 @@ public partial class winDoiMatKhau : Window
         string moi = pwd_Moi.Password;
         string xacNhan = pwd_XacNhan.Password;
 
+        if (string.IsNullOrEmpty(cu))
+        {
+            MessageBox.Show("Vui lòng nhập mật khẩu hiện tại.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            pwd_HienTai.Focus();
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(moi) || moi.Length < 6)
         {
             MessageBox.Show("Mật khẩu mới phải có ít nhất 6 ký tự.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            pwd_Moi.Focus();
+            return;
+        }
+
+        if (cu == moi)
+        {
+            MessageBox.Show("Mật khẩu mới không được trùng với mật khẩu hiện tại.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            pwd_Moi.Focus();
+            pwd_Moi.SelectAll();
             return;
         }
 
         if (moi != xacNhan)
         {
             MessageBox.Show("Xác nhận mật khẩu mới không khớp.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            pwd_XacNhan.Focus();
             return;
         }
 

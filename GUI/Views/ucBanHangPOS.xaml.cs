@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using GUI.BLL;
 using GUI.DTO;
 using GUI.Services;
@@ -27,6 +28,7 @@ public partial class ucBanHangPOS : UserControl
     private bool _cheDoBanSi;
     private bool _dangDongBoUI;
     private bool _dangTuCapNhat;
+    private bool _dangThanhToan;
     private int _phienBanDaNap = -1;
 
     public ucBanHangPOS()
@@ -53,6 +55,8 @@ public partial class ucBanHangPOS : UserControl
         {
             DongBoTuKhoChung();
         }
+
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => txt_TimHangHoa.Focus());
     }
 
     private void ucBanHangPOS_Unloaded(object sender, RoutedEventArgs e)
@@ -313,7 +317,9 @@ public partial class ucBanHangPOS : UserControl
                 sp.MaSKU.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase));
         }
 
-        ic_DanhSachHang.ItemsSource = truyVan.ToList();
+        List<SanPhamPOSDTO> ketQua = truyVan.ToList();
+        ic_DanhSachHang.ItemsSource = ketQua;
+        lbl_KhongTimThaySP.Visibility = ketQua.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private decimal LaySoLuongMacDinh()
@@ -327,12 +333,28 @@ public partial class ucBanHangPOS : UserControl
 
     private void ThemSanPhamVaoGio(SanPhamPOSDTO sp)
     {
+        if (sp.SoLuongTon <= 0m)
+        {
+            MessageBox.Show($"Mặt hàng \"{sp.TenSKU}\" hiện đã hết tồn kho bể (0 kg)!", "Hết hàng trong bể", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         decimal soKgThem = LaySoLuongMacDinh();
         DongGioHangDTO? dongDaCo = _hoaDonHienTai.GioHang.FirstOrDefault(x => x.MaMH == sp.MaMH);
+        decimal tongSauKhiThem = Math.Round((dongDaCo?.SoLuongKg ?? 0m) + soKgThem, 3);
+        if (tongSauKhiThem > sp.SoLuongTon)
+        {
+            MessageBox.Show(
+                $"Số lượng đặt ({tongSauKhiThem:0.###} kg) vượt quá tồn kho bể hiện tại của \"{sp.TenSKU}\" ({sp.SoLuongTon:0.###} kg).",
+                "Không đủ tồn kho",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
 
         if (dongDaCo is not null)
         {
-            dongDaCo.SoLuongKg = Math.Round(dongDaCo.SoLuongKg + soKgThem, 3);
+            dongDaCo.SoLuongKg = tongSauKhiThem;
             DongBoTextBoxSoLuong(dongDaCo);
         }
         else
@@ -460,9 +482,17 @@ public partial class ucBanHangPOS : UserControl
         LocDanhSachSanPham();
     }
 
+    private static Key GiaiMaPhim(KeyEventArgs e) => e.Key switch
+    {
+        Key.System => e.SystemKey,
+        Key.ImeProcessed => e.ImeProcessedKey,
+        Key.DeadCharProcessed => e.DeadCharProcessedKey,
+        _ => e.Key
+    };
+
     private void txt_TimHangHoa_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && ic_DanhSachHang.ItemsSource is IEnumerable<SanPhamPOSDTO> ds)
+        if (GiaiMaPhim(e) == Key.Enter && ic_DanhSachHang.ItemsSource is IEnumerable<SanPhamPOSDTO> ds)
         {
             SanPhamPOSDTO? dauTien = ds.FirstOrDefault();
             if (dauTien is not null)
@@ -612,6 +642,8 @@ public partial class ucBanHangPOS : UserControl
 
     private async void btn_ThanhToan_Click(object sender, RoutedEventArgs e)
     {
+        if (_dangThanhToan) return;
+
         if (_hoaDonHienTai.GioHang.Count == 0)
         {
             MessageBox.Show("Giỏ hàng đang trống. Vui lòng chọn ít nhất một mặt hàng.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -710,6 +742,7 @@ public partial class ucBanHangPOS : UserControl
         if (hoaDonWin.ShowDialog() != true)
             return;
 
+        _dangThanhToan = true;
         btn_ThanhToan.IsEnabled = false;
         try
         {
@@ -762,6 +795,7 @@ public partial class ucBanHangPOS : UserControl
         }
         finally
         {
+            _dangThanhToan = false;
             btn_ThanhToan.IsEnabled = true;
         }
     }
@@ -781,17 +815,268 @@ public partial class ucBanHangPOS : UserControl
         hoaDonWin.ShowDialog();
     }
 
+    private static void FocusControlPos(Control ctrl)
+    {
+        ctrl.Focus();
+        if (ctrl is TextBox tb) tb.CaretIndex = tb.Text.Length;
+    }
+
+    private static Control? TimControlHopLe(Control[] list, int curIdx, int step)
+    {
+        for (int i = curIdx + step; i >= 0 && i < list.Length; i += step)
+            if (list[i].IsEnabled && list[i].IsVisible)
+                return list[i];
+        return null;
+    }
+
+    private static void ThuThapButtonTrong(DependencyObject root, List<Button> dst)
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, i);
+            if (child is Button btn && btn.Tag is SanPhamPOSDTO)
+                dst.Add(btn);
+            else
+                ThuThapButtonTrong(child, dst);
+        }
+    }
+
+    private List<Button> LayDanhSachNutSanPham()
+    {
+        List<Button> ds = [];
+        ThuThapButtonTrong(ic_DanhSachHang, ds);
+        return ds;
+    }
+
     private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F3)
+        Key phim = GiaiMaPhim(e);
+
+        ComboBox? openCombo = cbo_KhachHang.IsDropDownOpen ? cbo_KhachHang
+                            : cbo_NhomHang.IsDropDownOpen ? cbo_NhomHang
+                            : cbo_PhuongThucTT.IsDropDownOpen ? cbo_PhuongThucTT
+                            : null;
+        if (openCombo is not null)
+        {
+            if (phim is Key.Down or Key.Up && openCombo.Items.Count > 0)
+            {
+                int count = openCombo.Items.Count;
+                int cur = Keyboard.FocusedElement is ComboBoxItem fi
+                    ? openCombo.ItemContainerGenerator.IndexFromContainer(fi)
+                    : Math.Max(0, openCombo.SelectedIndex);
+                if (cur < 0) cur = Math.Max(0, openCombo.SelectedIndex);
+                int next = phim == Key.Down ? (cur + 1) % count : (cur - 1 + count) % count;
+                if (openCombo.ItemContainerGenerator.ContainerFromIndex(next) is ComboBoxItem ni)
+                {
+                    ni.BringIntoView();
+                    ni.Focus();
+                    e.Handled = true;
+                }
+            }
+            else if (phim == Key.Enter)
+            {
+                if (Keyboard.FocusedElement is ComboBoxItem fi)
+                {
+                    int idx = openCombo.ItemContainerGenerator.IndexFromContainer(fi);
+                    if (idx >= 0) openCombo.SelectedIndex = idx;
+                }
+                openCombo.IsDropDownOpen = false;
+                e.Handled = true;
+            }
+            else if (phim is Key.Left or Key.Right)
+            {
+                Control[] row = openCombo == cbo_PhuongThucTT
+                    ? [cbo_PhuongThucTT]
+                    : [cbo_KhachHang, cbo_NhomHang];
+                int idx = Array.IndexOf(row, openCombo);
+                Control? target = TimControlHopLe(row, idx, phim == Key.Left ? -1 : 1);
+                if (target is not null)
+                {
+                    openCombo.IsDropDownOpen = false;
+                    _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusControlPos(target));
+                    e.Handled = true;
+                }
+            }
+            return;
+        }
+
+        if (phim == Key.F2)
+        {
+            _cheDoBanSi = !_cheDoBanSi;
+            CapNhatTrangThaiCheDo();
+            e.Handled = true;
+            return;
+        }
+        if (phim == Key.F3)
         {
             txt_TimHangHoa.Focus();
+            txt_TimHangHoa.SelectAll();
             e.Handled = true;
+            return;
         }
-        else if (e.Key == Key.F4)
+        if (phim == Key.F4)
         {
             cbo_KhachHang.Focus();
             e.Handled = true;
+            return;
+        }
+        if (phim == Key.F8)
+        {
+            TaoHoaDonMoi(chonNgay: true);
+            e.Handled = true;
+            return;
+        }
+        if (phim == Key.F9 && btn_ThanhToan.IsEnabled && !_dangThanhToan)
+        {
+            btn_ThanhToan_Click(btn_ThanhToan, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+
+        if (phim is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter)) return;
+
+        List<Button> cardBtns = LayDanhSachNutSanPham();
+        Control? dauChotDon = TimControlHopLe([txt_NguoiGiaoHang, cbo_PhuongThucTT, btn_ThanhToan], -1, 1);
+
+        // 1. Thanh Top POS
+        Control[] topBar = [txt_TimHangHoa, txt_SoLuongMacDinh, btn_ThemHoaDon, btn_InLai, btn_QuayLaiQuanLy];
+        int topIdx = Array.FindIndex(topBar, c => c.IsKeyboardFocusWithin);
+        if (topIdx >= 0)
+        {
+            if (phim == Key.Down)
+            {
+                if (cardBtns.Count > 0) cardBtns[0].Focus();
+                else cbo_KhachHang.Focus();
+                e.Handled = true;
+            }
+            else if (phim is Key.Left or Key.Right)
+            {
+                if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
+                {
+                    if (phim == Key.Left && tb.CaretIndex > 0) return;
+                    if (phim == Key.Right && tb.CaretIndex < tb.Text.Length) return;
+                }
+                Control? ke = TimControlHopLe(topBar, topIdx, phim == Key.Left ? -1 : 1);
+                if (ke is not null) { FocusControlPos(ke); e.Handled = true; }
+            }
+            else if (phim == Key.Enter && topBar[topIdx] == txt_SoLuongMacDinh)
+            {
+                FocusControlPos(txt_TimHangHoa);
+                e.Handled = true;
+            }
+            return;
+        }
+
+        // 2. Bộ lọc Khách hàng & Nhóm hàng bên phải
+        Control[] rightFilter = [cbo_KhachHang, cbo_NhomHang];
+        int rfIdx = Array.FindIndex(rightFilter, c => c.IsKeyboardFocusWithin);
+        if (rfIdx >= 0)
+        {
+            if (phim == Key.Up) { FocusControlPos(txt_TimHangHoa); e.Handled = true; }
+            else if (phim == Key.Down)
+            {
+                if (cardBtns.Count > 0) cardBtns[0].Focus();
+                else if (dauChotDon is not null) FocusControlPos(dauChotDon);
+                e.Handled = true;
+            }
+            else if (phim is Key.Left or Key.Right)
+            {
+                Control? ke = TimControlHopLe(rightFilter, rfIdx, phim == Key.Left ? -1 : 1);
+                if (ke is not null) { FocusControlPos(ke); e.Handled = true; }
+            }
+            else if (phim == Key.Enter && rightFilter[rfIdx] is ComboBox combo)
+            {
+                combo.IsDropDownOpen = true;
+                e.Handled = true;
+            }
+            return;
+        }
+
+        // 3. Lưới thẻ mặt hàng 3 cột
+        if (Keyboard.FocusedElement is Button focusedCard && focusedCard.Tag is SanPhamPOSDTO)
+        {
+            int idx = cardBtns.IndexOf(focusedCard);
+            if (idx >= 0)
+            {
+                if (phim == Key.Left && idx > 0)
+                {
+                    cardBtns[idx - 1].BringIntoView();
+                    cardBtns[idx - 1].Focus();
+                    e.Handled = true;
+                }
+                else if (phim == Key.Right && idx < cardBtns.Count - 1)
+                {
+                    cardBtns[idx + 1].BringIntoView();
+                    cardBtns[idx + 1].Focus();
+                    e.Handled = true;
+                }
+                else if (phim == Key.Up)
+                {
+                    if (idx - 3 >= 0)
+                    {
+                        cardBtns[idx - 3].BringIntoView();
+                        cardBtns[idx - 3].Focus();
+                    }
+                    else
+                    {
+                        FocusControlPos(cbo_KhachHang);
+                    }
+                    e.Handled = true;
+                }
+                else if (phim == Key.Down)
+                {
+                    if (idx + 3 < cardBtns.Count)
+                    {
+                        cardBtns[idx + 3].BringIntoView();
+                        cardBtns[idx + 3].Focus();
+                    }
+                    else if (dauChotDon is not null)
+                    {
+                        FocusControlPos(dauChotDon);
+                    }
+                    e.Handled = true;
+                }
+                return;
+            }
+        }
+
+        // 4. Cụm chốt đơn góc phải dưới
+        Control[] checkoutCol = [txt_NguoiGiaoHang, cbo_PhuongThucTT, btn_ThanhToan];
+        int cIdx = Array.FindIndex(checkoutCol, c => c.IsKeyboardFocusWithin);
+        if (cIdx >= 0)
+        {
+            if (phim == Key.Up)
+            {
+                Control? prev = TimControlHopLe(checkoutCol, cIdx, -1);
+                if (prev is not null) FocusControlPos(prev);
+                else if (cardBtns.Count > 0)
+                {
+                    cardBtns[^1].BringIntoView();
+                    cardBtns[^1].Focus();
+                }
+                else FocusControlPos(cbo_KhachHang);
+                e.Handled = true;
+            }
+            else if (phim == Key.Down)
+            {
+                Control? next = TimControlHopLe(checkoutCol, cIdx, 1);
+                if (next is not null) FocusControlPos(next);
+                e.Handled = true;
+            }
+            else if (phim == Key.Enter)
+            {
+                if (checkoutCol[cIdx] == txt_NguoiGiaoHang)
+                {
+                    FocusControlPos(cbo_PhuongThucTT);
+                    e.Handled = true;
+                }
+                else if (checkoutCol[cIdx] is ComboBox combo)
+                {
+                    combo.IsDropDownOpen = true;
+                    e.Handled = true;
+                }
+            }
         }
     }
 }

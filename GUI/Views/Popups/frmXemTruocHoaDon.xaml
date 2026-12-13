@@ -38,11 +38,13 @@
                                        Foreground="#15803D" />
                         </Border>
                         <StackPanel>
-                            <TextBlock Text="VỰA THỦY HẢI SẢN PHÁT ĐẠT"
+                            <TextBlock x:Name="lbl_TenCuaHangIn"
+                                       Text="VỰA THỦY HẢI SẢN TƯƠI SỐNG"
                                        FontSize="15"
                                        FontWeight="Bold"
                                        Foreground="{StaticResource PrimaryBlueBrush}" />
-                            <TextBlock Text="Hệ thống Quản lý Thu mua &amp; Phân phối Thủy Hải Sản"
+                            <TextBlock x:Name="lbl_ThongTinCuaHangIn"
+                                       Text="Hệ thống Quản lý Thu mua &amp; Phân phối Thủy Hải Sản"
                                        FontSize="11.5"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        Margin="0,2,0,0" />

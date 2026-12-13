@@ -84,6 +84,15 @@ public partial class MainWindow : Window
                         dh2.MoTab(2);
                     }
                     break;
+                case "POS" when btn_MoBanHangPOS.Visibility == Visibility.Visible:
+                    MoCheDoPOS();
+                    break;
+                case "ThuMua" when btn_NavThuMua.Visibility == Visibility.Visible:
+                    ChuyenManHinh(LayManHinh(_dsManHinh[btn_NavThuMua]), btn_NavThuMua);
+                    break;
+                case "CongNo" when btn_NavCongNo.Visibility == Visibility.Visible:
+                    ChuyenManHinh(LayManHinh(_dsManHinh[btn_NavCongNo]), btn_NavCongNo);
+                    break;
             }
         };
         return tq;
@@ -114,7 +123,13 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        Key phim = e.Key == Key.System ? e.SystemKey : e.Key;
+        Key phim = e.Key switch
+        {
+            Key.System => e.SystemKey,
+            Key.ImeProcessed => e.ImeProcessedKey,
+            Key.DeadCharProcessed => e.DeadCharProcessedKey,
+            _ => e.Key
+        };
 
         if (phim == Key.Escape)
         {
@@ -161,7 +176,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        ModifierKeys mods = Keyboard.Modifiers;
+        if ((mods & ModifierKeys.Shift) == 0 &&
+            ((mods & ModifierKeys.Control) == ModifierKeys.Control || (mods & ModifierKeys.Alt) == ModifierKeys.Alt))
         {
             Button? nutDich = phim switch
             {
@@ -181,6 +198,7 @@ public partial class MainWindow : Window
                 pnl_NavBar.Visibility = Visibility.Visible;
                 cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
                 ChuyenManHinh(LayManHinh(entry), nutDich);
+                _ = DongBoKhoChungNenAsync();
                 e.Handled = true;
             }
         }
@@ -253,9 +271,14 @@ public partial class MainWindow : Window
         cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
         ChuyenManHinh(LayManHinh(entry), btn);
 
+        await DongBoKhoChungNenAsync();
+    }
+
+    private static async Task DongBoKhoChungNenAsync()
+    {
         try
         {
-            await KhoDuLieuChung.NapTuApiAsync();
+            await KhoDuLieuChung.NapNeuCanAsync(TimeSpan.FromSeconds(45));
         }
         catch
         {
@@ -359,9 +382,10 @@ public partial class MainWindow : Window
     private void btn_CanhBaoTon_Click(object sender, RoutedEventArgs e)
     {
         int soTon = KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Count;
+        int soDangGiao = KhoDuLieuChung.SoDonSiDangGiao;
         int soHoan = KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Count;
         MessageBox.Show(
-            $"• Mặt hàng chạm ngưỡng tồn tối thiểu: {soTon}\n• Hóa đơn sỉ chờ duyệt hoàn hàng: {soHoan}",
+            $"• Mặt hàng chạm ngưỡng tồn tối thiểu: {soTon}\n• Đơn sỉ đang giao chờ nghiệm thu: {soDangGiao}\n• Hóa đơn sỉ chờ duyệt hoàn hàng: {soHoan}",
             "Cảnh báo vận hành",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
@@ -369,8 +393,11 @@ public partial class MainWindow : Window
 
     private void btn_HoTro_Click(object sender, RoutedEventArgs e)
     {
+        string noiDung = SessionContext.IsOwner
+            ? $"Phần mềm Quản lý Thu mua và Phân phối Thủy Hải Sản.\nAPI đang kết nối: {ApiClient.Instance.BaseUrl}\n\nPhím tắt điều hướng:\n• F10: Bật / Tắt Bán hàng (POS)\n• Ctrl + 1 → 8 (hoặc Alt + 1 → 8): Chuyển nhanh phân hệ\n• Esc: Quay lại màn hình Tổng quan\n\nPhím tắt trong POS:\n• F2: Đổi Bán lẻ / Bán sỉ  •  F3: Tìm hàng\n• F4: Chọn khách  •  F8: Hóa đơn mới  •  F9: Thanh toán"
+            : "Phần mềm Quản lý Thu mua và Phân phối Thủy Hải Sản.\n\nPhím tắt điều hướng (Nhân viên):\n• F10: Bật / Tắt Bán hàng (POS)\n• Ctrl + 1 → 6 (hoặc Alt + 1 → 6): Chuyển nhanh phân hệ\n• Esc: Quay lại màn hình Tổng quan\n\nPhím tắt trong POS:\n• F2: Đổi Bán lẻ / Bán sỉ  •  F3: Tìm hàng\n• F4: Chọn khách  •  F8: Hóa đơn mới  •  F9: Thanh toán\n• ↑ / ↓ / ← / → & Enter: Di chuyển & chọn nhanh";
         MessageBox.Show(
-            $"Phần mềm Quản lý Thu mua và Phân phối Thủy Hải Sản.\nAPI đang kết nối: {ApiClient.Instance.BaseUrl}\nPhím tắt: F10 (POS), Ctrl+1..8 (Chuyển phân hệ), Esc (Quay lại).",
+            noiDung,
             "Hướng dẫn nhanh",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

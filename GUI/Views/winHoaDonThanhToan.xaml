@@ -28,19 +28,21 @@
                                           ShadowDepth="2"
                                           Direction="270"
                                           Opacity="0.12"
-                                          Color="#0F172A" />
+                                          Color="#0F172A"
+                                          RenderingBias="Performance" />
                     </Border.Effect>
 
                     <StackPanel>
                         <StackPanel Margin="22,20,22,16">
                             <!-- Tiêu đề cửa hàng & chứng từ -->
-                            <TextBlock Text="THỦY HẢI SẢN TƯƠI SỐNG"
+                            <TextBlock x:Name="lbl_TenCuaHang"
+                                       Text="THỦY HẢI SẢN TƯƠI SỐNG"
                                        FontSize="15"
                                        FontWeight="Bold"
                                        Foreground="#0F172A"
                                        HorizontalAlignment="Center" />
                             <TextBlock x:Name="lbl_LoaiChungTu"
-                                       Text="HÓA ĐƠN BÁN LẺ "
+                                       Text="HÓA ĐƠN BÁN LẺ"
                                        FontSize="12.5"
                                        FontWeight="SemiBold"
                                        Foreground="#334155"

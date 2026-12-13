@@ -36,7 +36,7 @@ public partial class frmThemSuaMatHang : Window
 
         List<KhoBeDTO> dsKhoTuyChon = new()
         {
-            new KhoBeDTO { MaKhoBe = string.Empty, TenKhoBe = "(Chưa gán — mặc định null)" }
+            new KhoBeDTO { MaKhoBe = string.Empty, TenKhoBe = "(Chưa gán kho / bể)" }
         };
         dsKhoTuyChon.AddRange(dsKhoBe);
         cbo_MaKhoBe.ItemsSource = dsKhoTuyChon;
