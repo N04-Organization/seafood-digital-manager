@@ -1,5 +1,5 @@
-using System.Data;
 using Dapper;
+using Seafood.Api.Domain;
 using Seafood.Api.Services;
 using Seafood.Shared.Contracts;
 
@@ -14,57 +14,25 @@ public sealed class SpFinanceService : IFinanceService
     public async Task<CreatedVoucherResponse> CollectCustomerDebtAsync(int maNV, LapPhieuThuNoRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaKH", request.MaKH);
-        p.Add("@MaNV", maNV);
-        p.Add("@SoTien", request.SoTien);
-        p.Add("@HinhThucTT", request.HinhThucTT);
-        p.Add("@GhiChu", request.GhiChu);
-        p.Add("@MaPT_Out", dbType: DbType.Int64, direction: ParameterDirection.Output);
-        p.Add("@SoPhieuThu_Out", dbType: DbType.String, size: 30, direction: ParameterDirection.Output);
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_LapPhieuThuNo", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-
-        return new CreatedVoucherResponse(p.Get<long>("@MaPT_Out"), p.Get<string>("@SoPhieuThu_Out"));
+        return await OrderFinanceHandler.CollectCustomerDebtAsync(conn, maNV, request, ct);
     }
 
     public async Task<CreatedVoucherResponse> PaySupplierDebtAsync(int maNV, LapPhieuChiTraNoRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaNCC", request.MaNCC);
-        p.Add("@MaNV", maNV);
-        p.Add("@SoTien", request.SoTien);
-        p.Add("@HinhThucTT", request.HinhThucTT);
-        p.Add("@GhiChu", request.GhiChu);
-        p.Add("@MaPC_Out", dbType: DbType.Int64, direction: ParameterDirection.Output);
-        p.Add("@SoPhieuChi_Out", dbType: DbType.String, size: 30, direction: ParameterDirection.Output);
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_LapPhieuChiTraNo", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-
-        return new CreatedVoucherResponse(p.Get<long>("@MaPC_Out"), p.Get<string>("@SoPhieuChi_Out"));
+        return await OrderFinanceHandler.PaySupplierDebtAsync(conn, maNV, request, ct);
     }
 
     public async Task CancelCashVoucherAsync(int maChuSoHuu, HuyPhieuThuChiRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_HuyPhieuThuChi_ChuSoHuu",
-            new { request.LoaiPhieu, request.MaPhieu, MaChuSoHuu = maChuSoHuu, request.LyDoHuy },
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: ct));
+        await OrderFinanceHandler.CancelCashVoucherAsync(conn, maChuSoHuu, request, ct);
     }
 
     public async Task ConfirmVietQrStatementAsync(int maChuSoHuu, long maPT, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_XacNhanSaoKeVietQR_ChuSoHuu",
-            new { MaPT = maPT, MaChuSoHuu = maChuSoHuu },
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: ct));
+        await OrderFinanceHandler.ConfirmVietQrStatementAsync(conn, maChuSoHuu, maPT, ct);
     }
 
     public async Task<IReadOnlyList<SoQuyNgayDto>> GetDailyCashbookAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct = default)

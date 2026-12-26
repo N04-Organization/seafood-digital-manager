@@ -189,24 +189,6 @@ public partial class ucDonHang : UserControl
             tab_DonHang.SelectedIndex = tabIndex;
     }
 
-    private void btn_KpiTongDon_Click(object sender, RoutedEventArgs e)
-    {
-        tab_DonHang.SelectedItem = tab_TraCuu;
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_TraCuu.Focus());
-    }
-
-    private void btn_KpiChoNghiemThu_Click(object sender, RoutedEventArgs e)
-    {
-        tab_DonHang.SelectedItem = tab_NghiemThu;
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_NghiemThu.Focus());
-    }
-
-    private void btn_KpiChoDuyetHoan_Click(object sender, RoutedEventArgs e)
-    {
-        tab_DonHang.SelectedItem = tab_DuyetHoan;
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_DuyetHoan.Focus());
-    }
-
     private async void tab_DonHang_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (e.Source == tab_DonHang && _daKhoiTao && _phienBanDaNap != KhoDuLieuChung.PhienBanDuLieu)

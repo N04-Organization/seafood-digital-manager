@@ -1,5 +1,4 @@
 
-using System.Data;
 using Dapper;
 using Seafood.Api.Domain;
 using Seafood.Api.Services;
@@ -32,7 +31,7 @@ public sealed class SpOrderService : IOrderService
                    hd.DaThanhToan, hd.ConNo, hd.HinhThucTT, hd.GhiChu,
                    hd.TrangThai, hd.LyDoTuChoi, hd.LyDoHuy
             FROM dbo.HoaDon hd
-            INNER JOIN dbo.KhachHang kh ON hd.MaKH = kh.MaKH
+            INNER JOIN dbo.KhachHang    kh ON hd.MaKH = kh.MaKH
             INNER JOIN dbo.NguoiDung nd ON hd.MaNV = nd.MaND
             WHERE (@MaKH IS NULL OR hd.MaKH = @MaKH)
               AND (@TrangThai IS NULL OR hd.TrangThai = @TrangThai)
@@ -102,50 +101,24 @@ public sealed class SpOrderService : IOrderService
     public async Task InspectWholesaleAsync(int maNV, long maHD, NghiemThuRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaHD", maHD);
-        p.Add("@MaNVNghiemThu", maNV);
-        p.Add("@SoTienKhachGui", request.SoTienKhachGui);
-        p.Add("@HinhThucTT", request.HinhThucTT);
-        p.Add("@GhiChu", request.GhiChu);
-        p.Add("@KetQuaGiao", TvpBuilder.ToNghiemThuTvp(request.KetQuaGiao));
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_NghiemThuDonSi", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        await OrderFinanceHandler.InspectWholesaleAsync(conn, maNV, maHD, request, ct);
     }
 
     public async Task ApproveReturnAsync(int maChuSoHuu, long maHD, DuyetHoanHangRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaHD", maHD);
-        p.Add("@MaNguoiDuyet", maChuSoHuu);
-        p.Add("@DaThanhToanChot", request.DaThanhToanChot);
-        p.Add("@HinhThucTTChot", request.HinhThucTTChot);
-        p.Add("@GhiChuDuyet", request.GhiChuDuyet);
-        p.Add("@DanhSachXuLy", TvpBuilder.ToXuLyHangHoanTvp(request.DanhSachXuLy));
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_DuyetHoanHangDonSi_ChuSoHuu", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        await OrderFinanceHandler.ApproveReturnAsync(conn, maChuSoHuu, maHD, request, ct);
     }
 
     public async Task RejectInspectionAsync(int maChuSoHuu, long maHD, TuChoiNghiemThuRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_TuChoiNghiemThuDonSi_ChuSoHuu",
-            new { MaHD = maHD, MaChuSoHuu = maChuSoHuu, request.LyDoTuChoi },
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: ct));
+        await OrderFinanceHandler.RejectInspectionAsync(conn, maChuSoHuu, maHD, request, ct);
     }
 
     public async Task CancelAsync(int maChuSoHuu, long maHD, CancelVoucherRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_HuyHoaDon_ChuSoHuu",
-            new { MaHD = maHD, MaChuSoHuu = maChuSoHuu, request.LyDoHuy },
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: ct));
+        await OrderFinanceHandler.CancelOrderAsync(conn, maChuSoHuu, maHD, request, ct);
     }
 }

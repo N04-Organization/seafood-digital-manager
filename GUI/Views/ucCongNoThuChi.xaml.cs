@@ -109,7 +109,7 @@ public partial class ucCongNoThuChi : UserControl
         btn_HuyChungTuQuy.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
         tab_VietQR.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
         tab_SoCaiCongNo.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
-        btn_KpiVietQr.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
+        bd_KpiVietQr.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
 
         if (!isOwner && tab_CongNo.SelectedIndex >= 2)
             tab_CongNo.SelectedIndex = 0;
@@ -408,19 +408,19 @@ public partial class ucCongNoThuChi : UserControl
         lbl_KpiVietQr.Text = $"VietQR chờ đối soát: {_dsVietQr.Count}";
         if (quaHan > 0)
         {
-            btn_KpiVietQr.Background = QrRedBgBrush;
+            bd_KpiVietQr.Background = QrRedBgBrush;
             lbl_KpiVietQr.Foreground = QrRedFgBrush;
             lbl_ThongTinVietQR.Text = $"Có {_dsVietQr.Count} phiếu thu VietQR chưa đối chiếu sao kê ({quaHan} phiếu quá hạn >= 24 giờ).";
         }
         else if (_dsVietQr.Count > 0)
         {
-            btn_KpiVietQr.Background = QrAmberBgBrush;
+            bd_KpiVietQr.Background = QrAmberBgBrush;
             lbl_KpiVietQr.Foreground = QrAmberFgBrush;
             lbl_ThongTinVietQR.Text = $"Có {_dsVietQr.Count} phiếu thu VietQR đang chờ Chủ sở hữu đối chiếu sao kê ngân hàng.";
         }
         else
         {
-            btn_KpiVietQr.Background = QrGreenBgBrush;
+            bd_KpiVietQr.Background = QrGreenBgBrush;
             lbl_KpiVietQr.Foreground = QrGreenFgBrush;
             lbl_ThongTinVietQR.Text = "Tất cả phiếu thu VietQR đều đã được đối chiếu sao kê ngân hàng.";
         }
@@ -1248,27 +1248,6 @@ public partial class ucCongNoThuChi : UserControl
         dp_SoQuyTu.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         dp_SoQuyDen.SelectedDate = DateTime.Today;
         await TaiSoQuyAsync();
-    }
-
-    private void btn_KpiGachNo_Click(object sender, RoutedEventArgs e)
-    {
-        tab_CongNo.SelectedIndex = 0;
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_GachNo.Focus());
-    }
-
-    private void btn_KpiSoQuy_Click(object sender, RoutedEventArgs e)
-    {
-        tab_CongNo.SelectedIndex = 1;
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_SoQuy.Focus());
-    }
-
-    private void btn_KpiVietQr_Click(object sender, RoutedEventArgs e)
-    {
-        if (SessionContext.IsOwner)
-        {
-            tab_CongNo.SelectedIndex = 2;
-            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_VietQR.Focus());
-        }
     }
 
     private static bool TryParseSoTien(string? text, out decimal value)
