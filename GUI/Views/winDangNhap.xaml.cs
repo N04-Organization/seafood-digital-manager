@@ -1,6 +1,7 @@
 using System.Windows;
 using GUI.BLL;
 using GUI.Services;
+using GUI.Views.Popups;
 using Seafood.Shared.Contracts;
 
 namespace GUI.Views;
@@ -10,8 +11,24 @@ public partial class winDangNhap : Window
     public winDangNhap()
     {
         InitializeComponent();
-        //lbl_ApiUrl.Text = $"Máy chủ API: {ApiClient.Instance.BaseUrl}";
+        CapNhatNhanMayChu();
         Loaded += (_, _) => txt_TenDangNhap.Focus();
+    }
+
+    private void CapNhatNhanMayChu()
+    {
+        lbl_ApiUrl.Text = $"Máy chủ: {ApiClient.Instance.BaseUrl}";
+        lbl_ApiUrl.ToolTip = ApiClient.Instance.BaseUrl;
+    }
+
+    private void btn_CauHinhLan_Click(object sender, RoutedEventArgs e)
+    {
+        winCauHinhMayChuLan dlg = new() { Owner = this };
+        if (dlg.ShowDialog() == true)
+        {
+            CapNhatNhanMayChu();
+            lbl_Loi.Visibility = Visibility.Collapsed;
+        }
     }
 
     private async void btn_DangNhap_Click(object sender, RoutedEventArgs e)

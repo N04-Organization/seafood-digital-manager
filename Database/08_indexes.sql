@@ -105,4 +105,10 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SoCongNo_NCC_MaSCN' A
     CREATE NONCLUSTERED INDEX IX_SoCongNo_NCC_MaSCN
         ON dbo.SoCongNo(MaNCC, MaSCN DESC)
         INCLUDE (DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau);
+
+IF OBJECT_ID(N'dbo.NhatKyHeThong', N'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_NhatKyHeThong_ThoiGian_PhanHe' AND object_id = OBJECT_ID(N'dbo.NhatKyHeThong'))
+    CREATE NONCLUSTERED INDEX IX_NhatKyHeThong_ThoiGian_PhanHe
+        ON dbo.NhatKyHeThong(ThoiGian DESC, PhanHe, MucDo)
+        INCLUDE (MaND, TenDangNhap, HoTenNguoiThucHien, HanhDong, DoiTuong);
 GO

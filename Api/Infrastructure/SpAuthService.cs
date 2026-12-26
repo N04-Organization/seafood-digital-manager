@@ -1,10 +1,9 @@
-using System.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Dapper;
 using Microsoft.IdentityModel.Tokens;
 using Seafood.Api.Common;
+using Seafood.Api.Domain;
 using Seafood.Api.Services;
 using Seafood.Shared.Contracts;
 
@@ -13,99 +12,63 @@ namespace Seafood.Api.Infrastructure;
 public sealed class SpAuthService : IAuthService
 {
     private readonly IDbConnectionFactory _dbFactory;
+    private readonly IAuditLogService _audit;
     private readonly IConfiguration _config;
 
-    public SpAuthService(IDbConnectionFactory dbFactory, IConfiguration config)
+    public SpAuthService(IDbConnectionFactory dbFactory, IAuditLogService audit, IConfiguration config)
     {
         _dbFactory = dbFactory;
+        _audit = audit;
         _config = config;
     }
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(request.TenDangNhap) || string.IsNullOrWhiteSpace(request.MatKhau))
-            throw new BusinessException("INVALID_CREDENTIALS", "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.", 400);
-
         await using var conn = _dbFactory.CreateConnection();
-        var user = await conn.QuerySingleOrDefaultAsync<AuthUserRow>(
-            new CommandDefinition(
-                "dbo.usp_DangNhap_LayThongTin",
-                new { TenDangNhap = request.TenDangNhap.Trim() },
-                commandType: CommandType.StoredProcedure,
-                cancellationToken: ct));
-
-        if (user is null)
-            throw new BusinessException("INVALID_CREDENTIALS", "Tên đăng nhập hoặc mật khẩu không đúng.", 401);
-
-        if (!user.TrangThai)
-            throw new BusinessException("ACCOUNT_DISABLED", "Tài khoản đã bị vô hiệu hóa.", 403);
-
-        if (user.CanKhoiTaoMatKhauLanDau)
-            throw new BusinessException("PASSWORD_NOT_INITIALIZED",
-                "Tài khoản admin chưa khởi tạo mật khẩu lần đầu.", 403);
-
-        bool verified;
         try
         {
-            verified = BCrypt.Net.BCrypt.Verify(request.MatKhau, user.MatKhauHash);
+            var user = await AuthSystemReportHandler.AuthenticateAsync(conn, request, ct);
+            var (token, expiresAt) = GenerateJwtToken(user);
+
+            return new LoginResponse(
+                token,
+                expiresAt,
+                new CurrentUserDto(user.MaND, user.TenDangNhap, user.HoTen, user.VaiTro),
+                user.BatBuocDoiMatKhau);
         }
-        catch
+        catch (BusinessException ex) when (ex.Code is "INVALID_CREDENTIALS" or "ACCOUNT_LOCKED" or "ACCOUNT_DISABLED")
         {
-            verified = false;
+            await _audit.WriteAsync(
+                null,
+                request.TenDangNhap?.Trim(),
+                null,
+                AuditModules.TaiKhoan,
+                ex.Code == "ACCOUNT_LOCKED" ? "TAI_KHOAN_BI_KHOA" : "DANG_NHAP_THAT_BAI",
+                request.TenDangNhap?.Trim(),
+                ex.Message,
+                AuditLevels.Warn,
+                ct);
+            throw;
         }
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_DangNhap_GhiNhanKetQua",
-            new { user.MaND, ThanhCong = verified },
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: ct));
-
-        if (!verified)
-            throw new BusinessException("INVALID_CREDENTIALS", "Tên đăng nhập hoặc mật khẩu không đúng.", 401);
-
-        var (token, expiresAt) = GenerateJwtToken(user);
-
-        return new LoginResponse(
-            token,
-            expiresAt,
-            new CurrentUserDto(user.MaND, user.TenDangNhap, user.HoTen, user.VaiTro),
-            user.BatBuocDoiMatKhau);
     }
 
     public async Task ChangePasswordAsync(int maND, string username, ChangePasswordRequest request, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(request.MatKhauMoi) || request.MatKhauMoi.Length < 6)
-            throw new BusinessException("WEAK_PASSWORD", "Mật khẩu mới phải có ít nhất 6 ký tự.", 400);
-
         await using var conn = _dbFactory.CreateConnection();
-        var user = await conn.QuerySingleOrDefaultAsync<AuthUserRow>(
-            new CommandDefinition(
-                "dbo.usp_DangNhap_LayThongTin",
-                new { TenDangNhap = username },
-                commandType: CommandType.StoredProcedure,
-                cancellationToken: ct));
-
-        if (user is null || user.MaND != maND || !user.TrangThai)
-            throw new BusinessException("RESOURCE_NOT_FOUND", "Tài khoản không tồn tại hoặc đã bị khóa.", 404);
-
-        if (!user.CanKhoiTaoMatKhauLanDau)
-        {
-            if (string.IsNullOrWhiteSpace(request.MatKhauHienTai)
-                || !BCrypt.Net.BCrypt.Verify(request.MatKhauHienTai, user.MatKhauHash))
-            {
-                throw new BusinessException("WRONG_CURRENT_PASSWORD", "Mật khẩu hiện tại không chính xác.", 400);
-            }
-        }
-
-        var hashMoi = BCrypt.Net.BCrypt.HashPassword(request.MatKhauMoi, workFactor: 11);
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_DoiMatKhau",
-            new { MaND = maND, MatKhauHashMoi = hashMoi },
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: ct));
+        await AuthSystemReportHandler.ChangePasswordAsync(conn, maND, username, request, ct);
+        await _audit.WriteAsync(
+            maND,
+            username,
+            null,
+            AuditModules.TaiKhoan,
+            "DOI_MAT_KHAU",
+            username,
+            "Người dùng tự thay đổi mật khẩu đăng nhập.",
+            AuditLevels.Info,
+            ct);
     }
 
-    private (string Token, DateTime ExpiresAtUtc) GenerateJwtToken(AuthUserRow user)
+    private (string Token, DateTime ExpiresAtUtc) GenerateJwtToken(AuthSystemReportHandler.AuthUserRecord user)
     {
         var jwtSection = _config.GetSection("Jwt");
         var key = jwtSection["Key"] ?? throw new InvalidOperationException("Thiếu cấu hình Jwt:Key.");
@@ -134,20 +97,5 @@ public sealed class SpAuthService : IAuthService
             signingCredentials: creds);
 
         return (new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
-    }
-
-    private sealed class AuthUserRow
-    {
-        public int MaND { get; set; }
-        public string TenDangNhap { get; set; } = string.Empty;
-        public string MatKhauHash { get; set; } = string.Empty;
-        public string HoTen { get; set; } = string.Empty;
-        public string VaiTro { get; set; } = string.Empty;
-        public byte SoLanDangNhapSai { get; set; }
-        public DateTime? KhoaDenLuc { get; set; }
-        public bool BatBuocDoiMatKhau { get; set; }
-        public bool TrangThai { get; set; }
-        public bool CanKhoiTaoMatKhauLanDau { get; set; }
-        public bool DangBiKhoaTam { get; set; }
     }
 }

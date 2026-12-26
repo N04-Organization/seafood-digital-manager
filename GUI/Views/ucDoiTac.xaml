@@ -168,13 +168,13 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="12" />
+            <RowDefinition Height="0" />
+            <RowDefinition Height="0" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- HEADER + KPI PILLS -->
-        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="16,12">
+        <!-- HEADER + KPI PILLS (đã ẩn theo yêu cầu giao diện gọn) -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="16,12" Visibility="Collapsed">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="btn_KpiKhachHang"

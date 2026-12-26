@@ -10,8 +10,13 @@ namespace Seafood.Api.Infrastructure;
 public sealed class SpCatalogService : ICatalogService
 {
     private readonly IDbConnectionFactory _dbFactory;
+    private readonly IAuditLogService _audit;
 
-    public SpCatalogService(IDbConnectionFactory dbFactory) => _dbFactory = dbFactory;
+    public SpCatalogService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    {
+        _dbFactory = dbFactory;
+        _audit = audit;
+    }
 
     public async Task<IReadOnlyList<KhoBeDto>> GetKhoBeAsync(CancellationToken ct = default)
     {
@@ -100,6 +105,16 @@ public sealed class SpCatalogService : ICatalogService
     {
         await using var conn = _dbFactory.CreateConnection();
         await CatalogBusinessHandler.UpdatePriceAsync(conn, maChuSoHuu, maMH, request, ct);
+        await _audit.WriteAsync(
+            maChuSoHuu,
+            null,
+            null,
+            AuditModules.GiaBan,
+            "CAP_NHAT_GIA",
+            $"MH-{maMH}",
+            $"Cập nhật bảng giá mặt hàng #{maMH}: Mua {request.GiaThuMua:N0}đ • Sỉ {request.GiaBanSi:N0}đ • Lẻ {request.GiaBanLe:N0}đ.",
+            AuditLevels.Info,
+            ct);
     }
 
     public async Task<IReadOnlyList<LichSuBangGiaDto>> GetLichSuBangGiaAsync(int maMH, CancellationToken ct = default)
@@ -133,28 +148,19 @@ public sealed class SpCatalogService : ICatalogService
 
     public async Task<int> SaveNguoiDungAsync(int maChuSoHuu, SaveNguoiDungRequest request, CancellationToken ct = default)
     {
-        string? passwordHash = null;
-        if (!string.IsNullOrWhiteSpace(request.MatKhau))
-        {
-            if (request.MatKhau.Length < 6)
-                throw new BusinessException("WEAK_PASSWORD", "Mật khẩu phải có ít nhất 6 ký tự.", 400);
-            passwordHash = BCrypt.Net.BCrypt.HashPassword(request.MatKhau, workFactor: 11);
-        }
-
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaND", request.MaND);
-        p.Add("@TenDangNhap", request.TenDangNhap);
-        p.Add("@MatKhauHash", passwordHash);
-        p.Add("@HoTen", request.HoTen);
-        p.Add("@SoDienThoai", request.SoDienThoai);
-        p.Add("@VaiTro", request.VaiTro);
-        p.Add("@TrangThai", request.TrangThai);
-        p.Add("@MaChuSoHuu", maChuSoHuu);
-        p.Add("@MaND_Out", dbType: DbType.Int32, direction: ParameterDirection.Output);
+        int id = await AuthSystemReportHandler.SaveNguoiDungAsync(conn, maChuSoHuu, request, ct);
 
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_LuuNguoiDung_ChuSoHuu", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-        return p.Get<int>("@MaND_Out");
+        bool laTaoMoi = request.MaND is null;
+        string hanhDong = laTaoMoi
+            ? "TAO_TAI_KHOAN"
+            : (!request.TrangThai ? "KHOA_TAI_KHOAN" : (!string.IsNullOrWhiteSpace(request.MatKhau) ? "DAT_LAI_MAT_KHAU" : "CAP_NHAT_TAI_KHOAN"));
+        string mucDo = !request.TrangThai ? AuditLevels.Warn : AuditLevels.Info;
+        string moTa = laTaoMoi
+            ? $"Tạo tài khoản '{request.TenDangNhap.Trim()}' ({request.HoTen.Trim()}, vai trò: {request.VaiTro})."
+            : $"Cập nhật tài khoản '{request.TenDangNhap.Trim()}' ({request.HoTen.Trim()}, trạng thái: {(request.TrangThai ? "Hoạt động" : "Đã khóa")}{(!string.IsNullOrWhiteSpace(request.MatKhau) ? ", có đặt lại mật khẩu" : string.Empty)}).";
+
+        await _audit.WriteAsync(maChuSoHuu, null, null, AuditModules.TaiKhoan, hanhDong, request.TenDangNhap.Trim(), moTa, mucDo, ct);
+        return id;
     }
 }

@@ -47,7 +47,18 @@ public partial class winHoaDonThanhToan : Window
 
     private void NapThongTinHoaDon()
     {
-        lbl_TenCuaHang.Text = CauHinhHeThongBLL.HienTai.TenCuaHang.ToUpperInvariant();
+        CauHinhHeThongDTO cfg = CauHinhHeThongBLL.HienTai;
+        pnl_PhieuIn.Width = cfg.KhoGiayIn switch
+        {
+            "K58" => 296,
+            "A5" => 440,
+            _ => 360
+        };
+
+        lbl_TenCuaHang.Text = cfg.TenCuaHang.ToUpperInvariant();
+        lbl_CauChaoCuoi.Text = string.IsNullOrWhiteSpace(cfg.CauChaoCuoiHoaDon)
+            ? "Cảm ơn quý khách! Hẹn gặp lại."
+            : cfg.CauChaoCuoiHoaDon;
         lbl_LoaiChungTu.Text = _chungTu.LoaiChungTu.ToUpperInvariant();
         lbl_ThoiGianKhach.Text = $"{_chungTu.ThoiGian:dd/MM/yyyy HH:mm:ss} • {_chungTu.KhachHang}";
         lbl_TrangThaiChungTu.Text = _chungTu.TrangThai;
@@ -70,9 +81,10 @@ public partial class winHoaDonThanhToan : Window
             lbl_GhiChuPhieu.Visibility = Visibility.Visible;
         }
 
-        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu);
+        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu, _chungTu.KhachHang);
         lbl_MaSoHoaDon.Text = _chungTu.MaChungTu;
         lbl_NoiDungCKQr.Text = noiDungCK;
+        pnl_KhoiVietQr.Visibility = (_laChuyenKhoan || cfg.InKemMaVietQR) ? Visibility.Visible : Visibility.Collapsed;
 
         bool laDonXuatGiao = _chungTu.MaChungTu.StartsWith("HBS", StringComparison.OrdinalIgnoreCase)
             || _chungTu.TrangThai.Contains("Đang giao", StringComparison.OrdinalIgnoreCase)
@@ -130,7 +142,7 @@ public partial class winHoaDonThanhToan : Window
 
     private void TaoMaQRThanhToan()
     {
-        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu);
+        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu, _chungTu.KhachHang);
         string chuoiVietQR = VietQRBLL.TaoChuoiVietQR(
             VietQRBLL.MaNganHangMacDinh,
             VietQRBLL.SoTaiKhoanMacDinh,

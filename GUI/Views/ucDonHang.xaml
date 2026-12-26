@@ -46,33 +46,6 @@
             </Setter>
         </Style>
 
-        <Style x:Key="KpiPillButtonStyle" TargetType="Button">
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Padding" Value="10,6" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#93C5FD" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <Style x:Key="FocusInputBorderStyle" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
@@ -183,53 +156,38 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="12" />
+            <RowDefinition Height="0" />
+            <RowDefinition Height="0" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- HEADER + 3 THẺ KPI PILL CLICK CHUYỂN TAB + QUYỀN HẠN -->
-        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="16,12">
+        <!-- HEADER + 3 THẺ THÔNG BÁO KPI + QUYỀN HẠN (đã ẩn theo yêu cầu giao diện gọn) -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="16,12" Visibility="Collapsed">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="btn_KpiTongDon"
-                            Style="{StaticResource KpiPillButtonStyle}"
-                            Background="#EFF6FF"
-                            Margin="0,0,8,0"
-                            ToolTip="Bấm để xem Tab Tra cứu hóa đơn"
-                            Click="btn_KpiTongDon_Click">
+                    <Border Background="#EFF6FF" CornerRadius="6" Padding="10,6" Margin="0,0,8,0">
                         <TextBlock x:Name="lbl_KpiTongDon"
                                    Text="0 đơn trong kỳ"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource PrimaryBlueBrush}" />
-                    </Button>
+                    </Border>
 
-                    <Button x:Name="btn_KpiChoNghiemThu"
-                            Style="{StaticResource KpiPillButtonStyle}"
-                            Background="#FFF7ED"
-                            Margin="0,0,8,0"
-                            ToolTip="Bấm để chuyển nhanh sang Tab Nghiệm thu đơn sỉ"
-                            Click="btn_KpiChoNghiemThu_Click">
+                    <Border Background="#FFF7ED" CornerRadius="6" Padding="10,6" Margin="0,0,8,0">
                         <TextBlock x:Name="lbl_KpiChoNghiemThu"
                                    Text="0 chờ nghiệm thu"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    Foreground="#C2410C" />
-                    </Button>
+                    </Border>
 
-                    <Button x:Name="btn_KpiChoDuyetHoan"
-                            Style="{StaticResource KpiPillButtonStyle}"
-                            Background="#FEF3C7"
-                            Margin="0,0,8,0"
-                            ToolTip="Bấm để chuyển nhanh sang Tab Duyệt hoàn hàng (Maker-Checker)"
-                            Click="btn_KpiChoDuyetHoan_Click">
+                    <Border Background="#FEF3C7" CornerRadius="6" Padding="10,6" Margin="0,0,8,0">
                         <TextBlock x:Name="lbl_KpiChoDuyetHoan"
                                    Text="0 chờ duyệt hoàn"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    Foreground="#B45309" />
-                    </Button>
+                    </Border>
 
                     <Border x:Name="bd_QuyenDonHang" Background="#F1F5F9" CornerRadius="6" Padding="10,6">
                         <TextBlock x:Name="lbl_QuyenDonHang"
@@ -652,7 +610,7 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Số tiền khách gửi (đ)" FontSize="11.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                    <TextBlock Text="Số tiền khách gửi (VND)" FontSize="11.5" FontWeight="SemiBold" Margin="0,0,0,4" />
                                     <TextBox x:Name="txt_TienKhachGui" Height="34" Padding="8,0" HorizontalContentAlignment="Right" VerticalContentAlignment="Center"
                                              Style="{StaticResource DonHangTextBoxStyle}" PreviewTextInput="SoNguyen_PreviewTextInput" Text="0" />
                                 </StackPanel>

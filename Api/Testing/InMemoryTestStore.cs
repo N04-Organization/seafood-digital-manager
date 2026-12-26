@@ -43,6 +43,7 @@ public sealed class InMemoryTestStore
     public List<PhieuThuDto> PhieuThus { get; } = new();
     public List<PhieuChiDto> PhieuChis { get; } = new();
     public List<SoCongNoDto> SoCongNos { get; } = new();
+    public List<AuditLogDto> AuditLogs { get; } = new();
 
     private readonly Dictionary<string, int> _voucherCounters = new(StringComparer.OrdinalIgnoreCase);
 
@@ -58,6 +59,7 @@ public sealed class InMemoryTestStore
     private long _nextTheKhoId = 1;
     private long _nextPhieuThuId = 1;
     private long _nextSoCongNoId = 1;
+    private long _nextAuditLogId = 1;
 
     public InMemoryTestStore()
     {
@@ -76,6 +78,7 @@ public sealed class InMemoryTestStore
     public long NextTheKhoId() => _nextTheKhoId++;
     public long NextPhieuThuId() => _nextPhieuThuId++;
     public long NextSoCongNoId() => _nextSoCongNoId++;
+    public long NextAuditLogId() => _nextAuditLogId++;
 
     public string NextVoucherNumber(string loaiChungTu)
     {

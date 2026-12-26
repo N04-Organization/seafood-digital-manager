@@ -230,7 +230,7 @@
                                                 <Border Grid.Column="4"
                                                         CornerRadius="10"
                                                         Padding="8,3"
-                                                        Margin="8,0"
+                                                        Margin="8,0,0,0"
                                                         VerticalAlignment="Center">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
@@ -257,32 +257,9 @@
                                                         </TextBlock.Style>
                                                     </TextBlock>
                                                 </Border>
-
-                                                <Button Grid.Column="5"
-                                                        Content="+0.5 kg"
-                                                        Tag="{Binding}"
-                                                        Height="26"
-                                                        Padding="8,0"
-                                                        FontSize="11.5"
-                                                        FontWeight="SemiBold"
-                                                        Foreground="{StaticResource PrimaryBlueBrush}"
-                                                        Background="#EFF6FF"
-                                                        BorderThickness="0"
-                                                        Cursor="Hand"
-                                                        Click="btn_TangNuaKg_Click">
-                                                    <Button.Template>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border Background="{TemplateBinding Background}"
-                                                                    CornerRadius="5"
-                                                                    Padding="{TemplateBinding Padding}">
-                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                            </Border>
-                                                        </ControlTemplate>
-                                                    </Button.Template>
-                                                </Button>
                                             </Grid>
 
-                                            <!-- Hàng dưới: Số lượng kg (DECIMAL 10,3), Đơn giá khóa cứng (IsReadOnly=True), Thành tiền -->
+                                            <!-- Hàng dưới: Số lượng kg (DECIMAL 10,3), nút +0.5 kg, Đơn giá khóa cứng (IsReadOnly=True), Thành tiền -->
                                             <Grid Grid.Row="2">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
@@ -322,6 +299,52 @@
                                                                Foreground="{StaticResource TextSecondaryBrush}"
                                                                VerticalAlignment="Center"
                                                                Margin="6,0,0,0" />
+                                                    <Button Content="−"
+                                                            Tag="{Binding}"
+                                                            Width="28"
+                                                            Height="28"
+                                                            Margin="10,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            FontSize="14"
+                                                            FontWeight="Bold"
+                                                            Foreground="#475569"
+                                                            Background="#F1F5F9"
+                                                            BorderThickness="0"
+                                                            Cursor="Hand"
+                                                            ToolTip="Giảm 0.5 kg"
+                                                            Click="btn_GiamNuaKg_Click">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}"
+                                                                        CornerRadius="5">
+                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                    <Button Content="+"
+                                                            Tag="{Binding}"
+                                                            Width="28"
+                                                            Height="28"
+                                                            Margin="4,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            FontSize="14"
+                                                            FontWeight="Bold"
+                                                            Foreground="{StaticResource PrimaryBlueBrush}"
+                                                            Background="#EFF6FF"
+                                                            BorderThickness="0"
+                                                            Cursor="Hand"
+                                                            ToolTip="Tăng 0.5 kg"
+                                                            Click="btn_TangNuaKg_Click">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}"
+                                                                        CornerRadius="5">
+                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
                                                 </StackPanel>
 
                                                 <!-- Đơn giá khóa cứng hoàn toàn, bỏ gạch chân sửa tay -->

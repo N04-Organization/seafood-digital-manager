@@ -162,6 +162,14 @@
                             <TextBlock Text="(Ký và ghi rõ họ tên)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,2,0,42" />
                         </StackPanel>
                     </Grid>
+
+                    <TextBlock x:Name="lbl_CauChaoCuoiIn"
+                               Text="Cảm ơn quý khách! Hẹn gặp lại."
+                               FontSize="12"
+                               FontStyle="Italic"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               HorizontalAlignment="Center"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
         </ScrollViewer>

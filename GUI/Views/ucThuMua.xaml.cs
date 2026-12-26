@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -347,7 +347,7 @@ public partial class ucThuMua : UserControl
         if (TryParseNgayNhanh(e.Text, out DateTime ngay))
         {
             bool trongGioiHan = (!dtp_NgayMua.DisplayDateStart.HasValue || ngay >= dtp_NgayMua.DisplayDateStart.Value.Date)
-                             && (!dtp_NgayMua.DisplayDateEnd.HasValue || ngay <= dtp_NgayMua.DisplayDateEnd.Value.Date);
+                && (!dtp_NgayMua.DisplayDateEnd.HasValue || ngay <= dtp_NgayMua.DisplayDateEnd.Value.Date);
             if (trongGioiHan)
             {
                 dtp_NgayMua.SelectedDate = ngay;
@@ -376,7 +376,7 @@ public partial class ucThuMua : UserControl
         if (TryParseNgayNhanh(raw, out DateTime ngay))
         {
             bool trongGioiHan = (!dp.DisplayDateStart.HasValue || ngay >= dp.DisplayDateStart.Value.Date)
-                             && (!dp.DisplayDateEnd.HasValue || ngay <= dp.DisplayDateEnd.Value.Date);
+                && (!dp.DisplayDateEnd.HasValue || ngay <= dp.DisplayDateEnd.Value.Date);
             if (trongGioiHan)
             {
                 if (dp.SelectedDate != ngay)
@@ -397,91 +397,26 @@ public partial class ucThuMua : UserControl
             DatConTroCuoiDatePicker(dp);
     }
 
-    // Thêm nhanh Thương lái / Hộ nuôi mới trực tiếp vào SQL Server
+    // Thêm nhanh Thương lái / Hộ nuôi mới qua popup frmThemDoiTac (đảm bảo validate SĐT & STK đồng bộ)
     private async void btn_ThemNhanhNCC_Click(object sender, RoutedEventArgs e)
     {
-        Window dlg = new()
+        frmThemDoiTac popup = new(laNhaCungCap: true)
         {
-            Title = "Thêm nhanh Thương lái / Hộ nuôi",
-            Width = 420,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            ResizeMode = ResizeMode.NoResize,
-            Owner = Window.GetWindow(this),
-            Background = System.Windows.Media.Brushes.White
+            Owner = Window.GetWindow(this)
         };
 
-        StackPanel sp = new() { Margin = new Thickness(20) };
-        sp.Children.Add(new TextBlock { Text = "Tên thương lái / Hộ nuôi *", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
-        TextBox txtTen = new() { Height = 32, Padding = new Thickness(8, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
-        sp.Children.Add(txtTen);
-
-        sp.Children.Add(new TextBlock { Text = "Phân loại", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
-        ComboBox cboLoai = new()
-        {
-            Height = 32,
-            Margin = new Thickness(0, 0, 0, 10),
-            DisplayMemberPath = "Value",
-            SelectedValuePath = "Key",
-            ItemsSource = new List<KeyValuePair<string, string>>
-            {
-                new("ThuongLai", "Thương lái"),
-                new("HoNuoi", "Hộ nuôi")
-            },
-            SelectedIndex = 0
-        };
-        sp.Children.Add(cboLoai);
-
-        sp.Children.Add(new TextBlock { Text = "Số điện thoại", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
-        TextBox txtSdt = new() { Height = 32, Padding = new Thickness(8, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
-        sp.Children.Add(txtSdt);
-
-        sp.Children.Add(new TextBlock { Text = "Địa chỉ", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
-        TextBox txtDiaChi = new() { Height = 32, Padding = new Thickness(8, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 16) };
-        sp.Children.Add(txtDiaChi);
-
-        StackPanel nutBar = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        Button btnHuy = new() { Content = "Hủy", Width = 80, Height = 32, Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
-        Button btnLuu = new() { Content = "Lưu mới", Width = 96, Height = 32, IsDefault = true };
-        btnLuu.Click += (_, _) =>
-        {
-            if (string.IsNullOrWhiteSpace(txtTen.Text))
-            {
-                MessageBox.Show("Vui lòng nhập tên Thương lái / Hộ nuôi.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
-                txtTen.Focus();
-                return;
-            }
-            dlg.DialogResult = true;
-        };
-        nutBar.Children.Add(btnHuy);
-        nutBar.Children.Add(btnLuu);
-        sp.Children.Add(nutBar);
-        dlg.Content = sp;
-        dlg.Loaded += (_, _) => txtTen.Focus();
-
-        if (dlg.ShowDialog() != true) return;
+        if (popup.ShowDialog() != true || !popup.MaDoiTacKetQua.HasValue)
+            return;
 
         try
         {
-            SaveNhaCungCapRequest req = new(
-                MaNCC: null,
-                TenNCC: txtTen.Text.Trim(),
-                LoaiNCC: cboLoai.SelectedValue as string ?? "ThuongLai",
-                SoDienThoai: string.IsNullOrWhiteSpace(txtSdt.Text) ? null : txtSdt.Text.Trim(),
-                DiaChi: string.IsNullOrWhiteSpace(txtDiaChi.Text) ? null : txtDiaChi.Text.Trim(),
-                SoTaiKhoan: null,
-                NganHang: null,
-                TrangThai: true);
-
-            CreatedIdResponse res = await ApiClient.Instance.SaveSupplierAsync(req);
             await KhoDuLieuChung.NapTuApiAsync();
-            NapDanhSachNhaCungCap(res.Id);
+            NapDanhSachNhaCungCap(popup.MaDoiTacKetQua.Value);
             _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
-            MessageBox.Show($"Đã thêm mới \"{req.TenNCC}\" và chọn sẵn vào phiếu!", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Không thể thêm thương lái", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "Không thể làm mới danh sách nhà cung cấp", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -554,12 +489,30 @@ public partial class ucThuMua : UserControl
         if (daCo is not null)
         {
             decimal slMoi = Math.Round(daCo.SoLuongDecimal + soLuong, 3);
-            decimal thanhTienMoi = Math.Round(slMoi * donGia, 0, MidpointRounding.AwayFromZero);
+            decimal donGiaApDung = donGia;
+
+            if (daCo.DonGiaDecimal != donGia)
+            {
+                MessageBoxResult chon = MessageBox.Show(
+                    $"Mặt hàng \"{sp.TenMH}\" đã có trong phiếu ({daCo.SoLuongDecimal:0.###} kg × {daCo.DonGiaDecimal:N0} đ).\n" +
+                    $"Bạn vừa nhập thêm {soLuong:0.###} kg với đơn giá mới {donGia:N0} đ.\n\n" +
+                    "• Chọn YES: Gộp số lượng và áp dụng đơn giá MỚI cho cả dòng.\n" +
+                    "• Chọn NO: Gộp số lượng và giữ đơn giá CŨ.\n" +
+                    "• Chọn CANCEL: Hủy thao tác thêm.",
+                    "Chênh lệch đơn giá khi gộp mặt hàng",
+                    MessageBoxButton.YesNoCancel,
+                    MessageBoxImage.Warning);
+
+                if (chon == MessageBoxResult.Cancel) return;
+                if (chon == MessageBoxResult.No) donGiaApDung = daCo.DonGiaDecimal;
+            }
+
+            decimal thanhTienMoi = Math.Round(slMoi * donGiaApDung, 0, MidpointRounding.AwayFromZero);
             daCo.SoLuongDecimal = slMoi;
-            daCo.DonGiaDecimal = donGia;
+            daCo.DonGiaDecimal = donGiaApDung;
             daCo.ThanhTienDecimal = thanhTienMoi;
             daCo.Soluong = (double)slMoi;
-            daCo.Giabanngay = donGia.ToString("N0");
+            daCo.Giabanngay = donGiaApDung.ToString("N0");
             daCo.Thanhtien = thanhTienMoi.ToString("N0");
             dg_Thumua.Items.Refresh();
         }
@@ -591,6 +544,7 @@ public partial class ucThuMua : UserControl
         for (int i = 0; i < _dsChiTiet.Count; i++)
             _dsChiTiet[i].STT = i + 1;
 
+        decimal tongCu = _tongTienPhieu;
         _tongTienPhieu = _dsChiTiet.Sum(x => x.ThanhTienDecimal);
         decimal tongKg = _dsChiTiet.Sum(x => x.SoLuongDecimal);
 
@@ -600,9 +554,20 @@ public partial class ucThuMua : UserControl
         btn_Hoanthanhphieu.IsEnabled = _dsChiTiet.Count > 0;
 
         string? httt = cbo_HinhThucTT.SelectedValue as string;
-        txt_DaThanhToan.Text = httt == PaymentMethods.GhiNo
-            ? "0"
-            : _tongTienPhieu.ToString("0", CultureInfo.InvariantCulture);
+        if (httt == PaymentMethods.GhiNo || _tongTienPhieu == 0m)
+        {
+            txt_DaThanhToan.Text = "0";
+            return;
+        }
+
+        string cleanDaTT = new(txt_DaThanhToan.Text.Where(char.IsDigit).ToArray());
+        bool coSoHopLe = decimal.TryParse(cleanDaTT, NumberStyles.Integer, CultureInfo.InvariantCulture, out decimal daTTCu);
+
+        // Giữ nguyên số tiền trả một phần mà người dùng đã tự nhập; chỉ tự điền lại khi đang trả đủ, ô trống hoặc vượt tổng mới
+        if (!coSoHopLe || daTTCu == tongCu || daTTCu > _tongTienPhieu)
+        {
+            txt_DaThanhToan.Text = _tongTienPhieu.ToString("0", CultureInfo.InvariantCulture);
+        }
     }
 
     private void btn_XoaDong_Click(object sender, RoutedEventArgs e)
@@ -736,9 +701,9 @@ public partial class ucThuMua : UserControl
         string tenHttt = TenHinhThucTT(httt);
 
         bool laNhapBu = SessionContext.IsOwner
-                     && chk_NhapBuNgayCu.IsChecked == true
-                     && dtp_NgayMua.SelectedDate.HasValue
-                     && dtp_NgayMua.SelectedDate.Value.Date < DateTime.Today;
+            && chk_NhapBuNgayCu.IsChecked == true
+            && dtp_NgayMua.SelectedDate.HasValue
+            && dtp_NgayMua.SelectedDate.Value.Date < DateTime.Today;
 
         DateTime? ngayChon = null;
         string? ghiChuGuiApi = string.IsNullOrWhiteSpace(txt_GhiChuThuMua.Text) ? null : txt_GhiChuThuMua.Text.Trim();
@@ -769,10 +734,10 @@ public partial class ucThuMua : UserControl
             }
 
             if (MessageBox.Show(
-                    $"XÁC NHẬN NHẬP BÙ NGÀY CŨ cho [{ncc.TenNCC}]?\n• Ngày ghi nhận phiếu: {ngayBu:dd/MM/yyyy} (lập thực tế lúc {DateTime.Now:dd/MM/yyyy HH:mm})\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} đ\n• Lý do: {ghiChuGuiApi}\n\nHệ thống sẽ lưu phiếu theo ngày {ngayBu:dd/MM/yyyy}, tự đóng dấu kiểm toán vào ghi chú & khóa lại về ngày hôm nay.",
-                    "Xác nhận Lưu & In phiếu nhập bù",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                $"XÁC NHẬN NHẬP BÙ NGÀY CŨ cho [{ncc.TenNCC}]?\n• Ngày ghi nhận phiếu: {ngayBu:dd/MM/yyyy} (lập thực tế lúc {DateTime.Now:dd/MM/yyyy HH:mm})\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} đ\n• Lý do: {ghiChuGuiApi}\n\nHệ thống sẽ lưu phiếu theo ngày {ngayBu:dd/MM/yyyy}, tự đóng dấu kiểm toán vào ghi chú & khóa lại về ngày hôm nay.",
+                "Xác nhận Lưu & In phiếu nhập bù",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes)
             {
                 return;
             }
@@ -784,10 +749,10 @@ public partial class ucThuMua : UserControl
         else
         {
             if (MessageBox.Show(
-                    $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Ngày lập phiếu: {DateTime.Today:dd/MM/yyyy}\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} đ\n\nHệ thống sẽ lưu phiếu, cập nhật tồn kho bể & mở bản xem trước in phiếu.",
-                    "Xác nhận Lưu & In phiếu",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question) != MessageBoxResult.Yes)
+                $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Ngày lập phiếu: {DateTime.Today:dd/MM/yyyy}\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} đ\n\nHệ thống sẽ lưu phiếu, cập nhật tồn kho bể & mở bản xem trước in phiếu.",
+                "Xác nhận Lưu & In phiếu",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question) != MessageBoxResult.Yes)
             {
                 return;
             }
@@ -894,7 +859,7 @@ public partial class ucThuMua : UserControl
             return;
         }
 
-        string tagBu = phieu.LaNhapBu ? "  •  [PHIẾU NHẬP BÙ]" : string.Empty;
+        string tagBu = phieu.LaNhapBu ? " • [PHIẾU NHẬP BÙ]" : string.Empty;
         string ghiChuPhu = !string.IsNullOrWhiteSpace(phieu.GhiChu) ? $" — {phieu.GhiChu}" : string.Empty;
         lbl_TieuDeChiTietLichSu.Text = $"Chi tiết phiếu {phieu.SoPhieu} — {phieu.TenNCC} ({phieu.TongTienHienThi}){tagBu}{ghiChuPhu}";
         try
@@ -952,6 +917,61 @@ public partial class ucThuMua : UserControl
         }
     }
 
+    private string? HoiLyDoHuyPhieu(string soPhieu, string tongTien)
+    {
+        Window dlg = new()
+        {
+            Title = $"Hủy phiếu thu mua {soPhieu}",
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            Owner = Window.GetWindow(this),
+            Background = Brushes.White
+        };
+
+        StackPanel sp = new() { Margin = new Thickness(18) };
+        sp.Children.Add(new TextBlock
+        {
+            Text = $"Hủy phiếu {soPhieu} ({tongTien}) sẽ hoàn lại tồn kho bể và công nợ NCC.\nVui lòng nhập lý do hủy phiếu:",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+
+        TextBox txtLyDo = new()
+        {
+            Height = 64,
+            TextWrapping = TextWrapping.Wrap,
+            AcceptsReturn = false,
+            Padding = new Thickness(6),
+            Margin = new Thickness(0, 0, 0, 12)
+        };
+        sp.Children.Add(txtLyDo);
+
+        StackPanel nutBar = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        Button btnHuy = new() { Content = "Đóng", Width = 80, Height = 30, Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
+        Button btnXacNhan = new() { Content = "Xác nhận hủy", Width = 110, Height = 30, IsDefault = true };
+        btnXacNhan.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(txtLyDo.Text))
+            {
+                MessageBox.Show("Vui lòng nhập lý do hủy phiếu.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txtLyDo.Focus();
+                return;
+            }
+            dlg.DialogResult = true;
+        };
+
+        nutBar.Children.Add(btnHuy);
+        nutBar.Children.Add(btnXacNhan);
+        sp.Children.Add(nutBar);
+
+        dlg.Content = sp;
+        dlg.Loaded += (_, _) => txtLyDo.Focus();
+
+        return dlg.ShowDialog() == true ? txtLyDo.Text.Trim() : null;
+    }
+
     private async void btn_HuyPhieuCu_Click(object sender, RoutedEventArgs e)
     {
         if (_dangHuyPhieuCu) return;
@@ -974,20 +994,14 @@ public partial class ucThuMua : UserControl
             return;
         }
 
-        if (MessageBox.Show(
-                $"Bạn có chắc chắn muốn hủy phiếu {phieu.SoPhieu} ({phieu.TongTienHienThi})?\nHệ thống sẽ hoàn lại tồn kho bể và công nợ nhà cung cấp.",
-                "Xác nhận hủy phiếu thu mua",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes)
-        {
-            return;
-        }
+        string? lyDo = HoiLyDoHuyPhieu(phieu.SoPhieu, phieu.TongTienHienThi);
+        if (string.IsNullOrWhiteSpace(lyDo)) return;
 
         _dangHuyPhieuCu = true;
         btn_HuyPhieuCu.IsEnabled = false;
         try
         {
-            await ApiClient.Instance.CancelProcurementAsync(phieu.MaPTM, "Hủy phiếu thu mua do nhập nhầm");
+            await ApiClient.Instance.CancelProcurementAsync(phieu.MaPTM, lyDo);
             await KhoDuLieuChung.NapTuApiAsync();
             await TaiLichSuPhieuTuApiAsync();
             MessageBox.Show($"Đã hủy phiếu {phieu.SoPhieu} thành công!", "Hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -1070,10 +1084,10 @@ public partial class ucThuMua : UserControl
                     : e.Key;
 
         ComboBox? openCombo = cbo_Thuonglai.IsDropDownOpen ? cbo_Thuonglai
-                            : cbo_MatHang.IsDropDownOpen ? cbo_MatHang
-                            : cbo_HinhThucTT.IsDropDownOpen ? cbo_HinhThucTT
-                            : cbo_LocThuongLai.IsDropDownOpen ? cbo_LocThuongLai
-                            : null;
+            : cbo_MatHang.IsDropDownOpen ? cbo_MatHang
+            : cbo_HinhThucTT.IsDropDownOpen ? cbo_HinhThucTT
+            : cbo_LocThuongLai.IsDropDownOpen ? cbo_LocThuongLai
+            : null;
         if (openCombo is not null)
         {
             if (phim is Key.Down or Key.Up && openCombo.Items.Count > 0)
@@ -1520,7 +1534,7 @@ public class PhieuThuMuaRowView
         DaHuy = dto.TrangThai == 2;
 
         bool ghiChuCoNhapBu = !string.IsNullOrWhiteSpace(dto.GhiChu)
-                           && dto.GhiChu.Contains("[Nhập bù", StringComparison.OrdinalIgnoreCase);
+            && dto.GhiChu.Contains("[Nhập bù", StringComparison.OrdinalIgnoreCase);
 
         bool lechNgaySoPhieu = false;
         if (!string.IsNullOrWhiteSpace(dto.SoPhieu)

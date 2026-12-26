@@ -83,9 +83,35 @@ public interface IFinanceService
     Task<IReadOnlyList<KiemToanSoDuDto>> GetBalanceAuditAsync(CancellationToken ct = default);
 }
 
+public interface IAuditLogService
+{
+    Task WriteAsync(
+        int? maND,
+        string? tenDangNhap,
+        string? hoTen,
+        string phanHe,
+        string hanhDong,
+        string? doiTuong,
+        string moTa,
+        string mucDo = AuditLevels.Info,
+        CancellationToken ct = default);
+
+    Task<IReadOnlyList<AuditLogDto>> QueryAsync(
+        DateTime? fromDate,
+        DateTime? toDate,
+        string? phanHe,
+        string? mucDo,
+        string? keyword,
+        int top = 200,
+        CancellationToken ct = default);
+}
+
 public interface ISystemMaintenanceService
 {
     Task<SystemInfoDto> GetSystemInfoAsync(CancellationToken ct = default);
-    Task<BackupDatabaseResponse> BackupDatabaseAsync(BackupDatabaseRequest request, CancellationToken ct = default);
-    Task RestoreDatabaseAsync(RestoreDatabaseRequest request, CancellationToken ct = default);
+    Task<BackupDatabaseResponse> BackupDatabaseAsync(int maChuSoHuu, string username, BackupDatabaseRequest request, CancellationToken ct = default);
+    Task RestoreDatabaseAsync(int maChuSoHuu, string username, RestoreDatabaseRequest request, CancellationToken ct = default);
+    Task<(Stream FileStream, string FileName)> OpenBackupForDownloadAsync(string fileName, CancellationToken ct = default);
+    Task<BackupFileDto> UploadBackupAsync(int maChuSoHuu, string username, string fileName, Stream content, CancellationToken ct = default);
+    Task DeleteBackupAsync(int maChuSoHuu, string username, string fileName, CancellationToken ct = default);
 }
