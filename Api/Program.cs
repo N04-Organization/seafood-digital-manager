@@ -83,12 +83,12 @@ builder.Services.AddCors(options =>
         policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 });
 
-// DI Registration (Giai đoạn 1: Dapper gọi SP V3; Giai đoạn 2: chỉ cần đổi sang CSharp*Service)
+// DI Registration (Đối tác & Thu mua đã chuyển sang CSharp*Service thuần backend; các phân hệ khác dùng Dapper gọi SP V3)
 builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
 builder.Services.AddScoped<IAuthService, SpAuthService>();
 builder.Services.AddScoped<ICatalogService, SpCatalogService>();
-builder.Services.AddScoped<IPartnerService, SpPartnerService>();
-builder.Services.AddScoped<IProcurementService, SpProcurementService>();
+builder.Services.AddScoped<IPartnerService, CSharpPartnerService>();
+builder.Services.AddScoped<IProcurementService, CSharpProcurementService>();
 builder.Services.AddScoped<IOrderService, SpOrderService>();
 builder.Services.AddScoped<IInventoryService, SpInventoryService>();
 builder.Services.AddScoped<IFinanceService, SpFinanceService>();
