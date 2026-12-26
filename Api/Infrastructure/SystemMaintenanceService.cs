@@ -69,7 +69,7 @@ public sealed partial class SystemMaintenanceService : ISystemMaintenanceService
             throw new BusinessException("INVALID_BACKUP_NAME", "Tên tệp sao lưu chỉ được chứa chữ cái, chữ số, dấu gạch dưới (_), gạch ngang (-) và dấu chấm (.).");
         }
 
-        string fullPath = Path.Combine(backupDir, rawName);
+        string fullPath = CombineSqlServerPath(backupDir, rawName);
 
         await using var conn = _dbFactory.CreateConnection();
         string quotedDb = $"[{dbName.Replace("]", "]]")}]";
@@ -130,6 +130,13 @@ public sealed partial class SystemMaintenanceService : ISystemMaintenanceService
             throw new BusinessException("INVALID_RESTORE_EXT", "Tệp phục hồi phải có phần mở rộng .bak.");
         }
 
+        if (fullPath.StartsWith("\\\\", StringComparison.Ordinal)
+            || fullPath.StartsWith("//", StringComparison.Ordinal)
+            || fullPath.Contains("..", StringComparison.Ordinal))
+        {
+            throw new BusinessException("INVALID_RESTORE_PATH", "Đường dẫn tệp phục hồi không hợp lệ (không chấp nhận đường dẫn mạng UNC hoặc ký tự '..').", 400);
+        }
+
         SqlConnectionStringBuilder csb = new(_connectionString);
         string dbName = string.IsNullOrWhiteSpace(csb.InitialCatalog) ? "QuanLyThuyHaiSan" : csb.InitialCatalog;
         string quotedDb = $"[{dbName.Replace("]", "]]")}]";
@@ -141,6 +148,20 @@ public sealed partial class SystemMaintenanceService : ISystemMaintenanceService
 
         await using SqlConnection masterConn = new(csb.ConnectionString);
         await masterConn.OpenAsync(ct);
+
+        string? sqlDefaultDir = await masterConn.ExecuteScalarAsync<string?>(new CommandDefinition(
+            "SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS NVARCHAR(400));",
+            cancellationToken: ct));
+        string allowedBackupDir = ResolveBackupDirectory(sqlDefaultDir);
+
+        bool pathAllowed = await IsAuthorizedRestorePathAsync(masterConn, dbName, allowedBackupDir, fullPath, ct);
+        if (!pathAllowed)
+        {
+            throw new BusinessException(
+                "RESTORE_PATH_NOT_ALLOWED",
+                "Chỉ được phục hồi tệp sao lưu (.bak) nằm trong thư mục sao lưu hợp lệ hoặc lịch sử sao lưu của CSDL này.",
+                403);
+        }
 
         bool existsOnSql = await CheckFileExistsOnSqlServerAsync(masterConn, fullPath, ct);
         if (!existsOnSql && !File.Exists(fullPath))
@@ -180,14 +201,59 @@ public sealed partial class SystemMaintenanceService : ISystemMaintenanceService
 
     private static string ResolveBackupDirectory(string? sqlDefaultDir)
     {
-        if (!string.IsNullOrWhiteSpace(sqlDefaultDir) && Directory.Exists(sqlDefaultDir))
+        if (!string.IsNullOrWhiteSpace(sqlDefaultDir))
         {
-            return sqlDefaultDir.TrimEnd('\\');
+            return sqlDefaultDir.Trim().TrimEnd('\\', '/');
         }
 
         string fallback = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SeafoodDigitalManager", "Backups");
         Directory.CreateDirectory(fallback);
         return fallback;
+    }
+
+    private static string CombineSqlServerPath(string backupDir, string fileName)
+    {
+        return backupDir.StartsWith('/')
+            ? $"{backupDir.TrimEnd('/')}/{fileName}"
+            : Path.Combine(backupDir, fileName);
+    }
+
+    private static async Task<bool> IsAuthorizedRestorePathAsync(
+        SqlConnection masterConn,
+        string dbName,
+        string allowedBackupDir,
+        string fullPath,
+        CancellationToken ct)
+    {
+        string fileName = Path.GetFileName(fullPath.Replace('\\', '/'));
+        if (SafeFileNameRegex().IsMatch(fileName))
+        {
+            string expectedPath = CombineSqlServerPath(allowedBackupDir, fileName);
+            if (string.Equals(fullPath.Replace('\\', '/'), expectedPath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        try
+        {
+            const string msdbSql = """
+                SELECT COUNT(1)
+                FROM msdb.dbo.backupset bs
+                INNER JOIN msdb.dbo.backupmediafamily bmf ON bs.media_set_id = bmf.media_set_id
+                WHERE bs.database_name = @DbName
+                  AND bs.type = 'D'
+                  AND bmf.physical_device_name = @FilePath;
+                """;
+
+            int matched = await masterConn.ExecuteScalarAsync<int>(new CommandDefinition(
+                msdbSql, new { DbName = dbName, FilePath = fullPath }, cancellationToken: ct));
+            return matched > 0;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static async Task<bool> CheckFileExistsOnSqlServerAsync(SqlConnection conn, string fullPath, CancellationToken ct)
