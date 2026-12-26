@@ -81,7 +81,7 @@ public partial class winHoaDonThanhToan : Window
             lbl_GhiChuPhieu.Visibility = Visibility.Visible;
         }
 
-        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu, _chungTu.KhachHang);
+        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu);
         lbl_MaSoHoaDon.Text = _chungTu.MaChungTu;
         lbl_NoiDungCKQr.Text = noiDungCK;
         pnl_KhoiVietQr.Visibility = (_laChuyenKhoan || cfg.InKemMaVietQR) ? Visibility.Visible : Visibility.Collapsed;
@@ -142,7 +142,7 @@ public partial class winHoaDonThanhToan : Window
 
     private void TaoMaQRThanhToan()
     {
-        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu, _chungTu.KhachHang);
+        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu);
         string chuoiVietQR = VietQRBLL.TaoChuoiVietQR(
             VietQRBLL.MaNganHangMacDinh,
             VietQRBLL.SoTaiKhoanMacDinh,

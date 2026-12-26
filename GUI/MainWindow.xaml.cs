@@ -34,7 +34,7 @@ public partial class MainWindow : Window
             [btn_NavDonHang]  = (typeof(ucDonHang), () => new ucDonHang()),
             [btn_NavDoiTac]   = (typeof(ucDoiTac), TaoManHinhDoiTac),
             [btn_NavCongNo]   = (typeof(ucCongNoThuChi), () => new ucCongNoThuChi()),
-            [btn_NavBaoCao]   = (typeof(ucBaoCao), () => new ucBaoCao()),
+            [btn_NavBaoCao]   = (typeof(ucBaoCao), TaoManHinhBaoCao),
             [btn_NavHeThong]  = (typeof(ucHeThong), () => new ucHeThong())
         };
 
@@ -107,6 +107,21 @@ public partial class MainWindow : Window
             }
         };
         return dt;
+    }
+
+    private UserControl TaoManHinhBaoCao()
+    {
+        ucBaoCao bc = new();
+        bc.YeuCauMoDoiSoat += (_, _) =>
+        {
+            if (btn_NavHeThong.Visibility != Visibility.Visible) return;
+            if (LayManHinh(_dsManHinh[btn_NavHeThong]) is ucHeThong ht)
+            {
+                ChuyenManHinh(ht, btn_NavHeThong);
+                ht.MoTabKetNoi();
+            }
+        };
+        return bc;
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)

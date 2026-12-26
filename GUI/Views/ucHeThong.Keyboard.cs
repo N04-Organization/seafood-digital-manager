@@ -60,23 +60,21 @@ public partial class ucHeThong
     private void FocusNoiDungDauTabHienTai()
     {
         if (tab_HeThong.SelectedItem == tab_TaiKhoan) FocusControl(txt_TimUser);
-        else if (tab_HeThong.SelectedItem == tab_BackupRestore) FocusControl(txt_GhiChuBackup);
+        else if (tab_HeThong.SelectedItem == tab_BackupRestore) btn_ThucHienBackup.Focus();
         else if (tab_HeThong.SelectedItem == tab_CauHinh) FocusControl(txt_CfgTenCuaHang);
         else if (tab_HeThong.SelectedItem == tab_NhatKy) FocusControl(txt_TimAudit);
+        else if (tab_HeThong.SelectedItem == tab_KetNoi) btn_CauHinhLan.Focus();
     }
 
     private void UcHeThong_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (cbo_LocVaiTroUser.IsDropDownOpen || cbo_NganHang.IsDropDownOpen || cbo_KhoGiayIn.IsDropDownOpen
-            || cbo_AuditPhanHe.IsDropDownOpen || cbo_AuditMucDo.IsDropDownOpen)
-        {
+        if (cbo_NganHang.IsDropDownOpen || cbo_KhoGiayIn.IsDropDownOpen || cbo_AuditPhanHe.IsDropDownOpen)
             return;
-        }
 
         if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter))
             return;
 
-        TabItem[] tabs = [tab_TaiKhoan, tab_BackupRestore, tab_CauHinh, tab_NhatKy];
+        TabItem[] tabs = [tab_TaiKhoan, tab_BackupRestore, tab_CauHinh, tab_NhatKy, tab_KetNoi];
         int tabIdx = Array.FindIndex(tabs, t => t.IsFocused);
         if (tabIdx >= 0)
         {
@@ -110,7 +108,7 @@ public partial class ucHeThong
 
     private void XuLyPhimTabTaiKhoan(KeyEventArgs e)
     {
-        Control[] toolbar = [txt_TimUser, btn_LocTatCa, btn_LocHoatDong, btn_LocDaKhoa, cbo_LocVaiTroUser, btn_XemQuyenVaiTro, btn_TaiUser, btn_TaoMoiUser];
+        Control[] toolbar = [txt_TimUser, chk_HienDaKhoa, btn_XemQuyenVaiTro, btn_TaiUser, btn_TaoMoiUser];
         int idx = Array.FindIndex(toolbar, c => c.IsKeyboardFocusWithin);
         if (idx >= 0)
         {
@@ -120,9 +118,9 @@ public partial class ucHeThong
                 FocusDataGridRow(dg_NguoiDung, Math.Max(0, dg_NguoiDung.SelectedIndex));
                 e.Handled = true;
             }
-            else if (e.Key is Key.Left or Key.Right)
+            else if (e.Key is Key.Left or Key.Right && FocusControlNgang(toolbar, idx, e.Key))
             {
-                if (FocusControlNgang(toolbar, idx, e.Key)) e.Handled = true;
+                e.Handled = true;
             }
             return;
         }
@@ -151,41 +149,20 @@ public partial class ucHeThong
 
     private void XuLyPhimTabBackup(KeyEventArgs e)
     {
-        Control[] topRow = [btn_CauHinhLanTab2, btn_KiemTraKetNoi, btn_TaiThongTinSql];
-        int tIdx = Array.FindIndex(topRow, c => c.IsKeyboardFocusWithin);
-        if (tIdx >= 0)
+        Control[] actions = [btn_ThucHienBackup, btn_MoThuMucBackup, btn_TaiThongTinSql, txt_DuongDanRestore, btn_ChonTepRestore, btn_ThucHienRestore];
+        int idx = Array.FindIndex(actions, c => c.IsKeyboardFocusWithin);
+        if (idx >= 0)
         {
             if (e.Key == Key.Up) { tab_BackupRestore.Focus(); e.Handled = true; }
-            else if (e.Key == Key.Down) { FocusControl(txt_GhiChuBackup); e.Handled = true; }
-            else if (e.Key is Key.Left or Key.Right && FocusControlNgang(topRow, tIdx, e.Key)) e.Handled = true;
-            return;
-        }
-
-        Control[] midInputs = [txt_GhiChuBackup, txt_DuongDanRestore, btn_ChonTepRestore];
-        int mIdx = Array.FindIndex(midInputs, c => c.IsKeyboardFocusWithin);
-        if (mIdx >= 0)
-        {
-            if (e.Key == Key.Up) { btn_TaiThongTinSql.Focus(); e.Handled = true; }
-            else if (e.Key == Key.Down)
-            {
-                FocusControl(mIdx == 0 ? btn_ThucHienBackup : (btn_ThucHienRestore.IsEnabled ? btn_ThucHienRestore : btn_ThucHienBackup));
-                e.Handled = true;
-            }
-            else if (e.Key is Key.Left or Key.Right && FocusControlNgang(midInputs, mIdx, e.Key)) e.Handled = true;
-            return;
-        }
-
-        Control[] actionRow = [btn_ThucHienBackup, btn_ThucHienRestore];
-        int aIdx = Array.FindIndex(actionRow, c => c.IsKeyboardFocusWithin);
-        if (aIdx >= 0)
-        {
-            if (e.Key == Key.Up) { FocusControl(aIdx == 0 ? txt_GhiChuBackup : txt_DuongDanRestore); e.Handled = true; }
             else if (e.Key == Key.Down && dg_DanhSachBackup.Items.Count > 0)
             {
                 FocusDataGridRow(dg_DanhSachBackup, Math.Max(0, dg_DanhSachBackup.SelectedIndex));
                 e.Handled = true;
             }
-            else if (e.Key is Key.Left or Key.Right && FocusControlNgang(actionRow, aIdx, e.Key)) e.Handled = true;
+            else if (e.Key is Key.Left or Key.Right && FocusControlNgang(actions, idx, e.Key))
+            {
+                e.Handled = true;
+            }
         }
     }
 
