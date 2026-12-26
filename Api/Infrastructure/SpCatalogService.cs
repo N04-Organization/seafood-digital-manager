@@ -1,6 +1,7 @@
 using System.Data;
 using Dapper;
 using Seafood.Api.Common;
+using Seafood.Api.Domain;
 using Seafood.Api.Services;
 using Seafood.Shared.Contracts;
 
@@ -24,17 +25,7 @@ public sealed class SpCatalogService : ICatalogService
     public async Task<int> SaveKhoBeAsync(int maChuSoHuu, SaveKhoBeRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaBe", request.MaBe);
-        p.Add("@TenBe", request.TenBe);
-        p.Add("@MoTa", request.MoTa);
-        p.Add("@TrangThai", request.TrangThai);
-        p.Add("@MaChuSoHuu", maChuSoHuu);
-        p.Add("@MaBe_Out", dbType: DbType.Int32, direction: ParameterDirection.Output);
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_LuuKhoBe_ChuSoHuu", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-        return p.Get<int>("@MaBe_Out");
+        return await CatalogBusinessHandler.SaveKhoBeAsync(conn, maChuSoHuu, request, ct);
     }
 
     public async Task<IReadOnlyList<NhomHangDto>> GetNhomHangAsync(CancellationToken ct = default)
@@ -49,18 +40,7 @@ public sealed class SpCatalogService : ICatalogService
     public async Task<int> SaveNhomHangAsync(int maChuSoHuu, SaveNhomHangRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaNhom", request.MaNhom);
-        p.Add("@TenNhom", request.TenNhom);
-        p.Add("@NguongKgGiaSi", request.NguongKgGiaSi);
-        p.Add("@MoTa", request.MoTa);
-        p.Add("@TrangThai", request.TrangThai);
-        p.Add("@MaChuSoHuu", maChuSoHuu);
-        p.Add("@MaNhom_Out", dbType: DbType.Int32, direction: ParameterDirection.Output);
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_LuuNhomHang_ChuSoHuu", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-        return p.Get<int>("@MaNhom_Out");
+        return await CatalogBusinessHandler.SaveNhomHangAsync(conn, maChuSoHuu, request, ct);
     }
 
     public async Task<IReadOnlyList<MatHangPosDto>> GetMatHangPosAsync(string? keyword, int? maNhom, CancellationToken ct = default)
@@ -107,58 +87,19 @@ public sealed class SpCatalogService : ICatalogService
     public async Task<int> CreateMatHangAsync(int maChuSoHuu, CreateMatHangRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaSKU", request.MaSKU);
-        p.Add("@TenMH", request.TenMH);
-        p.Add("@MaNhom", request.MaNhom);
-        p.Add("@MaBe", request.MaBe);
-        p.Add("@NguongTonToiThieu", request.NguongTonToiThieu);
-        p.Add("@GiaThuMua", request.GiaThuMua);
-        p.Add("@GiaBanSi", request.GiaBanSi);
-        p.Add("@GiaBanLe", request.GiaBanLe);
-        p.Add("@MaChuSoHuu", maChuSoHuu);
-        p.Add("@MaMH_Out", dbType: DbType.Int32, direction: ParameterDirection.Output);
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_TaoMatHangMoi_ChuSoHuu", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-        return p.Get<int>("@MaMH_Out");
+        return await CatalogBusinessHandler.CreateMatHangAsync(conn, maChuSoHuu, request, ct);
     }
 
     public async Task UpdateMatHangAsync(int maChuSoHuu, int maMH, UpdateMatHangRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_CapNhatMatHang_ChuSoHuu",
-            new
-            {
-                MaMH = maMH,
-                request.MaSKU,
-                request.TenMH,
-                request.MaNhom,
-                request.MaBe,
-                request.NguongTonToiThieu,
-                request.TrangThai,
-                MaChuSoHuu = maChuSoHuu
-            },
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: ct));
+        await CatalogBusinessHandler.UpdateMatHangAsync(conn, maChuSoHuu, maMH, request, ct);
     }
 
     public async Task UpdatePriceAsync(int maChuSoHuu, int maMH, UpdatePriceRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_CapNhatBangGia_ChuSoHuu",
-            new
-            {
-                MaMH = maMH,
-                request.GiaThuMua,
-                request.GiaBanSi,
-                request.GiaBanLe,
-                MaChuSoHuu = maChuSoHuu
-            },
-            commandType: CommandType.StoredProcedure,
-            cancellationToken: ct));
+        await CatalogBusinessHandler.UpdatePriceAsync(conn, maChuSoHuu, maMH, request, ct);
     }
 
     public async Task<IReadOnlyList<LichSuBangGiaDto>> GetLichSuBangGiaAsync(int maMH, CancellationToken ct = default)

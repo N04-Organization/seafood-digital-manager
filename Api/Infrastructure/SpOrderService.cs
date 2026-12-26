@@ -1,5 +1,7 @@
+
 using System.Data;
 using Dapper;
+using Seafood.Api.Domain;
 using Seafood.Api.Services;
 using Seafood.Shared.Contracts;
 
@@ -94,23 +96,7 @@ public sealed class SpOrderService : IOrderService
     public async Task<CreatedVoucherResponse> CreateAsync(int maNV, CreateHoaDonRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaKH", request.MaKH);
-        p.Add("@MaNV", maNV);
-        p.Add("@GiaoNgayTaiQuay", request.GiaoNgayTaiQuay);
-        p.Add("@NguoiGiaoHang", request.NguoiGiaoHang);
-        p.Add("@DaThanhToan", request.DaThanhToan);
-        p.Add("@HinhThucTT", request.HinhThucTT);
-        p.Add("@MaVietQR", request.MaVietQR);
-        p.Add("@GhiChu", request.GhiChu);
-        p.Add("@ChiTiet", TvpBuilder.ToChiTietBanHangTvp(request.ChiTiet));
-        p.Add("@MaHD_Out", dbType: DbType.Int64, direction: ParameterDirection.Output);
-        p.Add("@SoHoaDon_Out", dbType: DbType.String, size: 30, direction: ParameterDirection.Output);
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_LapHoaDonBanHang", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-
-        return new CreatedVoucherResponse(p.Get<long>("@MaHD_Out"), p.Get<string>("@SoHoaDon_Out"));
+        return await PosOrderBusinessHandler.CreateOrderAsync(conn, maNV, request, ct);
     }
 
     public async Task InspectWholesaleAsync(int maNV, long maHD, NghiemThuRequest request, CancellationToken ct = default)

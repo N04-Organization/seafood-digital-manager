@@ -5,6 +5,7 @@ using Microsoft.OpenApi.Models;
 using Seafood.Api.Infrastructure;
 using Seafood.Api.Middleware;
 using Seafood.Api.Services;
+using Seafood.Api.Testing;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -83,16 +84,32 @@ builder.Services.AddCors(options =>
         policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 });
 
-// DI Registration (Giai đoạn 1: Dapper gọi SP V3; Giai đoạn 2: chỉ cần đổi sang CSharp*Service)
-builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
-builder.Services.AddScoped<IAuthService, SpAuthService>();
-builder.Services.AddScoped<ICatalogService, SpCatalogService>();
-builder.Services.AddScoped<IPartnerService, SpPartnerService>();
-builder.Services.AddScoped<IProcurementService, SpProcurementService>();
-builder.Services.AddScoped<IOrderService, SpOrderService>();
-builder.Services.AddScoped<IInventoryService, SpInventoryService>();
-builder.Services.AddScoped<IFinanceService, SpFinanceService>();
-builder.Services.AddScoped<ISystemMaintenanceService, SystemMaintenanceService>();
+// DI Registration: hỗ trợ chuyển nhanh sang In-Memory Test Mode (ngắt SQL Server hoàn toàn) qua cấu hình UseInMemoryTestMode
+bool useInMemoryTestMode = builder.Configuration.GetValue<bool>("UseInMemoryTestMode");
+if (useInMemoryTestMode)
+{
+    builder.Services.AddSingleton<InMemoryTestStore>();
+    builder.Services.AddScoped<IAuthService, InMemoryAuthService>();
+    builder.Services.AddScoped<ICatalogService, InMemoryCatalogService>();
+    builder.Services.AddScoped<IPartnerService, InMemoryPartnerService>();
+    builder.Services.AddScoped<IProcurementService, InMemoryProcurementService>();
+    builder.Services.AddScoped<IOrderService, InMemoryOrderService>();
+    builder.Services.AddScoped<IInventoryService, InMemoryInventoryService>();
+    builder.Services.AddScoped<IFinanceService, InMemoryFinanceService>();
+    builder.Services.AddScoped<ISystemMaintenanceService, InMemorySystemMaintenanceService>();
+}
+else
+{
+    builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
+    builder.Services.AddScoped<IAuthService, SpAuthService>();
+    builder.Services.AddScoped<ICatalogService, SpCatalogService>();
+    builder.Services.AddScoped<IPartnerService, SpPartnerService>();
+    builder.Services.AddScoped<IProcurementService, SpProcurementService>();
+    builder.Services.AddScoped<IOrderService, SpOrderService>();
+    builder.Services.AddScoped<IInventoryService, SpInventoryService>();
+    builder.Services.AddScoped<IFinanceService, SpFinanceService>();
+    builder.Services.AddScoped<ISystemMaintenanceService, SystemMaintenanceService>();
+}
 
 var app = builder.Build();
 
@@ -108,7 +125,13 @@ app.UseCors("LanAndWeb");
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok", serverTime = DateTime.Now }));
+app.MapGet("/health", () => Results.Ok(new
+{
+    status = "ok",
+    mode = useInMemoryTestMode ? "IN_MEMORY_RAM" : "SQL_SERVER",
+    databaseConnected = !useInMemoryTestMode,
+    serverTime = DateTime.Now
+}));
 app.MapControllers();
 
 app.Run();
