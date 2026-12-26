@@ -569,6 +569,18 @@ public partial class ucBanHangPOS : UserControl
         }
     }
 
+    private void btn_GiamNuaKg_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: DongGioHangDTO dong })
+        {
+            decimal soLuongMoi = Math.Round(dong.SoLuongKg - 0.500m, 3);
+            dong.SoLuongKg = soLuongMoi < 0.500m ? 0.500m : soLuongMoi;
+            DongBoTextBoxSoLuong(dong);
+            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+            CapNhatTongKet();
+        }
+    }
+
     private void txt_SoLuongDecimal_Loaded(object sender, RoutedEventArgs e)
     {
         if (sender is TextBox tb)
