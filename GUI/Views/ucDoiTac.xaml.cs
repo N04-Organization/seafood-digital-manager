@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -85,11 +85,9 @@ public partial class ucDoiTac : UserControl
         _dangTaiDuLieu = true;
         try
         {
-            bool onlyActiveKh = chk_HienKHDaNgung.IsChecked != true;
-            bool onlyActiveNcc = chk_HienNCCDaNgung.IsChecked != true;
-
-            Task<List<KhachHangDto>> tKh = ApiClient.Instance.GetCustomersAsync(loai: null, onlyActive: onlyActiveKh);
-            Task<List<NhaCungCapDto>> tNcc = ApiClient.Instance.GetSuppliersAsync(onlyActive: onlyActiveNcc);
+            // Luôn tải đủ cả đối tác đã ngừng để KPI Phải thu / Phải trả không bỏ sót công nợ cũ
+            Task<List<KhachHangDto>> tKh = ApiClient.Instance.GetCustomersAsync(loai: null, onlyActive: false);
+            Task<List<NhaCungCapDto>> tNcc = ApiClient.Instance.GetSuppliersAsync(onlyActive: false);
             await Task.WhenAll(tKh, tNcc);
 
             _dsKhachHang = tKh.Result;
@@ -129,6 +127,10 @@ public partial class ucDoiTac : UserControl
         string loai = (cbo_LocLoaiKH.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? string.Empty;
 
         IEnumerable<KhachHangDto> q = _dsKhachHang;
+        if (chk_HienKHDaNgung.IsChecked != true)
+        {
+            q = q.Where(x => x.TrangThai);
+        }
         if (!string.IsNullOrEmpty(loai))
         {
             q = q.Where(x => string.Equals(x.LoaiKhachHang, loai, StringComparison.OrdinalIgnoreCase));
@@ -174,6 +176,10 @@ public partial class ucDoiTac : UserControl
         string loai = (cbo_LocLoaiNCC.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? string.Empty;
 
         IEnumerable<NhaCungCapDto> q = _dsNhaCungCap;
+        if (chk_HienNCCDaNgung.IsChecked != true)
+        {
+            q = q.Where(x => x.TrangThai);
+        }
         if (!string.IsNullOrEmpty(loai))
         {
             q = q.Where(x => string.Equals(x.LoaiNCC, loai, StringComparison.OrdinalIgnoreCase));
@@ -314,9 +320,9 @@ public partial class ucDoiTac : UserControl
         if (IsLoaded && !_dangDatLaiBoLoc) LocVaHienThiKhachHang();
     }
 
-    private async void chk_HienKHDaNgung_Changed(object sender, RoutedEventArgs e)
+    private void chk_HienKHDaNgung_Changed(object sender, RoutedEventArgs e)
     {
-        if (IsLoaded && !_dangDatLaiBoLoc) await TaiDuLieuAsync();
+        if (IsLoaded && !_dangDatLaiBoLoc) LocVaHienThiKhachHang();
     }
 
     private async void btn_LamMoiKH_Click(object sender, RoutedEventArgs e)
@@ -361,9 +367,9 @@ public partial class ucDoiTac : UserControl
         if (IsLoaded && !_dangDatLaiBoLoc) LocVaHienThiNhaCungCap();
     }
 
-    private async void chk_HienNCCDaNgung_Changed(object sender, RoutedEventArgs e)
+    private void chk_HienNCCDaNgung_Changed(object sender, RoutedEventArgs e)
     {
-        if (IsLoaded && !_dangDatLaiBoLoc) await TaiDuLieuAsync();
+        if (IsLoaded && !_dangDatLaiBoLoc) LocVaHienThiNhaCungCap();
     }
 
     private async void btn_LamMoiNCC_Click(object sender, RoutedEventArgs e)
@@ -404,12 +410,15 @@ public partial class ucDoiTac : UserControl
         tab_DoiTac.SelectedIndex = 0;
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_KhachHang.Focus());
     }
+
     private void btn_KpiPhaiThu_Click(object sender, RoutedEventArgs e) => YeuCauMoCongNo?.Invoke(0, null, null);
+
     private void btn_KpiNhaCungCap_Click(object sender, RoutedEventArgs e)
     {
         tab_DoiTac.SelectedIndex = 1;
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tab_NhaCungCap.Focus());
     }
+
     private void btn_KpiPhaiTra_Click(object sender, RoutedEventArgs e) => YeuCauMoCongNo?.Invoke(0, null, null);
 
     // --- ĐIỀU HƯỚNG BÀN PHÍM 4 CHIỀU (ĐỒNG BỘ TOÀN HỆ THỐNG) ---
@@ -457,8 +466,8 @@ public partial class ucDoiTac : UserControl
 
         // 1. ComboBox đang xổ danh sách: ↑/↓ xoay vòng đầu <-> cuối, Enter chốt, ←/→ đóng & chuyển ô
         ComboBox? openCombo = cbo_LocLoaiKH.IsDropDownOpen ? cbo_LocLoaiKH
-                            : cbo_LocLoaiNCC.IsDropDownOpen ? cbo_LocLoaiNCC
-                            : null;
+            : cbo_LocLoaiNCC.IsDropDownOpen ? cbo_LocLoaiNCC
+            : null;
         if (openCombo is not null)
         {
             if (phim is Key.Down or Key.Up && openCombo.Items.Count > 0)
