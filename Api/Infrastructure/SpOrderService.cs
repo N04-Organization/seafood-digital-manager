@@ -116,7 +116,7 @@ public sealed class SpOrderService : IOrderService
 
         await _audit.WriteAsync(
             maChuSoHuu, null, null, AuditModules.DonHang, "DUYET_HOAN_HANG", $"HD-{maHD}",
-            $"Duyệt hoàn hàng hóa đơn #{maHD} (thanh toán chốt: {request.DaThanhToanChot:N0}đ).",
+            $"Duyệt hoàn hàng hóa đơn #{maHD} (thanh toán chốt: {request.DaThanhToanChot:N0} VNĐ).",
             AuditLevels.Warn, ct);
     }
 

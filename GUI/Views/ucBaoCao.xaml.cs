@@ -174,11 +174,11 @@ public partial class ucBaoCao : UserControl
         decimal tongLN = _dsPnL.Sum(x => x.LoiNhuanGopThuan);
         decimal bienLai = tongDT > 0m ? Math.Round(tongLN / tongDT * 100m, 1) : 0m;
 
-        lbl_KpiDoanhThu.Text = $"{tongDT:N0} đ";
+        lbl_KpiDoanhThu.Text = $"{tongDT:N0} VNĐ";
         lbl_KpiSoHoaDon.Text = $"{_dsLaiHD.Count} hóa đơn hoàn tất";
-        lbl_KpiGiaVon.Text = $"{tongGV:N0} đ";
-        lbl_KpiThietHai.Text = $"{tongTH:N0} đ";
-        lbl_KpiLoiNhuan.Text = $"{tongLN:N0} đ";
+        lbl_KpiGiaVon.Text = $"{tongGV:N0} VNĐ";
+        lbl_KpiThietHai.Text = $"{tongTH:N0} VNĐ";
+        lbl_KpiLoiNhuan.Text = $"{tongLN:N0} VNĐ";
         lbl_KpiBienLai.Text = $"Biên lãi: {bienLai:0.0}%";
 
         bool coLai = tongLN >= 0m;
@@ -254,7 +254,7 @@ public partial class ucBaoCao : UserControl
         lbl_EmptyHoaDonNgay.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         decimal tongLai = rows.Sum(x => x.LoiNhuanGopHoaDon);
-        lbl_TongLaiHoaDon.Text = $"{rows.Count} hóa đơn • Lợi nhuận gộp: {tongLai:N0} đ";
+        lbl_TongLaiHoaDon.Text = $"{rows.Count} hóa đơn • Lợi nhuận gộp: {tongLai:N0} VNĐ";
     }
 
     // ==================== TAB 2: BÁN CHẠY & TỒN KHO ====================
@@ -281,7 +281,7 @@ public partial class ucBaoCao : UserControl
         dg_TonTheoNhom.ItemsSource = _dsTonTheoNhom;
         decimal tongVonKho = _dsTonTheoNhom.Sum(x => x.GiaTriVon);
         decimal tongKgKho = _dsTonTheoNhom.Sum(x => x.TongKgTon);
-        lbl_TongGiaTriTonKho.Text = $"Tổng tồn bể: {tongKgKho:N2} kg • Vốn tồn: {tongVonKho:N0} đ";
+        lbl_TongGiaTriTonKho.Text = $"Tổng tồn bể: {tongKgKho:N2} kg • Vốn tồn: {tongVonKho:N0} VNĐ";
     }
 
     private void LocVaHienThiTopSanPham()
@@ -374,7 +374,7 @@ public partial class ucBaoCao : UserControl
             Table tbl = TaoBangIn(["Ngày", "Doanh thu", "Giá vốn", "Thiệt hại", "Lợi nhuận"]);
             TableRowGroup rg = tbl.RowGroups[0];
             foreach (BaoCaoPnLNgayDto r in _dsPnL)
-                ThemHangIn(rg, [r.Ngay.ToString("dd/MM/yyyy"), $"{r.DoanhThuThuan:N0}", $"{r.GiaVonHangBan:N0}", $"{(r.ThietHaiHangHoan + r.ThietHaiDieuChinhBe):N0}", $"{r.LoiNhuanGopThuan:N0} đ"]);
+                ThemHangIn(rg, [r.Ngay.ToString("dd/MM/yyyy"), $"{r.DoanhThuThuan:N0}", $"{r.GiaVonHangBan:N0}", $"{(r.ThietHaiHangHoan + r.ThietHaiDieuChinhBe):N0}", $"{r.LoiNhuanGopThuan:N0} VNĐ"]);
             doc.Blocks.Add(tbl);
         }
         else
@@ -384,7 +384,7 @@ public partial class ucBaoCao : UserControl
             Table tbl = TaoBangIn(["#", "Tên mặt hàng", "Nhóm hàng", "Sản lượng (kg)", "Đơn", "Doanh thu", "Lợi nhuận"]);
             TableRowGroup rg = tbl.RowGroups[0];
             foreach (TopSanPhamRowVM r in _dsTopSPHienThi)
-                ThemHangIn(rg, [r.Hang.ToString(), r.TenMH, r.TenNhom, $"{r.TongKgBan:N2}", r.SoHoaDon.ToString(), $"{r.DoanhThu:N0}", $"{r.LoiNhuanGop:N0} đ"]);
+                ThemHangIn(rg, [r.Hang.ToString(), r.TenMH, r.TenNhom, $"{r.TongKgBan:N2}", r.SoHoaDon.ToString(), $"{r.DoanhThu:N0}", $"{r.LoiNhuanGop:N0} VNĐ"]);
             doc.Blocks.Add(tbl);
         }
 

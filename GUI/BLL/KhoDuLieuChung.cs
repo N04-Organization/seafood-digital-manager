@@ -210,7 +210,7 @@ public static class KhoDuLieuChung
                 ChiTietSanPham = $"Xuất {x.TongKgXuat:0.###} kg • Thực nhận {x.TongKgThucNhan:0.###} kg • Hoàn {x.TongKgHoan:0.###} kg",
                 LyDoHoan = string.IsNullOrWhiteSpace(x.NguoiNghiemThu)
                     ? "Đơn sỉ có hàng hoàn đang chờ Chủ sở hữu thẩm định."
-                    : $"Nghiệm thu bởi: {x.NguoiNghiemThu} • Tạm thu: {x.TienTamThu:N0} đ",
+                    : $"Nghiệm thu bởi: {x.NguoiNghiemThu} • Tạm thu: {x.TienTamThu:N0} VNĐ",
                 TrangThai = x.TrangThai
             })
             .ToList();

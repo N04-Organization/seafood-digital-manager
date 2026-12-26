@@ -650,7 +650,7 @@ public partial class ucHeThong : UserControl
         lbl_PreviewChuTk.Text = string.IsNullOrWhiteSpace(cfg.ChuTaiKhoan) ? "—" : cfg.ChuTaiKhoan.ToUpperInvariant();
 
         string noiDungMau = VietQRBLL.TaoNoiDungChuyenKhoanTheoMau(cfg.MauNoiDungChuyenKhoan, "DH001");
-        lbl_PreviewGiaoDichMau.Text = $"Mẫu thử: 100.000 đ • {noiDungMau}";
+        lbl_PreviewGiaoDichMau.Text = $"Mẫu thử: 100.000 VNĐ • {noiDungMau}";
         lbl_PreviewInAn.Text = $"Khổ giấy: {cfg.KhoGiayIn} • {(cfg.InKemMaVietQR ? "In kèm mã VietQR" : "Không in mã QR")}";
 
         if (string.IsNullOrWhiteSpace(cfg.MaBinNganHang) || string.IsNullOrWhiteSpace(cfg.SoTaiKhoan))

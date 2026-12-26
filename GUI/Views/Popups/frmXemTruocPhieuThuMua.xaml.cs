@@ -56,8 +56,8 @@ public partial class frmXemTruocPhieuThuMua : Window
         lbl_GhiChuIn.Visibility = string.IsNullOrWhiteSpace(h.GhiChu) ? Visibility.Collapsed : Visibility.Visible;
 
         lbl_TongKgIn.Text = $"Tổng trọng lượng: {tongKg:0.###} kg ({items.Count} mặt hàng)";
-        lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} đ • Còn nợ NCC: {h.ConNo:N0} đ";
-        lbl_TongTienIn.Text = $"Tổng tiền: {h.TongTien:N0} đ";
+        lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} VNĐ • Còn nợ NCC: {h.ConNo:N0} VNĐ";
+        lbl_TongTienIn.Text = $"Tổng tiền: {h.TongTien:N0} VNĐ";
 
         if (_daHuy)
         {

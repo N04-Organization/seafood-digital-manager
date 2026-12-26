@@ -222,8 +222,8 @@ public partial class ucCongNoThuChi : UserControl
 
         decimal tongPhaiThu = _dsKhachHang.Sum(x => x.DuNoPhaiThu);
         decimal tongPhaiTra = _dsNhaCungCap.Sum(x => x.DuNoPhaiTra);
-        lbl_KpiPhaiThu.Text = $"Phải thu KH: {tongPhaiThu:N0} đ";
-        lbl_KpiPhaiTra.Text = $"Phải trả NCC: {tongPhaiTra:N0} đ";
+        lbl_KpiPhaiThu.Text = $"Phải thu KH: {tongPhaiThu:N0} VNĐ";
+        lbl_KpiPhaiTra.Text = $"Phải trả NCC: {tongPhaiTra:N0} VNĐ";
     }
 
     private void CapNhatDanhSachKhachNo()
@@ -261,7 +261,7 @@ public partial class ucCongNoThuChi : UserControl
             lbl_TenKHChon.Text = string.IsNullOrWhiteSpace(tuKhoa)
                 ? "Không có khách hàng còn dư nợ"
                 : "Không tìm thấy khách hàng phù hợp";
-            lbl_DuNoKHChon.Text = "Dư nợ: 0 đ";
+            lbl_DuNoKHChon.Text = "Dư nợ: 0 VNĐ";
             txt_SoTienThuNo.Text = string.Empty;
             txt_GhiChuThuNo.Text = string.Empty;
         }
@@ -306,7 +306,7 @@ public partial class ucCongNoThuChi : UserControl
             lbl_TenNCCChon.Text = string.IsNullOrWhiteSpace(tuKhoa)
                 ? "Không có nhà cung cấp còn dư nợ"
                 : "Không tìm thấy nhà cung cấp phù hợp";
-            lbl_DuNoNCCChon.Text = "Dư nợ: 0 đ";
+            lbl_DuNoNCCChon.Text = "Dư nợ: 0 VNĐ";
             lbl_TkNganHangNCC.Text = "Ngân hàng: —";
             txt_SoTienChiNo.Text = string.Empty;
             txt_GhiChuChiNo.Text = string.Empty;
@@ -360,14 +360,14 @@ public partial class ucCongNoThuChi : UserControl
         decimal tongThuQR = dsQuy.Sum(x => x.ThuVietQRChinhThuc + x.VietQRTamGiuChoDuyet);
         decimal tongChenhLech = dsQuy.Sum(x => x.ChenhLechTienMatThucTeTrongKet);
 
-        lbl_TongThuTM.Text = $"{tongThuTM:N0} đ";
-        lbl_TongChiTM.Text = $"{tongChiTM:N0} đ";
-        lbl_TongThuQR.Text = $"{tongThuQR:N0} đ";
-        lbl_TongChenhLechKet.Text = $"{tongChenhLech:N0} đ";
+        lbl_TongThuTM.Text = $"{tongThuTM:N0} VNĐ";
+        lbl_TongChiTM.Text = $"{tongChiTM:N0} VNĐ";
+        lbl_TongThuQR.Text = $"{tongThuQR:N0} VNĐ";
+        lbl_TongChenhLechKet.Text = $"{tongChenhLech:N0} VNĐ";
 
         SoQuyNgayDto? homNay = dsQuy.FirstOrDefault(x => x.Ngay.Date == DateTime.Today);
         decimal ketHomNay = homNay?.ChenhLechTienMatThucTeTrongKet ?? 0m;
-        lbl_KpiTonKet.Text = $"Két hôm nay: {ketHomNay:N0} đ";
+        lbl_KpiTonKet.Text = $"Két hôm nay: {ketHomNay:N0} VNĐ";
 
         HienThiDanhSachChungTuQuy();
     }
@@ -570,7 +570,7 @@ public partial class ucCongNoThuChi : UserControl
         if (dg_KhachNo.SelectedItem is not KhachNoRowVM row) return;
         _khDangChon = row.Goc;
         lbl_TenKHChon.Text = _khDangChon.TenKH;
-        lbl_DuNoKHChon.Text = $"Dư nợ: {_khDangChon.DuNoPhaiThu:N0} đ";
+        lbl_DuNoKHChon.Text = $"Dư nợ: {_khDangChon.DuNoPhaiThu:N0} VNĐ";
         txt_SoTienThuNo.Text = _khDangChon.DuNoPhaiThu.ToString("N0", CultureInfo.InvariantCulture);
         txt_GhiChuThuNo.Text = $"Thu nợ khách hàng {_khDangChon.TenKH}";
         CapNhatTrangThaiFormThuNo();
@@ -581,7 +581,7 @@ public partial class ucCongNoThuChi : UserControl
         if (dg_NccNo.SelectedItem is not NccNoRowVM row) return;
         _nccDangChon = row.Goc;
         lbl_TenNCCChon.Text = _nccDangChon.TenNCC;
-        lbl_DuNoNCCChon.Text = $"Dư nợ: {_nccDangChon.DuNoPhaiTra:N0} đ";
+        lbl_DuNoNCCChon.Text = $"Dư nợ: {_nccDangChon.DuNoPhaiTra:N0} VNĐ";
         lbl_TkNganHangNCC.Text = string.IsNullOrWhiteSpace(_nccDangChon.NganHang) && string.IsNullOrWhiteSpace(_nccDangChon.SoTaiKhoan)
             ? "Ngân hàng: Chưa cập nhật STK"
             : $"Ngân hàng: {_nccDangChon.NganHang} • STK: {_nccDangChon.SoTaiKhoan}";
@@ -671,7 +671,7 @@ public partial class ucCongNoThuChi : UserControl
                 Children =
                 {
                     new TextBlock { Text = "MÃ VIETQR THU NỢ KHÁCH HÀNG", FontWeight = FontWeights.Bold, FontSize = 15, Foreground = DialogAccentBrush, HorizontalAlignment = HorizontalAlignment.Center },
-                    new TextBlock { Text = $"{_khDangChon.TenKH} • {soTien:N0} đ", FontWeight = FontWeights.SemiBold, FontSize = 13.5, Margin = new Thickness(0, 4, 0, 12), HorizontalAlignment = HorizontalAlignment.Center },
+                    new TextBlock { Text = $"{_khDangChon.TenKH} • {soTien:N0} VNĐ", FontWeight = FontWeights.SemiBold, FontSize = 13.5, Margin = new Thickness(0, 4, 0, 12), HorizontalAlignment = HorizontalAlignment.Center },
                     new Image { Source = bmp, Width = 240, Height = 240, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center },
                     new TextBlock { Text = $"{VietQRBLL.TenNganHangMacDinh}\nSTK: {VietQRBLL.SoTaiKhoanMacDinh}\nChủ TK: {VietQRBLL.ChuTaiKhoanMacDinh}", TextAlignment = TextAlignment.Center, FontSize = 12, Foreground = DialogMutedBrush, Margin = new Thickness(0, 10, 0, 0) },
                     btnDongQr
@@ -699,7 +699,7 @@ public partial class ucCongNoThuChi : UserControl
 
         if (soTien > _khDangChon.DuNoPhaiThu)
         {
-            MessageBox.Show($"Số tiền thu ({soTien:N0} đ) không được vượt quá dư nợ hiện tại ({_khDangChon.DuNoPhaiThu:N0} đ).", "Vượt quá dư nợ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show($"Số tiền thu ({soTien:N0} VNĐ) không được vượt quá dư nợ hiện tại ({_khDangChon.DuNoPhaiThu:N0} VNĐ).", "Vượt quá dư nợ", MessageBoxButton.OK, MessageBoxImage.Warning);
             FocusControl(txt_SoTienThuNo);
             return;
         }
@@ -711,7 +711,7 @@ public partial class ucCongNoThuChi : UserControl
         decimal duNoSau = khChot.DuNoPhaiThu - soTien;
 
         if (MessageBox.Show(
-                $"Xác nhận lập Phiếu thu nợ cho [{khChot.TenKH}]?\n• Số tiền thu: {soTien:N0} đ ({tenHttt})\n• Dư nợ trước thu: {khChot.DuNoPhaiThu:N0} đ\n• Dư nợ còn lại: {duNoSau:N0} đ",
+                $"Xác nhận lập Phiếu thu nợ cho [{khChot.TenKH}]?\n• Số tiền thu: {soTien:N0} VNĐ ({tenHttt})\n• Dư nợ trước thu: {khChot.DuNoPhaiThu:N0} VNĐ\n• Dư nợ còn lại: {duNoSau:N0} VNĐ",
                 "Xác nhận lập phiếu thu",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -739,7 +739,7 @@ public partial class ucCongNoThuChi : UserControl
             await TaiToanBoDuLieuAsync();
 
             MessageBoxResult inNgay = MessageBox.Show(
-                $"Lập Phiếu thu nợ thành công!\n• Số phiếu thu: {res.SoChungTu}\n• Khách hàng: {khChot.TenKH}\n• Số tiền: {soTien:N0} đ ({tenHttt})\n• Dư nợ còn lại: {duNoSau:N0} đ\n\nBạn có muốn IN Phiếu thu này ngay không?",
+                $"Lập Phiếu thu nợ thành công!\n• Số phiếu thu: {res.SoChungTu}\n• Khách hàng: {khChot.TenKH}\n• Số tiền: {soTien:N0} VNĐ ({tenHttt})\n• Dư nợ còn lại: {duNoSau:N0} VNĐ\n\nBạn có muốn IN Phiếu thu này ngay không?",
                 "Đã ghi nhận thu nợ",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Information);
@@ -792,7 +792,7 @@ public partial class ucCongNoThuChi : UserControl
 
         if (soTien > _nccDangChon.DuNoPhaiTra)
         {
-            MessageBox.Show($"Số tiền chi ({soTien:N0} đ) không được vượt quá dư nợ phải trả ({_nccDangChon.DuNoPhaiTra:N0} đ).", "Vượt quá dư nợ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show($"Số tiền chi ({soTien:N0} VNĐ) không được vượt quá dư nợ phải trả ({_nccDangChon.DuNoPhaiTra:N0} VNĐ).", "Vượt quá dư nợ", MessageBoxButton.OK, MessageBoxImage.Warning);
             FocusControl(txt_SoTienChiNo);
             return;
         }
@@ -804,7 +804,7 @@ public partial class ucCongNoThuChi : UserControl
         decimal duNoSau = nccChot.DuNoPhaiTra - soTien;
 
         if (MessageBox.Show(
-                $"Xác nhận lập Phiếu chi trả nợ cho [{nccChot.TenNCC}]?\n• Số tiền chi: {soTien:N0} đ ({tenHttt})\n• Dư nợ trước chi: {nccChot.DuNoPhaiTra:N0} đ\n• Dư nợ còn lại: {duNoSau:N0} đ",
+                $"Xác nhận lập Phiếu chi trả nợ cho [{nccChot.TenNCC}]?\n• Số tiền chi: {soTien:N0} VNĐ ({tenHttt})\n• Dư nợ trước chi: {nccChot.DuNoPhaiTra:N0} VNĐ\n• Dư nợ còn lại: {duNoSau:N0} VNĐ",
                 "Xác nhận lập phiếu chi",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -832,7 +832,7 @@ public partial class ucCongNoThuChi : UserControl
             await TaiToanBoDuLieuAsync();
 
             MessageBoxResult inNgay = MessageBox.Show(
-                $"Lập Phiếu chi trả nợ thành công!\n• Số phiếu chi: {res.SoChungTu}\n• Nhà cung cấp: {nccChot.TenNCC}\n• Số tiền: {soTien:N0} đ ({tenHttt})\n• Dư nợ còn lại: {duNoSau:N0} đ\n\nBạn có muốn IN Phiếu chi này ngay không?",
+                $"Lập Phiếu chi trả nợ thành công!\n• Số phiếu chi: {res.SoChungTu}\n• Nhà cung cấp: {nccChot.TenNCC}\n• Số tiền: {soTien:N0} VNĐ ({tenHttt})\n• Dư nợ còn lại: {duNoSau:N0} VNĐ\n\nBạn có muốn IN Phiếu chi này ngay không?",
                 "Đã ghi nhận chi trả nợ",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Information);
@@ -931,7 +931,7 @@ public partial class ucCongNoThuChi : UserControl
         ThemDongIn(rg, laPhieuThu ? "Người nộp / Khách hàng:" : "Đơn vị nhận / NCC:", row.TenDoiTac, dam: true);
         ThemDongIn(rg, "Chứng từ gốc:", row.ChungTuGoc);
         ThemDongIn(rg, "Hình thức thanh toán:", row.HinhThucHienThi);
-        ThemDongIn(rg, "Số tiền:", $"{row.SoTien:N0} đ", dam: true);
+        ThemDongIn(rg, "Số tiền:", $"{row.SoTien:N0} VNĐ", dam: true);
         ThemDongIn(rg, "Trạng thái:", row.TenTrangThai);
         ThemDongIn(rg, "Người lập phiếu:", row.NguoiLap);
         ThemDongIn(rg, "Nội dung / Ghi chú:", row.GhiChuHienThi);
@@ -1001,7 +1001,7 @@ public partial class ucCongNoThuChi : UserControl
             return;
         }
 
-        string? lyDo = HoiLyDoHuy($"Hủy phiếu {row.SoChungTu} ({row.SoTien:N0} đ)");
+        string? lyDo = HoiLyDoHuy($"Hủy phiếu {row.SoChungTu} ({row.SoTien:N0} VNĐ)");
         if (string.IsNullOrWhiteSpace(lyDo)) return;
 
         _dangHuyChungTu = true;
@@ -1252,7 +1252,7 @@ public partial class ucCongNoThuChi : UserControl
 
     private static bool TryParseSoTien(string? text, out decimal value)
     {
-        string clean = (text ?? string.Empty).Replace(",", "").Replace(".", "").Replace(" ", "").Replace("đ", "");
+        string clean = (text ?? string.Empty).Replace(",", "").Replace(".", "").Replace(" ", "").Replace("đ", "").Replace("VNĐ", "", StringComparison.OrdinalIgnoreCase).Replace("VND", "", StringComparison.OrdinalIgnoreCase);
         return decimal.TryParse(clean, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
     }
 

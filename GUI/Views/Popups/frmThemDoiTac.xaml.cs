@@ -135,7 +135,7 @@ public partial class frmThemDoiTac : Window
         bd_BadgeCheDo.Background = CheDoThemBgBrush;
         lbl_BadgeCheDo.Foreground = CheDoThemFgBrush;
 
-        lbl_DuNoChiTiet.Text = "0 đ";
+        lbl_DuNoChiTiet.Text = "0 VNĐ";
         btn_XuLyNoNhanh.IsEnabled = false;
         btn_XemSoNo.IsEnabled = false;
     }
@@ -163,7 +163,7 @@ public partial class frmThemDoiTac : Window
         cbo_LoaiDoiTac.IsEnabled = !kh.LaMacDinh && SessionContext.IsOwner;
         btn_LuuDoiTac.IsEnabled = _coTheSua;
 
-        lbl_DuNoChiTiet.Text = $"{kh.DuNoPhaiThu:N0} đ";
+        lbl_DuNoChiTiet.Text = $"{kh.DuNoPhaiThu:N0} VNĐ";
         btn_XuLyNoNhanh.IsEnabled = kh.DuNoPhaiThu > 0m && kh.LoaiKhachHang != CustomerTypes.KhachLe;
         btn_XemSoNo.IsEnabled = SessionContext.IsOwner;
     }
@@ -185,7 +185,7 @@ public partial class frmThemDoiTac : Window
         chk_TrangThai.IsChecked = ncc.TrangThai;
         ChonComboBoxTag(ncc.LoaiNCC);
 
-        lbl_DuNoChiTiet.Text = $"{ncc.DuNoPhaiTra:N0} đ";
+        lbl_DuNoChiTiet.Text = $"{ncc.DuNoPhaiTra:N0} VNĐ";
         btn_XuLyNoNhanh.IsEnabled = ncc.DuNoPhaiTra > 0m;
         btn_XemSoNo.IsEnabled = SessionContext.IsOwner;
     }

@@ -116,9 +116,9 @@ public partial class ucDoiTac : UserControl
         decimal tongPhaiTra = _dsNhaCungCap.Sum(x => x.DuNoPhaiTra);
 
         lbl_KpiKhachHang.Text = $"{khHoatDong} khách hàng";
-        lbl_KpiPhaiThu.Text = $"Phải thu: {tongPhaiThu:N0} đ";
+        lbl_KpiPhaiThu.Text = $"Phải thu: {tongPhaiThu:N0} VNĐ";
         lbl_KpiNhaCungCap.Text = $"{nccHoatDong} nhà cung cấp";
-        lbl_KpiPhaiTra.Text = $"Phải trả: {tongPhaiTra:N0} đ";
+        lbl_KpiPhaiTra.Text = $"Phải trả: {tongPhaiTra:N0} VNĐ";
     }
 
     private void LocVaHienThiKhachHang()

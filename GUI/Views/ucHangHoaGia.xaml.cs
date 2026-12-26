@@ -1185,7 +1185,7 @@ public partial class ucHangHoaGia : UserControl
 
         if (dongThayDoi.Any(x => x.GiaBanLeMoi <= 0m || x.GiaBanSiMoi <= 0m))
         {
-            MessageBox.Show("Giá bán lẻ và giá bán sỉ phải lớn hơn 0 đ.", "Kiểm tra bảng giá", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Giá bán lẻ và giá bán sỉ phải lớn hơn 0 VNĐ.", "Kiểm tra bảng giá", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 

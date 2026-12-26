@@ -42,8 +42,8 @@ public partial class frmXemTruocHoaDon : Window
             _ => string.IsNullOrWhiteSpace(h.HinhThucTT) ? "Chưa chốt" : h.HinhThucTT
         };
         lbl_ThanhToanIn.Text = $"Hình thức thanh toán: {tenHttt}";
-        lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} đ  •  Còn nợ: {h.ConNo:N0} đ";
-        lbl_TongTienIn.Text = $"Tổng tiền: {h.TongTien:N0} đ";
+        lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} VNĐ  •  Còn nợ: {h.ConNo:N0} VNĐ";
+        lbl_TongTienIn.Text = $"Tổng tiền: {h.TongTien:N0} VNĐ";
 
         (string text, Color bg, Color fg) = h.TrangThai switch
         {
@@ -63,8 +63,8 @@ public partial class frmXemTruocHoaDon : Window
             c.TenMH,
             SlXuatHienThi = $"{c.SoLuongXuat:0.###} kg",
             SlThucNhanHienThi = $"{c.SoLuongThucNhan:0.###} kg",
-            DonGiaHienThi = $"{c.DonGiaBan:N0} đ",
-            ThanhTienHienThi = $"{c.ThanhTienThucTe:N0} đ"
+            DonGiaHienThi = $"{c.DonGiaBan:N0} VNĐ",
+            ThanhTienHienThi = $"{c.ThanhTienThucTe:N0} VNĐ"
         }).ToList();
 
         PreviewKeyDown += (_, e) =>

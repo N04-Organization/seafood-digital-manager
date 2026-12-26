@@ -197,7 +197,7 @@
                             ToolTip="Bấm để mở Công nợ &amp; Sổ quỹ thu nợ khách hàng"
                             Click="btn_KpiPhaiThu_Click">
                         <TextBlock x:Name="lbl_KpiPhaiThu"
-                                   Text="Phải thu: 0 đ"
+                                   Text="Phải thu: 0 VNĐ"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    Foreground="#B45309" />
@@ -223,7 +223,7 @@
                             ToolTip="Bấm để mở Công nợ &amp; Sổ quỹ chi trả nợ nhà cung cấp"
                             Click="btn_KpiPhaiTra_Click">
                         <TextBlock x:Name="lbl_KpiPhaiTra"
-                                   Text="Phải trả: 0 đ"
+                                   Text="Phải trả: 0 VNĐ"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource DangerStrongBrush}" />
@@ -409,7 +409,7 @@
                                                 </DataGridTextColumn.ElementStyle>
                                             </DataGridTextColumn>
 
-                                            <DataGridTextColumn Header="Dư nợ phải thu" Binding="{Binding DuNoPhaiThu, StringFormat={}{0:N0} đ}" Width="115" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                            <DataGridTextColumn Header="Dư nợ phải thu" Binding="{Binding DuNoPhaiThu, StringFormat={}{0:N0} VNĐ}" Width="115" HeaderStyle="{StaticResource RightHeaderStyle}">
                                                 <DataGridTextColumn.ElementStyle>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="HorizontalAlignment" Value="Right" />
@@ -593,7 +593,7 @@
                                                 </DataGridTextColumn.ElementStyle>
                                             </DataGridTextColumn>
 
-                                            <DataGridTextColumn Header="Dư nợ phải trả" Binding="{Binding DuNoPhaiTra, StringFormat={}{0:N0} đ}" Width="125" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                            <DataGridTextColumn Header="Dư nợ phải trả" Binding="{Binding DuNoPhaiTra, StringFormat={}{0:N0} VNĐ}" Width="125" HeaderStyle="{StaticResource RightHeaderStyle}">
                                                 <DataGridTextColumn.ElementStyle>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="HorizontalAlignment" Value="Right" />

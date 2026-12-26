@@ -209,7 +209,7 @@ public class DoanhThuNhomDTO
     public string MauHex { get; set; } = "#0070F4";
     public string MauNenBadgeHex { get; set; } = "#DBEAFE";
 
-    public string DoanhThuHienThi => $"{DoanhThu:N0} đ";
+    public string DoanhThuHienThi => $"{DoanhThu:N0} VNĐ";
     public string KgBadgeHienThi => $"{TongKgDaBan:0.#} kg";
     public string TonKgTomTat => $"{TongKgDaBan:0.#} kg tồn";
     public GridLength BarStar => new(TyLePhanTram <= 0d ? 0d : Math.Max(2d, TyLePhanTram), GridUnitType.Star);

@@ -111,7 +111,7 @@
                             <DockPanel Margin="0,0,0,8">
                                 <TextBlock DockPanel.Dock="Right"
                                            x:Name="lbl_TongThanhToan"
-                                           Text="0đ"
+                                           Text="0 VNĐ"
                                            FontSize="17"
                                            FontWeight="Bold"
                                            Foreground="#0F172A" />
@@ -124,7 +124,7 @@
                             <DockPanel Margin="0,0,0,6">
                                 <TextBlock DockPanel.Dock="Right"
                                            x:Name="lbl_SoTienPhuongThuc"
-                                           Text="0 đ"
+                                           Text="0 VNĐ"
                                            FontSize="13.5"
                                            Foreground="#1E293B" />
                                 <TextBlock x:Name="lbl_PhuongThuc"

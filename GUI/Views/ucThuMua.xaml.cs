@@ -176,8 +176,8 @@ public partial class ucThuMua : UserControl
 
             List<PhieuThuMuaRowView> hoanTat = _dsLichSuPhieu.Where(p => !p.DaHuy).ToList();
             lbl_KpiSoPhieu.Text = $"{hoanTat.Count} phiếu hoàn tất";
-            lbl_KpiTongChi.Text = $"Tổng chi: {hoanTat.Sum(p => p.TongTien):N0} đ";
-            lbl_KpiCongNo.Text = $"Còn nợ NCC: {hoanTat.Sum(p => p.ConNo):N0} đ";
+            lbl_KpiTongChi.Text = $"Tổng chi: {hoanTat.Sum(p => p.TongTien):N0} VNĐ";
+            lbl_KpiCongNo.Text = $"Còn nợ NCC: {hoanTat.Sum(p => p.ConNo):N0} VNĐ";
 
             ApDungLocLichSu();
             _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
@@ -494,8 +494,8 @@ public partial class ucThuMua : UserControl
             if (daCo.DonGiaDecimal != donGia)
             {
                 MessageBoxResult chon = MessageBox.Show(
-                    $"Mặt hàng \"{sp.TenMH}\" đã có trong phiếu ({daCo.SoLuongDecimal:0.###} kg × {daCo.DonGiaDecimal:N0} đ).\n" +
-                    $"Bạn vừa nhập thêm {soLuong:0.###} kg với đơn giá mới {donGia:N0} đ.\n\n" +
+                    $"Mặt hàng \"{sp.TenMH}\" đã có trong phiếu ({daCo.SoLuongDecimal:0.###} kg × {daCo.DonGiaDecimal:N0} VNĐ).\n" +
+                    $"Bạn vừa nhập thêm {soLuong:0.###} kg với đơn giá mới {donGia:N0} VNĐ.\n\n" +
                     "• Chọn YES: Gộp số lượng và áp dụng đơn giá MỚI cho cả dòng.\n" +
                     "• Chọn NO: Gộp số lượng và giữ đơn giá CŨ.\n" +
                     "• Chọn CANCEL: Hủy thao tác thêm.",
@@ -549,7 +549,7 @@ public partial class ucThuMua : UserControl
         decimal tongKg = _dsChiTiet.Sum(x => x.SoLuongDecimal);
 
         lbl_TongTrongLuong.Text = $"{tongKg:0.###} kg ({_dsChiTiet.Count} mặt hàng)";
-        lbl_TongTienPhieu.Text = $"{_tongTienPhieu:N0} đ";
+        lbl_TongTienPhieu.Text = $"{_tongTienPhieu:N0} VNĐ";
         lbl_TrongDanhSach.Visibility = _dsChiTiet.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         btn_Hoanthanhphieu.IsEnabled = _dsChiTiet.Count > 0;
 
@@ -680,7 +680,7 @@ public partial class ucThuMua : UserControl
             if (daThanhToan <= 0m)
             {
                 MessageBox.Show(
-                    "Hình thức thanh toán \"Tiền mặt\" hoặc \"Chuyển khoản\" yêu cầu Số tiền trả ngay lớn hơn 0 đ.\nNếu chưa thanh toán ngay (0 đ), vui lòng chọn hình thức \"Ghi nợ NCC\".",
+                    "Hình thức thanh toán \"Tiền mặt\" hoặc \"Chuyển khoản\" yêu cầu Số tiền trả ngay lớn hơn 0 VNĐ.\nNếu chưa thanh toán ngay (0 VNĐ), vui lòng chọn hình thức \"Ghi nợ NCC\".",
                     "Hình thức thanh toán chưa khớp",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -691,7 +691,7 @@ public partial class ucThuMua : UserControl
 
         if (daThanhToan > _tongTienPhieu)
         {
-            MessageBox.Show($"Số tiền trả ngay ({daThanhToan:N0} đ) không được vượt quá tổng tiền phiếu ({_tongTienPhieu:N0} đ)!",
+            MessageBox.Show($"Số tiền trả ngay ({daThanhToan:N0} VNĐ) không được vượt quá tổng tiền phiếu ({_tongTienPhieu:N0} VNĐ)!",
                 "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
             txt_DaThanhToan.Focus();
             return;
@@ -734,7 +734,7 @@ public partial class ucThuMua : UserControl
             }
 
             if (MessageBox.Show(
-                $"XÁC NHẬN NHẬP BÙ NGÀY CŨ cho [{ncc.TenNCC}]?\n• Ngày ghi nhận phiếu: {ngayBu:dd/MM/yyyy} (lập thực tế lúc {DateTime.Now:dd/MM/yyyy HH:mm})\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} đ\n• Lý do: {ghiChuGuiApi}\n\nHệ thống sẽ lưu phiếu theo ngày {ngayBu:dd/MM/yyyy}, tự đóng dấu kiểm toán vào ghi chú & khóa lại về ngày hôm nay.",
+                $"XÁC NHẬN NHẬP BÙ NGÀY CŨ cho [{ncc.TenNCC}]?\n• Ngày ghi nhận phiếu: {ngayBu:dd/MM/yyyy} (lập thực tế lúc {DateTime.Now:dd/MM/yyyy HH:mm})\n• Tổng giá trị: {_tongTienPhieu:N0} VNĐ\n• Thanh toán ngay: {daThanhToan:N0} VNĐ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} VNĐ\n• Lý do: {ghiChuGuiApi}\n\nHệ thống sẽ lưu phiếu theo ngày {ngayBu:dd/MM/yyyy}, tự đóng dấu kiểm toán vào ghi chú & khóa lại về ngày hôm nay.",
                 "Xác nhận Lưu & In phiếu nhập bù",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
@@ -749,7 +749,7 @@ public partial class ucThuMua : UserControl
         else
         {
             if (MessageBox.Show(
-                $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Ngày lập phiếu: {DateTime.Today:dd/MM/yyyy}\n• Tổng giá trị: {_tongTienPhieu:N0} đ\n• Thanh toán ngay: {daThanhToan:N0} đ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} đ\n\nHệ thống sẽ lưu phiếu, cập nhật tồn kho bể & mở bản xem trước in phiếu.",
+                $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Ngày lập phiếu: {DateTime.Today:dd/MM/yyyy}\n• Tổng giá trị: {_tongTienPhieu:N0} VNĐ\n• Thanh toán ngay: {daThanhToan:N0} VNĐ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} VNĐ\n\nHệ thống sẽ lưu phiếu, cập nhật tồn kho bể & mở bản xem trước in phiếu.",
                 "Xác nhận Lưu & In phiếu",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -1472,8 +1472,8 @@ public class ChiTietThuMuaItem
     public string Thanhtien { get; set; } = string.Empty;
 
     public string SoLuongHienThi => $"{SoLuongDecimal:0.###} kg";
-    public string DonGiaHienThi => $"{DonGiaDecimal:N0} đ";
-    public string ThanhTienHienThi => $"{ThanhTienDecimal:N0} đ";
+    public string DonGiaHienThi => $"{DonGiaDecimal:N0} VNĐ";
+    public string ThanhTienHienThi => $"{ThanhTienDecimal:N0} VNĐ";
 }
 
 public class PhieuThuMuaRowView
@@ -1492,9 +1492,9 @@ public class PhieuThuMuaRowView
     public string? NgayLapThucTeHienThi { get; }
 
     public string NgayNhapHienThi => NgayNhap.ToString("dd/MM/yyyy HH:mm");
-    public string TongTienHienThi => $"{TongTien:N0} đ";
-    public string DaTraHienThi => $"{DaThanhToan:N0} đ";
-    public string ConNoHienThi => $"{ConNo:N0} đ";
+    public string TongTienHienThi => $"{TongTien:N0} VNĐ";
+    public string DaTraHienThi => $"{DaThanhToan:N0} VNĐ";
+    public string ConNoHienThi => $"{ConNo:N0} VNĐ";
     public string HinhThucTTHienThi => HinhThucTT switch
     {
         PaymentMethods.TienMat => "Tiền mặt",

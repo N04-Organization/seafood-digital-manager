@@ -413,7 +413,7 @@ public partial class ucBanHangPOS : UserControl
 
         pnl_GioHangTrong.Visibility = soDong == 0 ? Visibility.Visible : Visibility.Collapsed;
         lbl_TongSoLuong.Text = $"{soDong} dòng • {tongKg:0.###} kg";
-        lbl_TongTienHang.Text = $"{tongTien:N0} đ";
+        lbl_TongTienHang.Text = $"{tongTien:N0} VNĐ";
     }
 
     private void CapNhatTrangThaiCheDo()

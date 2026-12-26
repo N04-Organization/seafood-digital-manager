@@ -156,7 +156,7 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0">
-                <TextBlock Text="Giá nhập gần nhất (đ)" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                <TextBlock Text="Giá nhập gần nhất (VNĐ)" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
                 <TextBox x:Name="txt_GiaNhapGanNhat"
                          Height="34"
                          Padding="10,0"
@@ -167,7 +167,7 @@
             </StackPanel>
 
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Giá bán lẻ (đ/kg) *" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                <TextBlock Text="Giá bán lẻ (VNĐ/kg) *" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
                 <TextBox x:Name="txt_GiaBanLe"
                          Height="34"
                          Padding="10,0"
@@ -179,7 +179,7 @@
             </StackPanel>
 
             <StackPanel Grid.Column="4">
-                <TextBlock Text="Giá bán sỉ (đ/kg)" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                <TextBlock Text="Giá bán sỉ (VNĐ/kg)" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
                 <TextBox x:Name="txt_GiaBanSi"
                          Height="34"
                          Padding="10,0"

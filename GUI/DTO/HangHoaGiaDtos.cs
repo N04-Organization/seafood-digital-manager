@@ -65,9 +65,9 @@ public class MatHangDTO
         ? $"Ngưỡng tối thiểu: {NguongTonToiThieu:0.#} kg"
         : "Không bật cảnh báo tồn tối thiểu";
     public bool LaCanhBaoTon => DangKinhDoanh && NguongTonToiThieu > 0m && SoLuongTon <= NguongTonToiThieu;
-    public string GiaNhapHienThi => $"{GiaNhapGanNhat:N0} đ";
-    public string GiaBanLeHienThi => $"{GiaBanLe:N0} đ";
-    public string GiaBanSiHienThi => $"{GiaBanSi:N0} đ";
+    public string GiaNhapHienThi => $"{GiaNhapGanNhat:N0} VNĐ";
+    public string GiaBanLeHienThi => $"{GiaBanLe:N0} VNĐ";
+    public string GiaBanSiHienThi => $"{GiaBanSi:N0} VNĐ";
 
     public bool LaHangThanhLy => DangKinhDoanh &&
         (PhanLoaiHang == "Ngộp / Thanh lý" || TenNhom.Contains("Thanh lý", StringComparison.OrdinalIgnoreCase));
@@ -169,7 +169,7 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
     public string MucCanhBaoBienLaiLe => BienLaiLePhanTram <= 0m ? "Do" : (BienLaiLePhanTram < 10m ? "Cam" : "Xanh");
     public string MucCanhBaoBienLaiSi => BienLaiSiPhanTram <= 0m ? "Do" : (BienLaiSiPhanTram < 10m ? "Cam" : "Xanh");
 
-    public string LoiNhuanLeTooltip => $"Lãi gộp lẻ: {GiaBanLeMoi - GiaNhapGanNhat:+#,##0;-#,##0;0} đ/kg";
+    public string LoiNhuanLeTooltip => $"Lãi gộp lẻ: {GiaBanLeMoi - GiaNhapGanNhat:+#,##0;-#,##0;0} VNĐ/kg";
     public string NhomVaNguongHienThi => NguongKgGiaSi.HasValue
         ? $"{TenNhom} (≥ {NguongKgGiaSi.Value:0.#}kg)"
         : $"{TenNhom} (Sỉ ĐL)";
@@ -224,11 +224,11 @@ public class LichSuGiaDTO
     public string GhiChu { get; set; } = string.Empty;
 
     public string NgayHienThi => NgayCapNhat.ToString("dd/MM/yyyy HH:mm");
-    public string GiaNhapHienThi => $"{GiaNhap:N0} đ";
-    public string GiaBanLeHienThi => $"{GiaBanLeMoi:N0} đ";
-    public string GiaBanSiHienThi => GiaBanSiMoi > 0m ? $"{GiaBanSiMoi:N0} đ" : "—";
+    public string GiaNhapHienThi => $"{GiaNhap:N0} VNĐ";
+    public string GiaBanLeHienThi => $"{GiaBanLeMoi:N0} VNĐ";
+    public string GiaBanSiHienThi => GiaBanSiMoi > 0m ? $"{GiaBanSiMoi:N0} VNĐ" : "—";
     public decimal ChenhLechLe => GiaBanLeMoi - GiaBanLeCu;
-    public string ChenhLechLeHienThi => ChenhLechLe == 0m ? "0 đ" : $"{ChenhLechLe:+#,##0;-#,##0;0} đ";
+    public string ChenhLechLeHienThi => ChenhLechLe == 0m ? "0 VNĐ" : $"{ChenhLechLe:+#,##0;-#,##0;0} VNĐ";
     public bool LaTangGiaLe => ChenhLechLe > 0m;
     public bool LaGiamGiaLe => ChenhLechLe < 0m;
     public string BienLaiLeHienThi => $"{HangHoaGiaBLL.TinhBienLaiPhanTram(GiaBanLeMoi, GiaNhap):+0.0;-0.0;0.0}%";

@@ -38,10 +38,10 @@ internal sealed class LaiHoaDonRowVM
     public string BienLaiHienThi => DoanhThuThuan > 0m ? $"{(LoiNhuanGopHoaDon / DoanhThuThuan * 100m):0.0}%" : "—";
     public string ToolTipChiTiet =>
         $"{SoHoaDon} — {TenKH}\n" +
-        $"• Doanh thu thuần: {DoanhThuThuan:N0} đ\n" +
-        $"• Giá vốn: {GiaVonHangBan:N0} đ\n" +
-        $"• Thiệt hại hoàn: {ThietHaiHangHoan:N0} đ\n" +
-        $"• Lợi nhuận gộp: {LoiNhuanGopHoaDon:N0} đ ({BienLaiHienThi})";
+        $"• Doanh thu thuần: {DoanhThuThuan:N0} VNĐ\n" +
+        $"• Giá vốn: {GiaVonHangBan:N0} VNĐ\n" +
+        $"• Thiệt hại hoàn: {ThietHaiHangHoan:N0} VNĐ\n" +
+        $"• Lợi nhuận gộp: {LoiNhuanGopHoaDon:N0} VNĐ ({BienLaiHienThi})";
 
     public LaiHoaDonRowVM(LoiNhuanGopHoaDonDto dto)
     {

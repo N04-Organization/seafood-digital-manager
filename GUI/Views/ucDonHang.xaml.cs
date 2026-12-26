@@ -156,7 +156,7 @@ public partial class ucDonHang : UserControl
             {
                 _dsChiTietNghiemThu.Clear();
                 lbl_TieuDeNghiemThu.Text = "Hiện không có đơn sỉ nào đang chờ nghiệm thu.";
-                lbl_TomTatNghiemThu.Text = "Tổng thực nhận: 0 đ";
+                lbl_TomTatNghiemThu.Text = "Tổng thực nhận: 0 VNĐ";
                 btn_XacNhanNghiemThu.IsEnabled = false;
             }
 
@@ -315,7 +315,7 @@ public partial class ucDonHang : UserControl
             if (SessionContext.IsOwner)
             {
                 decimal tongLai = rows.Sum(r => r.LaiGop ?? 0m);
-                lbl_TomTatLaiGop.Text = $"Lãi gộp ước tính: {tongLai:N0} đ";
+                lbl_TomTatLaiGop.Text = $"Lãi gộp ước tính: {tongLai:N0} VNĐ";
             }
         }
         catch (Exception ex)
@@ -468,8 +468,8 @@ public partial class ucDonHang : UserControl
         decimal tongTien = _dsChiTietNghiemThu.Sum(x => x.ThanhTienThucTe);
         decimal tongHoan = _dsChiTietNghiemThu.Sum(x => x.SoLuongHoan);
         lbl_TomTatNghiemThu.Text = tongHoan > 0m
-            ? $"Tổng thực nhận: {tongTien:N0} đ  •  Hàng hoàn: {tongHoan:0.###} kg (Chuyển Chủ sở hữu duyệt)"
-            : $"Tổng thực nhận: {tongTien:N0} đ  •  Giao đủ (Hoàn tất ngay)";
+            ? $"Tổng thực nhận: {tongTien:N0} VNĐ  •  Hàng hoàn: {tongHoan:0.###} kg (Chuyển Chủ sở hữu duyệt)"
+            : $"Tổng thực nhận: {tongTien:N0} VNĐ  •  Giao đủ (Hoàn tất ngay)";
 
         string? httt = cbo_HinhThucTTNghiemThu.SelectedValue as string;
         if (httt == PaymentMethods.GhiNo)
@@ -528,7 +528,7 @@ public partial class ucDonHang : UserControl
             if (tienKhachGui <= 0m)
             {
                 MessageBox.Show(
-                    "Hình thức \"Tiền mặt\" hoặc \"Chuyển khoản / VietQR\" yêu cầu Số tiền khách gửi lớn hơn 0 đ.\nNếu khách chưa trả tiền ngay (0 đ), vui lòng chọn hình thức \"Ghi nợ khách sỉ\".",
+                    "Hình thức \"Tiền mặt\" hoặc \"Chuyển khoản / VietQR\" yêu cầu Số tiền khách gửi lớn hơn 0 VNĐ.\nNếu khách chưa trả tiền ngay (0 VNĐ), vui lòng chọn hình thức \"Ghi nợ khách sỉ\".",
                     "Hình thức thanh toán chưa khớp",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -539,7 +539,7 @@ public partial class ucDonHang : UserControl
 
         if (tienKhachGui > tongTienThucNhan)
         {
-            MessageBox.Show($"Số tiền khách gửi ({tienKhachGui:N0} đ) không được vượt quá tổng tiền thực nhận ({tongTienThucNhan:N0} đ)!",
+            MessageBox.Show($"Số tiền khách gửi ({tienKhachGui:N0} VNĐ) không được vượt quá tổng tiền thực nhận ({tongTienThucNhan:N0} VNĐ)!",
                 "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
             txt_TienKhachGui.Focus();
             return;
@@ -554,9 +554,9 @@ public partial class ucDonHang : UserControl
             : "Khách nhận đủ 100% → đơn sẽ Hoàn tất ngay và ghi nhận công nợ / sổ quỹ.";
 
         string xacNhanMsg = $"Xác nhận nghiệm thu đơn {don.SoHoaDon} — {don.TenKH}?\n"
-                          + $"• Tổng tiền thực nhận: {tongTienThucNhan:N0} đ\n"
-                          + $"• Khách trả ngay: {tienKhachGui:N0} đ ({tenHttt})\n"
-                          + $"• Ghi công nợ khách sỉ: {conNo:N0} đ\n\n{canhBao}";
+                          + $"• Tổng tiền thực nhận: {tongTienThucNhan:N0} VNĐ\n"
+                          + $"• Khách trả ngay: {tienKhachGui:N0} VNĐ ({tenHttt})\n"
+                          + $"• Ghi công nợ khách sỉ: {conNo:N0} VNĐ\n\n{canhBao}";
 
         if (MessageBox.Show(xacNhanMsg, "Xác nhận nghiệm thu",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -1354,9 +1354,9 @@ public sealed class HoaDonRowView
     public string LoaiDonHienThi => LoaiDon == "BanSi" ? "Bán sỉ" : "Bán lẻ";
     public Brush LoaiDonBg => LoaiDon == "BanSi" ? SiBg : LeBg;
     public Brush LoaiDonFg => LoaiDon == "BanSi" ? SiFg : LeFg;
-    public string TongTienHienThi => $"{TongTien:N0} đ";
-    public string DaTraHienThi => $"{DaThanhToan:N0} đ";
-    public string ConNoHienThi => $"{ConNo:N0} đ";
+    public string TongTienHienThi => $"{TongTien:N0} VNĐ";
+    public string DaTraHienThi => $"{DaThanhToan:N0} VNĐ";
+    public string ConNoHienThi => $"{ConNo:N0} VNĐ";
     public string HinhThucTTHienThi => HinhThucTT switch
     {
         "TienMat" => "Tiền mặt",
@@ -1432,7 +1432,7 @@ public sealed class HoaDonPendingRowView
     public string TongKgXuatHienThi => $"{TongKgXuat:0.###} kg";
     public string TongKgThucNhanHienThi => $"{TongKgThucNhan:0.###} kg";
     public string TongKgHoanHienThi => $"{TongKgHoan:0.###} kg";
-    public string TongTienHienThi => $"{TongTien:N0} đ";
+    public string TongTienHienThi => $"{TongTien:N0} VNĐ";
 
     public HoaDonPendingRowView(HoaDonChoXuLyDto dto)
     {
@@ -1470,10 +1470,10 @@ public sealed class ChiTietHoaDonRowView
     public string SlXuatHienThi => $"{SoLuongXuat:0.###} kg";
     public string SlThucNhanHienThi => $"{SoLuongThucNhan:0.###} kg";
     public string SlHoanHienThi => SoLuongHoan > 0m ? $"{SoLuongHoan:0.###} kg" : "—";
-    public string DonGiaHienThi => $"{DonGiaBan:N0} đ";
-    public string GiaVonHienThi => GiaVonLucBan.HasValue ? $"{GiaVonLucBan.Value:N0} đ" : "—";
-    public string LaiGopHienThi => LaiGop.HasValue ? $"{LaiGop.Value:N0} đ" : "—";
-    public string ThanhTienHienThi => $"{ThanhTienThucTe:N0} đ";
+    public string DonGiaHienThi => $"{DonGiaBan:N0} VNĐ";
+    public string GiaVonHienThi => GiaVonLucBan.HasValue ? $"{GiaVonLucBan.Value:N0} VNĐ" : "—";
+    public string LaiGopHienThi => LaiGop.HasValue ? $"{LaiGop.Value:N0} VNĐ" : "—";
+    public string ThanhTienHienThi => $"{ThanhTienThucTe:N0} VNĐ";
 
     public ChiTietHoaDonRowView(ChiTietHoaDonDto dto)
     {
@@ -1523,8 +1523,8 @@ public sealed class NghiemThuLineItem : INotifyPropertyChanged
     public string SlXuatHienThi => $"{SoLuongXuat:0.###} kg";
     public string SlThucNhanText => _soLuongThucNhan.ToString("0.###", CultureInfo.InvariantCulture);
     public string SlHoanHienThi => SoLuongHoan > 0m ? $"{SoLuongHoan:0.###} kg" : "0 kg";
-    public string DonGiaHienThi => $"{DonGiaBan:N0} đ";
-    public string ThanhTienHienThi => $"{ThanhTienThucTe:N0} đ";
+    public string DonGiaHienThi => $"{DonGiaBan:N0} VNĐ";
+    public string ThanhTienHienThi => $"{ThanhTienThucTe:N0} VNĐ";
 
     public NghiemThuLineItem(ChiTietHoaDonDto dto)
     {

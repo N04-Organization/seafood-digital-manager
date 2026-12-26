@@ -387,7 +387,7 @@
                                                FontWeight="Bold"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="lbl_DoanhThuHomNay"
-                                               Text="0 đ"
+                                               Text="0 VNĐ"
                                                FontSize="19"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource PrimaryBlueBrush}"

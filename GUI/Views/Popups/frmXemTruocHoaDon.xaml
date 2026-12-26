@@ -140,7 +140,7 @@
                             </StackPanel>
                             <TextBlock Grid.Column="1"
                                        x:Name="lbl_TongTienIn"
-                                       Text="Tổng tiền: 0 đ"
+                                       Text="Tổng tiền: 0 VNĐ"
                                        FontSize="16"
                                        FontWeight="Bold"
                                        Foreground="{StaticResource PrimaryBlueBrush}"

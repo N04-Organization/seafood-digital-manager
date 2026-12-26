@@ -65,9 +65,9 @@ public partial class winHoaDonThanhToan : Window
 
         ic_ChiTietIn.ItemsSource = _chungTu.DanhSachDong;
 
-        lbl_TongThanhToan.Text = $"{_chungTu.TongTien:N0}đ";
+        lbl_TongThanhToan.Text = $"{_chungTu.TongTien:N0} VNĐ";
         lbl_PhuongThuc.Text = _chungTu.PhuongThucTT;
-        lbl_SoTienPhuongThuc.Text = $"{_chungTu.TongTien:N0} đ";
+        lbl_SoTienPhuongThuc.Text = $"{_chungTu.TongTien:N0} VNĐ";
 
         string maSoThue = string.IsNullOrWhiteSpace(_chungTu.MaSoThue)
             ? VietQRBLL.MaSoThueMacDinh
@@ -202,7 +202,7 @@ public partial class winHoaDonThanhToan : Window
         {
             decimal thieu = _chungTu.TongTien - _chungTu.TienKhachDua;
             MessageBox.Show(
-                $"Tiền khách đưa ({_chungTu.TienKhachDua:N0} đ) còn thiếu {thieu:N0} đ so với tổng thanh toán ({_chungTu.TongTien:N0} đ)!",
+                $"Tiền khách đưa ({_chungTu.TienKhachDua:N0} VNĐ) còn thiếu {thieu:N0} VNĐ so với tổng thanh toán ({_chungTu.TongTien:N0} VNĐ)!",
                 "Chưa đủ tiền thanh toán",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);

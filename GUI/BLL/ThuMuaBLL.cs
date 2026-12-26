@@ -36,7 +36,7 @@ public class PhieuThuMuaDTO
     public string TongKgHienThi => $"{TongSoLuongKg:0.###} kg";
 
     [JsonIgnore]
-    public string TongTienHienThi => $"{TongTien:N0} đ";
+    public string TongTienHienThi => $"{TongTien:N0} VNĐ";
 }
 
 public static class ThuMuaBLL

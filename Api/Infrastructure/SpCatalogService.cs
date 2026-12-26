@@ -112,7 +112,7 @@ public sealed class SpCatalogService : ICatalogService
             AuditModules.GiaBan,
             "CAP_NHAT_GIA",
             $"MH-{maMH}",
-            $"Cập nhật bảng giá mặt hàng #{maMH}: Mua {request.GiaThuMua:N0}đ • Sỉ {request.GiaBanSi:N0}đ • Lẻ {request.GiaBanLe:N0}đ.",
+            $"Cập nhật bảng giá mặt hàng #{maMH}: Mua {request.GiaThuMua:N0} VNĐ • Sỉ {request.GiaBanSi:N0} VNĐ • Lẻ {request.GiaBanLe:N0} VNĐ.",
             AuditLevels.Info,
             ct);
     }

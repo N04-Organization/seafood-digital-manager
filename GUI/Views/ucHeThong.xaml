@@ -635,7 +635,7 @@
 
                                 <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,0,0,8">
                                     <TextBlock x:Name="lbl_PreviewGiaoDichMau"
-                                               Text="Mẫu thử: 100.000 đ • TT DH001"
+                                               Text="Mẫu thử: 100.000 VNĐ • TT DH001"
                                                FontSize="11.5"
                                                FontWeight="SemiBold"
                                                Foreground="#1D4ED8"

@@ -140,7 +140,7 @@
                             <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Padding="14,11" Margin="0,0,10,0">
                                 <StackPanel>
                                     <TextBlock Text="Doanh thu thuần" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock x:Name="lbl_KpiDoanhThu" Text="0 đ" FontSize="19" FontWeight="Bold" Foreground="{StaticResource PrimaryBlueBrush}" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
+                                    <TextBlock x:Name="lbl_KpiDoanhThu" Text="0 VNĐ" FontSize="19" FontWeight="Bold" Foreground="{StaticResource PrimaryBlueBrush}" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
                                     <TextBlock x:Name="lbl_KpiSoHoaDon" Text="0 hóa đơn hoàn tất" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Border>
@@ -148,7 +148,7 @@
                             <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" Padding="14,11" Margin="0,0,10,0">
                                 <StackPanel>
                                     <TextBlock Text="Giá vốn hàng bán" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock x:Name="lbl_KpiGiaVon" Text="0 đ" FontSize="19" FontWeight="Bold" Foreground="#0F172A" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
+                                    <TextBlock x:Name="lbl_KpiGiaVon" Text="0 VNĐ" FontSize="19" FontWeight="Bold" Foreground="#0F172A" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
                                     <TextBlock Text="Giá vốn bình quân" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Border>
@@ -156,7 +156,7 @@
                             <Border Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="8" Padding="14,11" Margin="0,0,10,0">
                                 <StackPanel>
                                     <TextBlock Text="Thiệt hại hàng hoàn" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock x:Name="lbl_KpiThietHai" Text="0 đ" FontSize="19" FontWeight="Bold" Foreground="{StaticResource DangerStrongBrush}" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
+                                    <TextBlock x:Name="lbl_KpiThietHai" Text="0 VNĐ" FontSize="19" FontWeight="Bold" Foreground="{StaticResource DangerStrongBrush}" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
                                     <TextBlock Text="Cua ngộp / trả về" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Border>
@@ -164,7 +164,7 @@
                             <Border x:Name="bd_KpiLoiNhuan" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="8" Padding="14,11">
                                 <StackPanel>
                                     <TextBlock Text="Lợi nhuận gộp" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock x:Name="lbl_KpiLoiNhuan" Text="0 đ" FontSize="19" FontWeight="Bold" Foreground="{StaticResource SuccessStrongBrush}" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
+                                    <TextBlock x:Name="lbl_KpiLoiNhuan" Text="0 VNĐ" FontSize="19" FontWeight="Bold" Foreground="{StaticResource SuccessStrongBrush}" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
                                     <TextBlock x:Name="lbl_KpiBienLai" Text="Biên lãi: 0.0%" FontSize="11.5" FontWeight="SemiBold" Foreground="#15803D" />
                                 </StackPanel>
                             </Border>
@@ -219,7 +219,7 @@
                                                     </Style>
                                                 </DataGridTextColumn.ElementStyle>
                                             </DataGridTextColumn>
-                                            <DataGridTextColumn Header="Lợi nhuận" Binding="{Binding LoiNhuanGopThuan, StringFormat={}{0:N0} đ}" Width="116" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                            <DataGridTextColumn Header="Lợi nhuận" Binding="{Binding LoiNhuanGopThuan, StringFormat={}{0:N0} VNĐ}" Width="116" HeaderStyle="{StaticResource RightHeaderStyle}">
                                                 <DataGridTextColumn.ElementStyle>
                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
                                                         <Setter Property="HorizontalAlignment" Value="Right" />
@@ -322,7 +322,7 @@
                                                             </Style>
                                                         </DataGridTextColumn.ElementStyle>
                                                     </DataGridTextColumn>
-                                                    <DataGridTextColumn Header="Lợi nhuận" Binding="{Binding LoiNhuanGopHoaDon, StringFormat={}{0:N0} đ}" Width="112" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                                    <DataGridTextColumn Header="Lợi nhuận" Binding="{Binding LoiNhuanGopHoaDon, StringFormat={}{0:N0} VNĐ}" Width="112" HeaderStyle="{StaticResource RightHeaderStyle}">
                                                         <DataGridTextColumn.ElementStyle>
                                                             <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
                                                                 <Setter Property="HorizontalAlignment" Value="Right" />
@@ -414,7 +414,7 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Doanh thu" Binding="{Binding DoanhThu, StringFormat={}{0:N0} đ}" Width="135" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                        <DataGridTextColumn Header="Doanh thu" Binding="{Binding DoanhThu, StringFormat={}{0:N0} VNĐ}" Width="135" HeaderStyle="{StaticResource RightHeaderStyle}">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
                                                     <Setter Property="HorizontalAlignment" Value="Right" />
@@ -423,7 +423,7 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Lợi nhuận" Binding="{Binding LoiNhuanGop, StringFormat={}{0:N0} đ}" Width="135" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                        <DataGridTextColumn Header="Lợi nhuận" Binding="{Binding LoiNhuanGop, StringFormat={}{0:N0} VNĐ}" Width="135" HeaderStyle="{StaticResource RightHeaderStyle}">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
                                                     <Setter Property="HorizontalAlignment" Value="Right" />
@@ -447,7 +447,7 @@
                                 </Grid.RowDefinitions>
 
                                 <DockPanel Grid.Row="0">
-                                    <TextBlock x:Name="lbl_TongGiaTriTonKho" DockPanel.Dock="Right" Text="Tổng tồn bể: 0 kg • Vốn tồn: 0 đ" FontSize="13" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" Style="{StaticResource TabularTextStyle}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="lbl_TongGiaTriTonKho" DockPanel.Dock="Right" Text="Tổng tồn bể: 0 kg • Vốn tồn: 0 VNĐ" FontSize="13" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" Style="{StaticResource TabularTextStyle}" VerticalAlignment="Center" />
                                     <TextBlock Text="Tồn kho &amp; giá trị vốn theo nhóm hàng" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" />
                                 </DockPanel>
 
@@ -468,7 +468,7 @@
                                                 </Style>
                                             </DataGridTextColumn.ElementStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Giá trị vốn" Binding="{Binding GiaTriVon, StringFormat={}{0:N0} đ}" Width="170" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                        <DataGridTextColumn Header="Giá trị vốn" Binding="{Binding GiaTriVon, StringFormat={}{0:N0} VNĐ}" Width="170" HeaderStyle="{StaticResource RightHeaderStyle}">
                                             <DataGridTextColumn.ElementStyle>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
                                                     <Setter Property="HorizontalAlignment" Value="Right" />

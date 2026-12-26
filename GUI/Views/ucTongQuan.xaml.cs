@@ -108,7 +108,7 @@ public partial class ucTongQuan : UserControl
         bd_TrongHoanHang.Visibility = choDuyetHoan.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         bd_TrongDonHomNay.Visibility = donHomNay.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        lbl_DoanhThuHomNay.Text = $"{KhoDuLieuChung.DoanhThuHomNay:N0} đ";
+        lbl_DoanhThuHomNay.Text = $"{KhoDuLieuChung.DoanhThuHomNay:N0} VNĐ";
         lbl_ChiTietDonHomNay.Text = $"{KhoDuLieuChung.SoDonBanLeHomNay} đơn bán lẻ • {KhoDuLieuChung.SoDonBanSiHomNay} đơn sỉ";
         lbl_DonSiDangGiao.Text = $"{KhoDuLieuChung.SoDonSiDangGiao} phiếu";
 
@@ -566,7 +566,7 @@ public sealed class HoaDonHomNayRowVM
     public string LoaiDonHienThi => LoaiDon == "BanSi" ? "Bán sỉ" : "Bán lẻ";
     public Brush LoaiDonBg => LoaiDon == "BanSi" ? SiBg : LeBg;
     public Brush LoaiDonFg => LoaiDon == "BanSi" ? SiFg : LeFg;
-    public string TongTienHienThi => $"{TongTien:N0} đ";
+    public string TongTienHienThi => $"{TongTien:N0} VNĐ";
 
     public string TrangThaiHienThi => TrangThai switch
     {

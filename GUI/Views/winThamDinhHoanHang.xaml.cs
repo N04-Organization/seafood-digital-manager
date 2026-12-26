@@ -17,7 +17,7 @@ public partial class winThamDinhHoanHang : Window
         InitializeComponent();
 
         lbl_ThongTinHoaDon.Text = $"{donHoan.MaHoaDon} • {donHoan.TenKhachHang} ({donHoan.SoLuongHoanHienThi})";
-        lbl_ChiTietSanPham.Text = $"Chi tiết: {donHoan.ChiTietSanPham} — Tổng thực nhận: {donHoan.GiaTriDuKien:N0} đ";
+        lbl_ChiTietSanPham.Text = $"Chi tiết: {donHoan.ChiTietSanPham} — Tổng thực nhận: {donHoan.GiaTriDuKien:N0} VNĐ";
         lbl_LyDoHoan.Text = donHoan.LyDoHoan;
 
         List<MatHangDTO> dsDich = (dsMaThanhLy ?? Array.Empty<MatHangDTO>())
