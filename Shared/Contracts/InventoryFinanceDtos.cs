@@ -194,7 +194,51 @@ public sealed record BackupDatabaseResponse(
     DateTime CreatedAt
 );
 
-public sealed record RestoreDatabaseRequest(string FilePath);
+public sealed record RestoreDatabaseRequest(
+    string FilePath,
+    string? MatKhauXacNhan = null,
+    bool SaoLuuTruocKhiPhucHoi = true
+);
+
+public static class AuditLevels
+{
+    public const string Info = "INFO";
+    public const string Warn = "WARN";
+    public const string Critical = "CRITICAL";
+}
+
+public static class AuditModules
+{
+    public const string TaiKhoan = "TaiKhoan";
+    public const string GiaBan = "GiaBan";
+    public const string DonHang = "DonHang";
+    public const string ThuMua = "ThuMua";
+    public const string KhoBe = "KhoBe";
+    public const string CongNo = "CongNo";
+    public const string HeThong = "HeThong";
+}
+
+public sealed class AuditLogDto
+{
+    public long MaNK { get; set; }
+    public DateTime ThoiGian { get; set; }
+    public int? MaND { get; set; }
+    public string? TenDangNhap { get; set; }
+    public string? HoTenNguoiThucHien { get; set; }
+    public string PhanHe { get; set; } = string.Empty;
+    public string HanhDong { get; set; } = string.Empty;
+    public string? DoiTuong { get; set; }
+    public string MoTa { get; set; } = string.Empty;
+    public string MucDo { get; set; } = AuditLevels.Info;
+}
+
+public sealed class HealthCheckResponse
+{
+    public string Status { get; set; } = string.Empty;
+    public string Mode { get; set; } = string.Empty;
+    public bool DatabaseConnected { get; set; }
+    public DateTime ServerTime { get; set; }
+}
 
 public sealed class LoiNhuanGopHoaDonDto
 {

@@ -10,8 +10,13 @@ namespace Seafood.Api.Infrastructure;
 public sealed class SpOrderService : IOrderService
 {
     private readonly IDbConnectionFactory _dbFactory;
+    private readonly IAuditLogService _audit;
 
-    public SpOrderService(IDbConnectionFactory dbFactory) => _dbFactory = dbFactory;
+    public SpOrderService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    {
+        _dbFactory = dbFactory;
+        _audit = audit;
+    }
 
     public async Task<IReadOnlyList<HoaDonChoXuLyDto>> GetPendingQueueAsync(CancellationToken ct = default)
     {
@@ -127,6 +132,11 @@ public sealed class SpOrderService : IOrderService
 
         await conn.ExecuteAsync(new CommandDefinition(
             "dbo.usp_DuyetHoanHangDonSi_ChuSoHuu", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+
+        await _audit.WriteAsync(
+            maChuSoHuu, null, null, AuditModules.DonHang, "DUYET_HOAN_HANG", $"HD-{maHD}",
+            $"Duyệt hoàn hàng hóa đơn #{maHD} (thanh toán chốt: {request.DaThanhToanChot:N0}đ).",
+            AuditLevels.Warn, ct);
     }
 
     public async Task RejectInspectionAsync(int maChuSoHuu, long maHD, TuChoiNghiemThuRequest request, CancellationToken ct = default)
@@ -137,6 +147,11 @@ public sealed class SpOrderService : IOrderService
             new { MaHD = maHD, MaChuSoHuu = maChuSoHuu, request.LyDoTuChoi },
             commandType: CommandType.StoredProcedure,
             cancellationToken: ct));
+
+        await _audit.WriteAsync(
+            maChuSoHuu, null, null, AuditModules.DonHang, "TU_CHOI_NGHIEM_THU", $"HD-{maHD}",
+            $"Từ chối nghiệm thu hóa đơn #{maHD}. Lý do: {request.LyDoTuChoi}",
+            AuditLevels.Warn, ct);
     }
 
     public async Task CancelAsync(int maChuSoHuu, long maHD, CancelVoucherRequest request, CancellationToken ct = default)
@@ -147,5 +162,10 @@ public sealed class SpOrderService : IOrderService
             new { MaHD = maHD, MaChuSoHuu = maChuSoHuu, request.LyDoHuy },
             commandType: CommandType.StoredProcedure,
             cancellationToken: ct));
+
+        await _audit.WriteAsync(
+            maChuSoHuu, null, null, AuditModules.DonHang, "HUY_HOA_DON", $"HD-{maHD}",
+            $"Hủy hóa đơn #{maHD}. Lý do: {request.LyDoHuy}",
+            AuditLevels.Warn, ct);
     }
 }

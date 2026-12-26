@@ -20,7 +20,7 @@ public partial class frmXemTruocPhieuThuMua : Window
 
         CauHinhHeThongDTO cfg = CauHinhHeThongBLL.HienTai;
         lbl_TenCuaHangIn.Text = cfg.TenCuaHang.ToUpperInvariant();
-        lbl_ThongTinCuaHangIn.Text = $"ĐC: {cfg.DiaChi}  •  SĐT: {cfg.SoDienThoai}  •  MST: {cfg.MaSoThue}";
+        lbl_ThongTinCuaHangIn.Text = $"ĐC: {cfg.DiaChi}  •  SĐT: {CauHinhHeThongBLL.DinhDangSoDienThoai(cfg.SoDienThoai)}  •  MST: {cfg.MaSoThue}";
 
         List<ChiTietThuMuaItem> items = detail.ChiTiet.Select((c, i) => new ChiTietThuMuaItem
         {

@@ -20,7 +20,10 @@ public partial class frmXemTruocHoaDon : Window
 
         CauHinhHeThongDTO cfg = CauHinhHeThongBLL.HienTai;
         lbl_TenCuaHangIn.Text = cfg.TenCuaHang.ToUpperInvariant();
-        lbl_ThongTinCuaHangIn.Text = $"ĐC: {cfg.DiaChi}  •  SĐT: {cfg.SoDienThoai}  •  MST: {cfg.MaSoThue}";
+        lbl_ThongTinCuaHangIn.Text = $"ĐC: {cfg.DiaChi}  •  SĐT: {CauHinhHeThongBLL.DinhDangSoDienThoai(cfg.SoDienThoai)}  •  MST: {cfg.MaSoThue}";
+        lbl_CauChaoCuoiIn.Text = string.IsNullOrWhiteSpace(cfg.CauChaoCuoiHoaDon)
+            ? "Cảm ơn quý khách! Hẹn gặp lại."
+            : cfg.CauChaoCuoiHoaDon;
 
         lbl_SoHoaDonIn.Text = $"Số hóa đơn: {h.SoHoaDon}";
         lbl_KhachHangIn.Text = $"Khách hàng: {h.TenKH}";

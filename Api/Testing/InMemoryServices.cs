@@ -1002,6 +1002,75 @@ public sealed class InMemoryProcurementService : IProcurementService
         throw new BusinessException("TEST_MODE_SCOPE", "Chế độ In-Memory Test tập trung cho Ctrl+2 và F10.", 400);
 }
 
+public sealed class InMemoryAuditLogService : IAuditLogService
+{
+    private readonly InMemoryTestStore _store;
+
+    public InMemoryAuditLogService(InMemoryTestStore store) => _store = store;
+
+    public Task WriteAsync(
+        int? maND,
+        string? tenDangNhap,
+        string? hoTen,
+        string phanHe,
+        string hanhDong,
+        string? doiTuong,
+        string moTa,
+        string mucDo = AuditLevels.Info,
+        CancellationToken ct = default)
+    {
+        lock (_store.SyncRoot)
+        {
+            _store.AuditLogs.Add(new AuditLogDto
+            {
+                MaNK = _store.NextAuditLogId(),
+                ThoiGian = DateTime.Now,
+                MaND = maND,
+                TenDangNhap = tenDangNhap,
+                HoTenNguoiThucHien = hoTen ?? (maND.HasValue ? _store.GetUserName(maND.Value) : null),
+                PhanHe = phanHe,
+                HanhDong = hanhDong,
+                DoiTuong = doiTuong,
+                MoTa = moTa,
+                MucDo = mucDo
+            });
+        }
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<AuditLogDto>> QueryAsync(
+        DateTime? fromDate,
+        DateTime? toDate,
+        string? phanHe,
+        string? mucDo,
+        string? keyword,
+        int top = 200,
+        CancellationToken ct = default)
+    {
+        lock (_store.SyncRoot)
+        {
+            IEnumerable<AuditLogDto> q = _store.AuditLogs;
+            if (fromDate.HasValue) q = q.Where(x => x.ThoiGian.Date >= fromDate.Value.Date);
+            if (toDate.HasValue) q = q.Where(x => x.ThoiGian.Date <= toDate.Value.Date);
+            if (!string.IsNullOrWhiteSpace(phanHe)) q = q.Where(x => string.Equals(x.PhanHe, phanHe.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrWhiteSpace(mucDo)) q = q.Where(x => string.Equals(x.MucDo, mucDo.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                string kw = keyword.Trim();
+                q = q.Where(x =>
+                    (x.TenDangNhap?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (x.HoTenNguoiThucHien?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || x.HanhDong.Contains(kw, StringComparison.OrdinalIgnoreCase)
+                    || (x.DoiTuong?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || x.MoTa.Contains(kw, StringComparison.OrdinalIgnoreCase));
+            }
+
+            IReadOnlyList<AuditLogDto> list = q.OrderByDescending(x => x.ThoiGian).ThenByDescending(x => x.MaNK).Take(Math.Clamp(top, 1, 500)).ToList();
+            return Task.FromResult(list);
+        }
+    }
+}
+
 public sealed class InMemorySystemMaintenanceService : ISystemMaintenanceService
 {
     public Task<SystemInfoDto> GetSystemInfoAsync(CancellationToken ct = default) =>
@@ -1014,9 +1083,18 @@ public sealed class InMemorySystemMaintenanceService : ISystemMaintenanceService
             BackupDirectory = "(Không áp dụng ở chế độ In-Memory)"
         });
 
-    public Task<BackupDatabaseResponse> BackupDatabaseAsync(BackupDatabaseRequest request, CancellationToken ct = default) =>
+    public Task<BackupDatabaseResponse> BackupDatabaseAsync(int maChuSoHuu, string username, BackupDatabaseRequest request, CancellationToken ct = default) =>
         throw new BusinessException("TEST_MODE_SCOPE", "Không khả dụng khi đang ngắt kết nối SQL Server.", 400);
 
-    public Task RestoreDatabaseAsync(RestoreDatabaseRequest request, CancellationToken ct = default) =>
+    public Task RestoreDatabaseAsync(int maChuSoHuu, string username, RestoreDatabaseRequest request, CancellationToken ct = default) =>
+        throw new BusinessException("TEST_MODE_SCOPE", "Không khả dụng khi đang ngắt kết nối SQL Server.", 400);
+
+    public Task<(Stream FileStream, string FileName)> OpenBackupForDownloadAsync(string fileName, CancellationToken ct = default) =>
+        throw new BusinessException("TEST_MODE_SCOPE", "Không khả dụng khi đang ngắt kết nối SQL Server.", 400);
+
+    public Task<BackupFileDto> UploadBackupAsync(int maChuSoHuu, string username, string fileName, Stream content, CancellationToken ct = default) =>
+        throw new BusinessException("TEST_MODE_SCOPE", "Không khả dụng khi đang ngắt kết nối SQL Server.", 400);
+
+    public Task DeleteBackupAsync(int maChuSoHuu, string username, string fileName, CancellationToken ct = default) =>
         throw new BusinessException("TEST_MODE_SCOPE", "Không khả dụng khi đang ngắt kết nối SQL Server.", 400);
 }

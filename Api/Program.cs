@@ -97,10 +97,12 @@ if (useInMemoryTestMode)
     builder.Services.AddScoped<IInventoryService, InMemoryInventoryService>();
     builder.Services.AddScoped<IFinanceService, InMemoryFinanceService>();
     builder.Services.AddScoped<ISystemMaintenanceService, InMemorySystemMaintenanceService>();
+    builder.Services.AddScoped<IAuditLogService, InMemoryAuditLogService>();
 }
 else
 {
     builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
+    builder.Services.AddScoped<IAuditLogService, SqlAuditLogService>();
     builder.Services.AddScoped<IAuthService, SpAuthService>();
     builder.Services.AddScoped<ICatalogService, SpCatalogService>();
     builder.Services.AddScoped<IPartnerService, SpPartnerService>();

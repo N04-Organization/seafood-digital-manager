@@ -8,8 +8,13 @@ namespace Seafood.Api.Infrastructure;
 public sealed class SpProcurementService : IProcurementService
 {
     private readonly IDbConnectionFactory _dbFactory;
+    private readonly IAuditLogService _audit;
 
-    public SpProcurementService(IDbConnectionFactory dbFactory) => _dbFactory = dbFactory;
+    public SpProcurementService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    {
+        _dbFactory = dbFactory;
+        _audit = audit;
+    }
 
     public async Task<IReadOnlyList<PhieuThuMuaSummaryDto>> GetListAsync(DateTime? fromDate, DateTime? toDate, int? maNCC, CancellationToken ct = default)
     {
@@ -87,5 +92,10 @@ public sealed class SpProcurementService : IProcurementService
             new { MaPTM = maPTM, MaChuSoHuu = maChuSoHuu, request.LyDoHuy },
             commandType: CommandType.StoredProcedure,
             cancellationToken: ct));
+
+        await _audit.WriteAsync(
+            maChuSoHuu, null, null, AuditModules.ThuMua, "HUY_PHIEU_THU_MUA", $"PTM-{maPTM}",
+            $"Hủy phiếu thu mua #{maPTM}. Lý do: {request.LyDoHuy}",
+            AuditLevels.Warn, ct);
     }
 }

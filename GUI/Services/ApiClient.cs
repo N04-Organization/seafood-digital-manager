@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -33,18 +34,56 @@ public sealed class ApiClient
     private static readonly Lazy<ApiClient> LazyInstance = new(() => new ApiClient(ResolveBaseUrl()));
     public static ApiClient Instance => LazyInstance.Value;
 
-    private readonly HttpClient _http;
-    public string BaseUrl { get; }
+    private static readonly string UserApiUrlConfigPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "SeafoodDigitalManager",
+        "api-url.txt");
+
+    private HttpClient _http;
+    public string BaseUrl { get; private set; }
+
+    public event EventHandler<string>? BaseUrlChanged;
 
     public ApiClient(string baseUrl)
     {
-        BaseUrl = baseUrl.TrimEnd('/');
-        _http = new HttpClient
-        {
-            BaseAddress = new Uri(BaseUrl + "/"),
-            Timeout = TimeSpan.FromSeconds(20)
-        };
+        BaseUrl = NormalizeBaseUrl(baseUrl);
+        _http = CreateHttpClient(BaseUrl);
     }
+
+    public void CapNhatBaseUrl(string newBaseUrl, bool luuVaoCauHinh = true)
+    {
+        string normalized = NormalizeBaseUrl(newBaseUrl);
+        if (!Uri.TryCreate(normalized, UriKind.Absolute, out Uri? uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new ArgumentException("Địa chỉ máy chủ API phải bắt đầu bằng http:// hoặc https:// (ví dụ: http://192.168.1.10:5200).");
+        }
+
+        HttpClient oldClient = _http;
+        BaseUrl = normalized;
+        _http = CreateHttpClient(BaseUrl);
+        oldClient.Dispose();
+
+        if (luuVaoCauHinh)
+        {
+            string? dir = Path.GetDirectoryName(UserApiUrlConfigPath);
+            if (!string.IsNullOrWhiteSpace(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+            File.WriteAllText(UserApiUrlConfigPath, BaseUrl);
+        }
+
+        BaseUrlChanged?.Invoke(this, BaseUrl);
+    }
+
+    private static HttpClient CreateHttpClient(string baseUrl) => new()
+    {
+        BaseAddress = new Uri(baseUrl + "/"),
+        Timeout = TimeSpan.FromSeconds(25)
+    };
+
+    private static string NormalizeBaseUrl(string url) => url.Trim().TrimEnd('/');
 
     private static string ResolveBaseUrl()
     {
@@ -52,6 +91,15 @@ public sealed class ApiClient
         if (!string.IsNullOrWhiteSpace(envUrl))
         {
             return envUrl.Trim();
+        }
+
+        if (File.Exists(UserApiUrlConfigPath))
+        {
+            string savedUrl = File.ReadAllText(UserApiUrlConfigPath).Trim();
+            if (!string.IsNullOrWhiteSpace(savedUrl))
+            {
+                return savedUrl;
+            }
         }
 
         string cfgPath = Path.Combine(AppContext.BaseDirectory, "api-url.txt");
@@ -354,15 +402,52 @@ public sealed class ApiClient
     // ==================== 8. SYSTEM MAINTENANCE ====================
     public async Task<bool> CheckHealthAsync(CancellationToken ct = default)
     {
+        var (ok, _, _, _) = await CheckHealthDetailedAsync(null, ct);
+        return ok;
+    }
+
+    public async Task<(bool Ok, HealthCheckResponse? Data, long LatencyMs, string? ErrorMessage)> CheckHealthDetailedAsync(
+        string? customBaseUrl = null,
+        CancellationToken ct = default)
+    {
+        Stopwatch sw = Stopwatch.StartNew();
         try
         {
-            using HttpRequestMessage req = CreateRequest(HttpMethod.Get, "health");
-            using HttpResponseMessage resp = await ExecuteWithNetworkGuardAsync(req, ct);
-            return resp.IsSuccessStatusCode;
+            HttpResponseMessage resp;
+            if (string.IsNullOrWhiteSpace(customBaseUrl))
+            {
+                using HttpRequestMessage req = CreateRequest(HttpMethod.Get, "health");
+                resp = await _http.SendAsync(req, ct);
+            }
+            else
+            {
+                string target = NormalizeBaseUrl(customBaseUrl);
+                if (!Uri.TryCreate(target, UriKind.Absolute, out Uri? uri)
+                    || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                {
+                    return (false, null, 0, "Địa chỉ API phải bắt đầu bằng http:// hoặc https://");
+                }
+
+                using HttpClient probe = new() { BaseAddress = new Uri(target + "/"), Timeout = TimeSpan.FromSeconds(8) };
+                resp = await probe.GetAsync("health", ct);
+            }
+
+            using (resp)
+            {
+                sw.Stop();
+                if (!resp.IsSuccessStatusCode)
+                {
+                    return (false, null, sw.ElapsedMilliseconds, $"Máy chủ phản hồi mã lỗi HTTP {(int)resp.StatusCode}.");
+                }
+
+                HealthCheckResponse? data = await resp.Content.ReadFromJsonAsync<HealthCheckResponse>(JsonOptions, ct);
+                return (true, data, sw.ElapsedMilliseconds, null);
+            }
         }
-        catch
+        catch (Exception ex)
         {
-            return false;
+            sw.Stop();
+            return (false, null, sw.ElapsedMilliseconds, ex.Message);
         }
     }
 
@@ -372,6 +457,67 @@ public sealed class ApiClient
     public Task<BackupDatabaseResponse> BackupDatabaseAsync(string? fileName = null, CancellationToken ct = default)
         => SendAsync<BackupDatabaseResponse>(HttpMethod.Post, "api/system/backup", new BackupDatabaseRequest(fileName), ct);
 
-    public Task RestoreDatabaseAsync(string filePath, CancellationToken ct = default)
-        => SendNoContentAsync(HttpMethod.Post, "api/system/restore", new RestoreDatabaseRequest(filePath), ct);
+    public Task RestoreDatabaseAsync(
+        string filePath,
+        string matKhauXacNhan,
+        bool saoLuuTruocKhiPhucHoi = true,
+        CancellationToken ct = default)
+        => SendNoContentAsync(
+            HttpMethod.Post,
+            "api/system/restore",
+            new RestoreDatabaseRequest(filePath, matKhauXacNhan, saoLuuTruocKhiPhucHoi),
+            ct);
+
+    public async Task DownloadBackupAsync(string fileName, string saveToLocalPath, CancellationToken ct = default)
+    {
+        using HttpRequestMessage req = CreateRequest(HttpMethod.Get, $"api/system/backups/download?fileName={Uri.EscapeDataString(fileName)}");
+        using HttpResponseMessage resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        await EnsureSuccessAsync(resp, ct);
+
+        await using Stream src = await resp.Content.ReadAsStreamAsync(ct);
+        await using FileStream dst = new(saveToLocalPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+        await src.CopyToAsync(dst, ct);
+    }
+
+    public async Task<BackupFileDto> UploadBackupAsync(string localFilePath, CancellationToken ct = default)
+    {
+        using MultipartFormDataContent form = new();
+        await using FileStream fs = new(localFilePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+        using StreamContent streamContent = new(fs);
+        streamContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        form.Add(streamContent, "file", Path.GetFileName(localFilePath));
+
+        using HttpRequestMessage req = new(HttpMethod.Post, "api/system/backups/upload") { Content = form };
+        if (!string.IsNullOrWhiteSpace(SessionContext.AccessToken))
+        {
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", SessionContext.AccessToken);
+        }
+
+        using HttpResponseMessage resp = await ExecuteWithNetworkGuardAsync(req, ct);
+        await EnsureSuccessAsync(resp, ct);
+
+        BackupFileDto? result = await resp.Content.ReadFromJsonAsync<BackupFileDto>(JsonOptions, ct);
+        return result ?? throw new ApiRequestException((int)resp.StatusCode, "EMPTY_RESPONSE", "Máy chủ trả về dữ liệu trống.");
+    }
+
+    public Task DeleteBackupAsync(string fileName, CancellationToken ct = default)
+        => SendNoContentAsync(HttpMethod.Delete, $"api/system/backups/{Uri.EscapeDataString(fileName)}", ct: ct);
+
+    public Task<List<AuditLogDto>> GetAuditLogsAsync(
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        string? phanHe = null,
+        string? mucDo = null,
+        string? keyword = null,
+        int top = 200,
+        CancellationToken ct = default)
+    {
+        List<string> q = new() { $"top={top}" };
+        if (fromDate.HasValue) q.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+        if (toDate.HasValue) q.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+        if (!string.IsNullOrWhiteSpace(phanHe)) q.Add($"phanHe={Uri.EscapeDataString(phanHe)}");
+        if (!string.IsNullOrWhiteSpace(mucDo)) q.Add($"mucDo={Uri.EscapeDataString(mucDo)}");
+        if (!string.IsNullOrWhiteSpace(keyword)) q.Add($"keyword={Uri.EscapeDataString(keyword)}");
+        return SendAsync<List<AuditLogDto>>(HttpMethod.Get, "api/system/audit-logs?" + string.Join("&", q), ct: ct);
+    }
 }

@@ -3,7 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
 using GUI.BLL;
 using GUI.Services;
 using GUI.Views;
@@ -18,7 +17,6 @@ public partial class MainWindow : Window
     private Button? _btnDangChon;
     private Button? _btnTruocKhiPOS;
     private string _vaiTroHienTai = UserRoles.NhanVien;
-    private readonly DispatcherTimer _dongHo = new();
 
     public event EventHandler? DoiMatKhauRequested;
     public event EventHandler? DangXuatRequested;
@@ -44,13 +42,11 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             KhoDuLieuChung.DuLieuThayDoi -= CapNhatCanhBaoTuKhoChung;
-            _dongHo.Stop();
             _cacheManHinh.Clear();
         };
 
         ApDungPhanQuyen(SessionContext.VaiTro, SessionContext.HoTen);
         CapNhatCanhBaoTuKhoChung();
-        KhoiDongDongHo();
     }
 
     private UserControl TaoManHinhTongQuan()
@@ -111,14 +107,6 @@ public partial class MainWindow : Window
             }
         };
         return dt;
-    }
-
-    private void KhoiDongDongHo()
-    {
-        lbl_ThoiGianHeThong.Text = DateTime.Now.ToString("dd/MM/yyyy  •  HH:mm:ss");
-        _dongHo.Interval = TimeSpan.FromSeconds(1);
-        _dongHo.Tick += (_, _) => lbl_ThoiGianHeThong.Text = DateTime.Now.ToString("dd/MM/yyyy  •  HH:mm:ss");
-        _dongHo.Start();
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -336,7 +324,12 @@ public partial class MainWindow : Window
             }
 
             btn_MoBanHangPOS.Visibility = Visibility.Visible;
-            lbl_TenNguoiDung.Text = string.IsNullOrWhiteSpace(hoTen) ? "Chủ sở hữu" : hoTen;
+            string tenHienThi = string.IsNullOrWhiteSpace(hoTen)
+                || string.Equals(hoTen.Trim(), "Chủ sở hữu", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(hoTen.Trim(), "Chủ sở hữu hệ thống", StringComparison.OrdinalIgnoreCase)
+                ? "Quản trị viên"
+                : hoTen.Trim();
+            lbl_TenNguoiDung.Text = tenHienThi;
             lbl_VaiTro.Text = "Chủ sở hữu";
 
             pnl_NavBar.Visibility = Visibility.Visible;

@@ -1,0 +1,120 @@
+<Window x:Class="GUI.Views.Popups.winXacNhanPhucHoi"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Xác nhận phục hồi cơ sở dữ liệu"
+        Width="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource SurfaceWhiteBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <StackPanel Margin="22">
+        <Border Background="#FEF2F2"
+                BorderBrush="#FECACA"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,12"
+                Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Cảnh báo thao tác có rủi ro cao"
+                           FontSize="14.5"
+                           FontWeight="Bold"
+                           Foreground="#B91C1C" />
+                <TextBlock Text="Phục hồi cơ sở dữ liệu sẽ ghi đè toàn bộ dữ liệu phát sinh sau thời điểm tạo bản sao lưu này. Vui lòng hoàn tất xác nhận 2 bước bên dưới."
+                           FontSize="12"
+                           Foreground="#7F1D1D"
+                           TextWrapping="Wrap"
+                           Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Background="#F8FAFC"
+                BorderBrush="{StaticResource BorderLightBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="12,10"
+                Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Tệp sao lưu được chọn"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource TextSecondaryBrush}" />
+                <TextBlock x:Name="lbl_TenTep"
+                           Text="—"
+                           FontSize="13.5"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           Margin="0,2,0,2" />
+                <TextBlock x:Name="lbl_ThongTinTep"
+                           Text="—"
+                           FontSize="11.5"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <CheckBox x:Name="chk_SaoLuuAnToan"
+                  Content="Tự động tạo bản sao lưu an toàn (PreRestore_...) trước khi ghi đè (Khuyến nghị)"
+                  IsChecked="True"
+                  FontSize="12.5"
+                  FontWeight="SemiBold"
+                  Foreground="{StaticResource TextPrimaryBrush}"
+                  Margin="0,0,0,14" />
+
+        <!-- Bước 1: Mật khẩu chủ sở hữu -->
+        <TextBlock Style="{StaticResource FormLabelStyle}">
+            <Run Text="Bước 1: Nhập mật khẩu Chủ sở hữu đang đăng nhập" />
+            <Run Text=" *" Foreground="{StaticResource DangerRedBrush}" />
+        </TextBlock>
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="36" />
+            </Grid.ColumnDefinitions>
+            <PasswordBox x:Name="pwd_MatKhauChu"
+                         Grid.Column="0"
+                         Style="{StaticResource CleanFormPasswordBoxStyle}"
+                         PasswordChanged="Input_Changed" />
+            <TextBox x:Name="txt_MatKhauChuHien"
+                     Grid.Column="0"
+                     Style="{StaticResource CleanFormTextBoxStyle}"
+                     Visibility="Collapsed"
+                     TextChanged="Input_Changed" />
+            <Button x:Name="btn_HienAnMk"
+                    Grid.Column="2"
+                    Content="👁"
+                    Height="34"
+                    Padding="0"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    ToolTip="Hiện / Ẩn mật khẩu"
+                    Click="btn_HienAnMk_Click" />
+        </Grid>
+
+        <!-- Bước 2: Gõ cụm từ xác nhận -->
+        <TextBlock Style="{StaticResource FormLabelStyle}">
+            <Run Text="Bước 2: Nhập chính xác cụm từ " />
+            <Run Text="PHUC HOI" FontWeight="Bold" Foreground="#B91C1C" />
+            <Run Text=" để mở khóa nút phục hồi" />
+            <Run Text=" *" Foreground="{StaticResource DangerRedBrush}" />
+        </TextBlock>
+        <TextBox x:Name="txt_CumTuXacNhan"
+                 Style="{StaticResource CleanFormTextBoxStyle}"
+                 MaxLength="20"
+                 Margin="0,0,0,18"
+                 TextChanged="Input_Changed" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Hủy bỏ"
+                    IsCancel="True"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="btn_Huy_Click" />
+            <Button x:Name="btn_XacNhan"
+                    Content="Xác nhận phục hồi"
+                    IsEnabled="False"
+                    Style="{StaticResource CleanDangerButtonStyle}"
+                    Click="btn_XacNhan_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

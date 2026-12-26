@@ -10,8 +10,13 @@ namespace Seafood.Api.Infrastructure;
 public sealed class SpCatalogService : ICatalogService
 {
     private readonly IDbConnectionFactory _dbFactory;
+    private readonly IAuditLogService _audit;
 
-    public SpCatalogService(IDbConnectionFactory dbFactory) => _dbFactory = dbFactory;
+    public SpCatalogService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    {
+        _dbFactory = dbFactory;
+        _audit = audit;
+    }
 
     public async Task<IReadOnlyList<KhoBeDto>> GetKhoBeAsync(CancellationToken ct = default)
     {
@@ -100,6 +105,16 @@ public sealed class SpCatalogService : ICatalogService
     {
         await using var conn = _dbFactory.CreateConnection();
         await CatalogBusinessHandler.UpdatePriceAsync(conn, maChuSoHuu, maMH, request, ct);
+        await _audit.WriteAsync(
+            maChuSoHuu,
+            null,
+            null,
+            AuditModules.GiaBan,
+            "CAP_NHAT_GIA",
+            $"MH-{maMH}",
+            $"Cập nhật bảng giá mặt hàng #{maMH}: Mua {request.GiaThuMua:N0}đ • Sỉ {request.GiaBanSi:N0}đ • Lẻ {request.GiaBanLe:N0}đ.",
+            AuditLevels.Info,
+            ct);
     }
 
     public async Task<IReadOnlyList<LichSuBangGiaDto>> GetLichSuBangGiaAsync(int maMH, CancellationToken ct = default)
@@ -134,6 +149,18 @@ public sealed class SpCatalogService : ICatalogService
     public async Task<int> SaveNguoiDungAsync(int maChuSoHuu, SaveNguoiDungRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        return await AuthSystemReportHandler.SaveNguoiDungAsync(conn, maChuSoHuu, request, ct);
+        int id = await AuthSystemReportHandler.SaveNguoiDungAsync(conn, maChuSoHuu, request, ct);
+
+        bool laTaoMoi = request.MaND is null;
+        string hanhDong = laTaoMoi
+            ? "TAO_TAI_KHOAN"
+            : (!request.TrangThai ? "KHOA_TAI_KHOAN" : (!string.IsNullOrWhiteSpace(request.MatKhau) ? "DAT_LAI_MAT_KHAU" : "CAP_NHAT_TAI_KHOAN"));
+        string mucDo = !request.TrangThai ? AuditLevels.Warn : AuditLevels.Info;
+        string moTa = laTaoMoi
+            ? $"Tạo tài khoản '{request.TenDangNhap.Trim()}' ({request.HoTen.Trim()}, vai trò: {request.VaiTro})."
+            : $"Cập nhật tài khoản '{request.TenDangNhap.Trim()}' ({request.HoTen.Trim()}, trạng thái: {(request.TrangThai ? "Hoạt động" : "Đã khóa")}{(!string.IsNullOrWhiteSpace(request.MatKhau) ? ", có đặt lại mật khẩu" : string.Empty)}).";
+
+        await _audit.WriteAsync(maChuSoHuu, null, null, AuditModules.TaiKhoan, hanhDong, request.TenDangNhap.Trim(), moTa, mucDo, ct);
+        return id;
     }
 }

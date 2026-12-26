@@ -92,6 +92,42 @@ public static class AuthSystemReportHandler
         }
     }
 
+    public static async Task VerifyOwnerPasswordAsync(
+        SqlConnection conn,
+        int maChuSoHuu,
+        string? matKhauXacNhan,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(matKhauXacNhan))
+        {
+            throw new BusinessException("OWNER_PASSWORD_REQUIRED", "Vui lòng nhập mật khẩu Chủ sở hữu để xác nhận thao tác.", 400);
+        }
+
+        if (conn.State != System.Data.ConnectionState.Open)
+        {
+            await conn.OpenAsync(ct);
+        }
+
+        const string sql = """
+            SELECT MaND, TenDangNhap, MatKhauHash, HoTen, VaiTro, TrangThai
+            FROM dbo.NguoiDung
+            WHERE MaND = @MaND;
+            """;
+
+        AuthUserRecord? owner = await conn.QuerySingleOrDefaultAsync<AuthUserRecord>(new CommandDefinition(
+            sql, new { MaND = maChuSoHuu }, cancellationToken: ct));
+
+        if (owner is null || !owner.TrangThai || !string.Equals(owner.VaiTro, UserRoles.ChuSoHuu, StringComparison.Ordinal))
+        {
+            throw new BusinessException("FORBIDDEN", "Chỉ tài khoản Chủ sở hữu đang hoạt động mới có quyền thực hiện thao tác này.", 403);
+        }
+
+        if (!VerifyPasswordSafely(matKhauXacNhan, owner.MatKhauHash))
+        {
+            throw new BusinessException("WRONG_OWNER_PASSWORD", "Mật khẩu Chủ sở hữu không chính xác.", 400);
+        }
+    }
+
     public static async Task<int> SaveNguoiDungAsync(
         SqlConnection conn,
         int maChuSoHuu,

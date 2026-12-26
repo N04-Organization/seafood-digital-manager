@@ -8,8 +8,13 @@ namespace Seafood.Api.Infrastructure;
 public sealed class SpInventoryService : IInventoryService
 {
     private readonly IDbConnectionFactory _dbFactory;
+    private readonly IAuditLogService _audit;
 
-    public SpInventoryService(IDbConnectionFactory dbFactory) => _dbFactory = dbFactory;
+    public SpInventoryService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    {
+        _dbFactory = dbFactory;
+        _audit = audit;
+    }
 
     public async Task<IReadOnlyList<CanhBaoTonKhoDto>> GetLowStockAlertsAsync(CancellationToken ct = default)
     {
@@ -54,7 +59,12 @@ public sealed class SpInventoryService : IInventoryService
 
         await conn.ExecuteAsync(new CommandDefinition(
             "dbo.usp_DieuChinhTonKho_ChuSoHuu", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-        return p.Get<string>("@SoPhieu_Out");
+        string soPhieu = p.Get<string>("@SoPhieu_Out");
+        await _audit.WriteAsync(
+            maChuSoHuu, null, null, AuditModules.KhoBe, "DIEU_CHINH_TON_KHO", soPhieu,
+            $"Điều chỉnh tồn kho ({request.LoaiDieuChinh}, {request.ChiTiet.Count} mặt hàng). Lý do: {request.LyDo}",
+            AuditLevels.Warn, ct);
+        return soPhieu;
     }
 
     public async Task<string> TransferToLiquidationAsync(int maChuSoHuu, ChuyenMaThanhLyRequest request, CancellationToken ct = default)
@@ -70,6 +80,11 @@ public sealed class SpInventoryService : IInventoryService
 
         await conn.ExecuteAsync(new CommandDefinition(
             "dbo.usp_ChuyenMaThanhLy_ChuSoHuu", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-        return p.Get<string>("@SoPhieu_Out");
+        string soPhieu = p.Get<string>("@SoPhieu_Out");
+        await _audit.WriteAsync(
+            maChuSoHuu, null, null, AuditModules.KhoBe, "CHUYEN_MA_THANH_LY", soPhieu,
+            $"Chuyển {request.SoLuong:0.###} kg từ MH #{request.MaMHGoc} sang thanh lý MH #{request.MaMHDich}. Lý do: {request.LyDo}",
+            AuditLevels.Info, ct);
+        return soPhieu;
     }
 }

@@ -31,7 +31,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.NguoiDung WHERE TenDangNhap = 'nv_banhang1')
     EXEC dbo.usp_LuuNguoiDung_ChuSoHuu
         @TenDangNhap = 'nv_banhang1',
         @MatKhauHash = '$2a$11$oG7OSi7qAbSercVMFsJSrOBBn/TRUI9co3vQEKfC3e2OJRkY/TllC',
-        @HoTen       = N'Nguyễn Thị Lan (Thu ngân)',
+        @HoTen       = N'Nguyễn Thị Lan',
         @SoDienThoai = '0909111222',
         @VaiTro      = 'NhanVien',
         @TrangThai   = 1,
@@ -42,7 +42,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.NguoiDung WHERE TenDangNhap = 'nv_thumua1')
     EXEC dbo.usp_LuuNguoiDung_ChuSoHuu
         @TenDangNhap = 'nv_thumua1',
         @MatKhauHash = '$2a$11$oG7OSi7qAbSercVMFsJSrOBBn/TRUI9co3vQEKfC3e2OJRkY/TllC',
-        @HoTen       = N'Trần Văn Hùng (Cân hàng & Thu mua)',
+        @HoTen       = N'Trần Văn Hùng',
         @SoDienThoai = '0909333444',
         @VaiTro      = 'NhanVien',
         @TrangThai   = 1,
@@ -53,7 +53,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.NguoiDung WHERE TenDangNhap = 'nv_nghiviec')
     EXEC dbo.usp_LuuNguoiDung_ChuSoHuu
         @TenDangNhap = 'nv_nghiviec',
         @MatKhauHash = '$2a$11$oG7OSi7qAbSercVMFsJSrOBBn/TRUI9co3vQEKfC3e2OJRkY/TllC',
-        @HoTen       = N'Lê Văn Cũ (Đã nghỉ việc)',
+        @HoTen       = N'Lê Văn Cũ',
         @SoDienThoai = '0909555666',
         @VaiTro      = 'NhanVien',
         @TrangThai   = 0,

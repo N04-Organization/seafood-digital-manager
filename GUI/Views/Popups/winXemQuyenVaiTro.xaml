@@ -1,0 +1,66 @@
+<Window x:Class="GUI.Views.Popups.winXemQuyenVaiTro"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bảng phân quyền theo vai trò"
+        Width="680"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource SurfaceWhiteBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <StackPanel Margin="22">
+        <TextBlock Text="Ma trận quyền hạn theo vai trò"
+                   Style="{StaticResource SectionHeaderStyle}"
+                   FontSize="16.5" />
+        <TextBlock Text="Hệ thống áp dụng 2 nhóm vai trò chuẩn cho mô hình cửa hàng thu mua &amp; phân phối."
+                   FontSize="12"
+                   Foreground="{StaticResource TextSecondaryBrush}"
+                   Margin="0,3,0,14" />
+
+        <Border BorderBrush="{StaticResource BorderLightBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                ClipToBounds="True"
+                Margin="0,0,0,16">
+            <DataGrid x:Name="dg_QuyenVaiTro"
+                      Style="{StaticResource DashboardDataGridStyle}"
+                      RowHeight="34"
+                      MaxHeight="360">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Phân hệ" Binding="{Binding PhanHe}" Width="140">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Chức năng nghiệp vụ" Binding="{Binding ChucNang}" Width="*" />
+                    <DataGridTextColumn Header="Chủ sở hữu" Binding="{Binding ChuSoHuu}" Width="105">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="Foreground" Value="#15803D" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Nhân viên" Binding="{Binding NhanVien}" Width="105">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <Button Content="Đóng"
+                IsCancel="True"
+                IsDefault="True"
+                Style="{StaticResource PrimaryButtonStyle}"
+                HorizontalAlignment="Right"
+                Click="btn_Dong_Click" />
+    </StackPanel>
+</Window>

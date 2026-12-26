@@ -8,8 +8,13 @@ namespace Seafood.Api.Infrastructure;
 public sealed class SpFinanceService : IFinanceService
 {
     private readonly IDbConnectionFactory _dbFactory;
+    private readonly IAuditLogService _audit;
 
-    public SpFinanceService(IDbConnectionFactory dbFactory) => _dbFactory = dbFactory;
+    public SpFinanceService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    {
+        _dbFactory = dbFactory;
+        _audit = audit;
+    }
 
     public async Task<CreatedVoucherResponse> CollectCustomerDebtAsync(int maNV, LapPhieuThuNoRequest request, CancellationToken ct = default)
     {
@@ -55,6 +60,12 @@ public sealed class SpFinanceService : IFinanceService
             new { request.LoaiPhieu, request.MaPhieu, MaChuSoHuu = maChuSoHuu, request.LyDoHuy },
             commandType: CommandType.StoredProcedure,
             cancellationToken: ct));
+
+        await _audit.WriteAsync(
+            maChuSoHuu, null, null, AuditModules.CongNo, "HUY_PHIEU_THU_CHI",
+            $"{request.LoaiPhieu}-{request.MaPhieu}",
+            $"Hủy phiếu {request.LoaiPhieu} #{request.MaPhieu}. Lý do: {request.LyDoHuy}",
+            AuditLevels.Warn, ct);
     }
 
     public async Task ConfirmVietQrStatementAsync(int maChuSoHuu, long maPT, CancellationToken ct = default)

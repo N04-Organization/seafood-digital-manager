@@ -76,9 +76,23 @@ public static class VietQRBLL
         return crc;
     }
 
-    public static string TaoNoiDungChuyenKhoan(string maChungTu)
+    public static string TaoNoiDungChuyenKhoan(string maChungTu, string? tenKhachHang = null)
     {
-        return $"THANH TOÁN TIỀN HẢI SẢN {maChungTu.Trim()}";
+        return TaoNoiDungChuyenKhoanTheoMau(
+            CauHinhHeThongBLL.HienTai.MauNoiDungChuyenKhoan,
+            maChungTu,
+            tenKhachHang);
+    }
+
+    public static string TaoNoiDungChuyenKhoanTheoMau(string? mau, string maChungTu, string? tenKhachHang = null)
+    {
+        string template = string.IsNullOrWhiteSpace(mau) ? "TT {MaDon}" : mau.Trim();
+        string raw = template
+            .Replace("{MaDon}", maChungTu.Trim(), StringComparison.OrdinalIgnoreCase)
+            .Replace("{TenKH}", (tenKhachHang ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase);
+
+        string sach = ChuanHoaNoiDungChuyenKhoan(raw, 50);
+        return string.IsNullOrWhiteSpace(sach) ? $"TT {maChungTu.Trim()}" : sach.ToUpperInvariant();
     }
 
     public static byte[] TaoAnhQRPngBytes(string payload, int pixelsPerModule = 10)

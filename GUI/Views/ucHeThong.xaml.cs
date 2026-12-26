@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -8,18 +10,21 @@ using System.Windows.Threading;
 using GUI.BLL;
 using GUI.Services;
 using GUI.Views.Popups;
+using Microsoft.Win32;
 using Seafood.Shared.Contracts;
 
 namespace GUI.Views;
 
 public partial class ucHeThong : UserControl
 {
-    private static readonly SolidColorBrush ConnGreenBgBrush = TaoBrushDongBang(240, 253, 244);
-    private static readonly SolidColorBrush ConnGreenFgBrush = TaoBrushDongBang(22, 163, 74);
-    private static readonly SolidColorBrush ConnRedBgBrush = TaoBrushDongBang(254, 242, 242);
-    private static readonly SolidColorBrush ConnRedFgBrush = TaoBrushDongBang(220, 38, 38);
+    private static readonly SolidColorBrush ConnGreenBgBrush = Freeze(240, 253, 244);
+    private static readonly SolidColorBrush ConnGreenBorderBrush = Freeze(187, 247, 208);
+    private static readonly SolidColorBrush ConnGreenFgBrush = Freeze(22, 163, 74);
+    private static readonly SolidColorBrush ConnRedBgBrush = Freeze(254, 242, 242);
+    private static readonly SolidColorBrush ConnRedBorderBrush = Freeze(254, 202, 202);
+    private static readonly SolidColorBrush ConnRedFgBrush = Freeze(220, 38, 38);
 
-    private static SolidColorBrush TaoBrushDongBang(byte r, byte g, byte b)
+    private static SolidColorBrush Freeze(byte r, byte g, byte b)
     {
         SolidColorBrush brush = new(Color.FromRgb(r, g, b));
         brush.Freeze();
@@ -27,46 +32,56 @@ public partial class ucHeThong : UserControl
     }
 
     private List<NguoiDungDto> _dsNguoiDung = new();
+    private List<BackupFileRowVM> _dsBackup = new();
+    private CauHinhHeThongDTO _cauHinhDaLuu = new();
+    private string _thuMucBackupHienTai = string.Empty;
+    private string _trangThaiLocUser = "ALL";
     private int? _maNDDangSua;
+
     private bool _dangNapCauHinh;
     private bool _dangTaiUser;
     private bool _dangTaiSql;
+    private bool _dangTaiAudit;
     private bool _dangKiemTraKetNoi;
     private bool _dangBackup;
     private bool _dangRestore;
     private bool _daNapLanDau;
-    private readonly DispatcherTimer _qrDebounceTimer;
+    private bool _daNapAuditLanDau;
 
-    private static readonly List<NganHangOption> DsNganHangVN =
-    [
-        new("970423", "Ngan Hang Tien Phong (TPBANK)"),
-        new("970436", "Vietcombank (VCB)"),
-        new("970418", "BIDV"),
-        new("970415", "VietinBank (CTG)"),
-        new("970407", "Techcombank (TCB)"),
-        new("970422", "MB Bank (Quân Đội)"),
-        new("970416", "ACB (Á Châu)"),
-        new("970432", "VPBank"),
-        new("970405", "Agribank"),
-        new("970403", "Sacombank")
-    ];
+    private readonly DispatcherTimer _qrDebounceTimer;
+    private readonly DispatcherTimer _auditSearchDebounceTimer;
 
     public ucHeThong()
     {
         InitializeComponent();
-        _qrDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+
+        _qrDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
         _qrDebounceTimer.Tick += (_, _) =>
         {
             _qrDebounceTimer.Stop();
             CapNhatXemTruocVietQR();
         };
-        Unloaded += (_, _) => _qrDebounceTimer.Stop();
 
-        cbo_NganHangNhanh.ItemsSource = DsNganHangVN;
-        cbo_NganHangNhanh.DisplayMemberPath = nameof(NganHangOption.HienThi);
+        _auditSearchDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(320) };
+        _auditSearchDebounceTimer.Tick += async (_, _) =>
+        {
+            _auditSearchDebounceTimer.Stop();
+            await TaiNhatKyHoatDongAsync();
+        };
+
+        Unloaded += (_, _) =>
+        {
+            _qrDebounceTimer.Stop();
+            _auditSearchDebounceTimer.Stop();
+        };
+
+        cbo_NganHang.ItemsSource = NganHangCatalog.DanhSach;
         lbl_ApiUrl.Text = ApiClient.Instance.BaseUrl;
-        TaoTenBackupTuDong();
+        dp_AuditFrom.SelectedDate = DateTime.Today.AddDays(-7);
+        dp_AuditTo.SelectedDate = DateTime.Today;
+
         NapCauHinhLenForm();
+        CapNhatXemTruocTenBackup();
         PreviewKeyDown += UcHeThong_PreviewKeyDown;
     }
 
@@ -79,17 +94,44 @@ public partial class ucHeThong : UserControl
                 TaiDanhSachNguoiDungAsync(_maNDDangSua),
                 TaiThongTinSqlAsync());
         }
-
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
-        {
-            if (tab_HeThong.SelectedItem is TabItem active)
-                active.Focus();
-            else
-                tab_TaiKhoan.Focus();
-        });
     }
 
-    // ==================== TAB 1: TÀI KHOẢN & PHÂN QUYỀN ====================
+    private async void tab_HeThong_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || e.Source != tab_HeThong) return;
+        if (tab_HeThong.SelectedItem == tab_NhatKy && !_daNapAuditLanDau)
+        {
+            _daNapAuditLanDau = true;
+            await TaiNhatKyHoatDongAsync();
+        }
+    }
+
+    private async void btn_CauHinhLan_Click(object sender, RoutedEventArgs e)
+    {
+        winCauHinhMayChuLan dlg = new() { Owner = Window.GetWindow(this) };
+        if (dlg.ShowDialog() != true) return;
+
+        lbl_ApiUrl.Text = ApiClient.Instance.BaseUrl;
+        await Task.WhenAll(
+            TaiDanhSachNguoiDungAsync(_maNDDangSua),
+            TaiThongTinSqlAsync());
+
+        if (_daNapAuditLanDau)
+        {
+            await TaiNhatKyHoatDongAsync();
+        }
+    }
+
+    private void CapNhatBadgeKetNoi(bool ok, string text)
+    {
+        btn_TrangThaiKetNoi.Background = ok ? ConnGreenBgBrush : ConnRedBgBrush;
+        btn_TrangThaiKetNoi.BorderBrush = ok ? ConnGreenBorderBrush : ConnRedBorderBrush;
+        ell_TrangThaiKetNoi.Fill = ok ? ConnGreenFgBrush : ConnRedFgBrush;
+        lbl_TrangThaiKetNoi.Foreground = ok ? ConnGreenFgBrush : ConnRedFgBrush;
+        lbl_TrangThaiKetNoi.Text = text;
+    }
+
+    // ==================== TAB 1: TÀI KHOẢN ====================
 
     private async Task TaiDanhSachNguoiDungAsync(int? chonMaND = null)
     {
@@ -99,8 +141,7 @@ public partial class ucHeThong : UserControl
         try
         {
             _dsNguoiDung = await ApiClient.Instance.GetUsersAsync();
-            lbl_KpiTongUser.Text = $"{_dsNguoiDung.Count} tài khoản";
-            lbl_KpiUserHoatDong.Text = $"{_dsNguoiDung.Count(x => x.TrangThai)} hoạt động";
+            CapNhatChipDemUser();
             ApDungLocNguoiDung(chonMaND);
         }
         catch (Exception ex)
@@ -113,87 +154,75 @@ public partial class ucHeThong : UserControl
         }
     }
 
+    private void CapNhatChipDemUser()
+    {
+        int tong = _dsNguoiDung.Count;
+        int hoatDong = _dsNguoiDung.Count(x => x.TrangThai && (!x.KhoaDenLuc.HasValue || x.KhoaDenLuc.Value <= DateTime.Now));
+        int daKhoa = tong - hoatDong;
+
+        btn_LocTatCa.Content = $"Tất cả ({tong})";
+        btn_LocHoatDong.Content = $"Hoạt động ({hoatDong})";
+        btn_LocDaKhoa.Content = $"Đã khóa ({daKhoa})";
+
+        btn_LocTatCa.Tag = _trangThaiLocUser == "ALL" ? "Active" : null;
+        btn_LocHoatDong.Tag = _trangThaiLocUser == "ACTIVE" ? "Active" : null;
+        btn_LocDaKhoa.Tag = _trangThaiLocUser == "LOCKED" ? "Active" : null;
+    }
+
     private void ApDungLocNguoiDung(int? chonMaND = null)
     {
         string kw = (txt_TimUser.Text ?? string.Empty).Trim();
-        string locTT = (cbo_LocTrangThaiUser.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "ALL";
+        string locVaiTro = (cbo_LocVaiTroUser.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "ALL";
 
         IEnumerable<NguoiDungDto> q = _dsNguoiDung;
-        if (locTT == "ACTIVE")
+        if (_trangThaiLocUser == "ACTIVE")
         {
             q = q.Where(x => x.TrangThai && (!x.KhoaDenLuc.HasValue || x.KhoaDenLuc.Value <= DateTime.Now));
         }
-        else if (locTT == "LOCKED")
+        else if (_trangThaiLocUser == "LOCKED")
         {
             q = q.Where(x => !x.TrangThai || (x.KhoaDenLuc.HasValue && x.KhoaDenLuc.Value > DateTime.Now));
         }
 
+        if (locVaiTro != "ALL")
+        {
+            q = q.Where(x => string.Equals(x.VaiTro, locVaiTro, StringComparison.OrdinalIgnoreCase));
+        }
+
         if (!string.IsNullOrEmpty(kw))
         {
+            string kwDigits = new(kw.Where(char.IsDigit).ToArray());
             q = q.Where(x =>
                 x.TenDangNhap.Contains(kw, StringComparison.OrdinalIgnoreCase)
                 || x.HoTen.Contains(kw, StringComparison.OrdinalIgnoreCase)
-                || (!string.IsNullOrWhiteSpace(x.SoDienThoai) && x.SoDienThoai.Contains(kw, StringComparison.OrdinalIgnoreCase)));
+                || (!string.IsNullOrWhiteSpace(x.SoDienThoai)
+                    && (x.SoDienThoai.Contains(kw, StringComparison.OrdinalIgnoreCase)
+                        || (!string.IsNullOrEmpty(kwDigits) && x.SoDienThoai.Contains(kwDigits, StringComparison.Ordinal)))));
         }
 
         List<NguoiDungRowVM> rows = q.Select(x => new NguoiDungRowVM(x)).ToList();
         dg_NguoiDung.ItemsSource = rows;
+        pnl_EmptyUsers.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         int? targetId = chonMaND ?? _maNDDangSua;
-        NguoiDungRowVM? khop = targetId.HasValue
-            ? rows.FirstOrDefault(r => r.Goc.MaND == targetId.Value)
-            : null;
-
-        if (khop is not null)
-        {
-            dg_NguoiDung.SelectedItem = khop;
-        }
-        else if (rows.Count > 0)
-        {
-            dg_NguoiDung.SelectedItem = rows[0];
-        }
-        else
-        {
-            _maNDDangSua = null;
-            btn_SuaUser.IsEnabled = false;
-        }
+        NguoiDungRowVM? khop = targetId.HasValue ? rows.FirstOrDefault(r => r.Goc.MaND == targetId.Value) : null;
+        if (khop is not null) dg_NguoiDung.SelectedItem = khop;
+        else if (rows.Count > 0) dg_NguoiDung.SelectedIndex = 0;
     }
 
-    private void dg_NguoiDung_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void BtnLocTrangThai_Click(object sender, RoutedEventArgs e)
     {
-        if (dg_NguoiDung.SelectedItem is NguoiDungRowVM row)
-        {
-            _maNDDangSua = row.Goc.MaND;
-            btn_SuaUser.IsEnabled = true;
-        }
-        else
-        {
-            _maNDDangSua = null;
-            btn_SuaUser.IsEnabled = false;
-        }
+        if (sender == btn_LocTatCa) _trangThaiLocUser = "ALL";
+        else if (sender == btn_LocHoatDong) _trangThaiLocUser = "ACTIVE";
+        else if (sender == btn_LocDaKhoa) _trangThaiLocUser = "LOCKED";
+
+        CapNhatChipDemUser();
+        ApDungLocNguoiDung();
     }
 
-    private async Task MoPopupTaiKhoanAsync(NguoiDungDto? nd)
+    private void cbo_LocVaiTroUser_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        frmThemSuaTaiKhoan popup = nd is null ? new() : new(nd);
-        popup.Owner = Window.GetWindow(this);
-
-        if (popup.ShowDialog() != true || !popup.MaNDKetQua.HasValue) return;
-
-        _maNDDangSua = popup.MaNDKetQua.Value;
-        await TaiDanhSachNguoiDungAsync(chonMaND: popup.MaNDKetQua.Value);
-    }
-
-    private void ChiSo_PreviewTextInput(object sender, TextCompositionEventArgs e)
-    {
-        if (!e.Text.All(char.IsDigit))
-            e.Handled = true;
-    }
-
-    private void Sdt_PreviewTextInput(object sender, TextCompositionEventArgs e)
-    {
-        if (!e.Text.All(ch => char.IsDigit(ch) || ch is ' ' or '-' or '.'))
-            e.Handled = true;
+        if (IsLoaded) ApDungLocNguoiDung();
     }
 
     private void txt_TimUser_TextChanged(object sender, TextChangedEventArgs e)
@@ -202,25 +231,74 @@ public partial class ucHeThong : UserControl
         ApDungLocNguoiDung();
     }
 
-    private void cbo_LocTrangThaiUser_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void btn_XemQuyenVaiTro_Click(object sender, RoutedEventArgs e)
     {
-        if (IsLoaded) ApDungLocNguoiDung();
+        winXemQuyenVaiTro dlg = new() { Owner = Window.GetWindow(this) };
+        dlg.ShowDialog();
     }
 
     private async void btn_TaiUser_Click(object sender, RoutedEventArgs e) => await TaiDanhSachNguoiDungAsync(_maNDDangSua);
+    private async void btn_TaoMoiUser_Click(object sender, RoutedEventArgs e) => await MoPopupTaiKhoanAsync(null, false);
 
-    private async void btn_TaoMoiUser_Click(object sender, RoutedEventArgs e) => await MoPopupTaiKhoanAsync(null);
-
-    private async void btn_SuaUser_Click(object sender, RoutedEventArgs e)
+    private async void BtnSuaDongUser_Click(object sender, RoutedEventArgs e)
     {
-        if (dg_NguoiDung.SelectedItem is NguoiDungRowVM row)
-            await MoPopupTaiKhoanAsync(row.Goc);
+        if ((sender as FrameworkElement)?.DataContext is NguoiDungRowVM row)
+            await MoPopupTaiKhoanAsync(row.Goc, false);
+    }
+
+    private async void BtnDatLaiMkDongUser_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is NguoiDungRowVM row)
+            await MoPopupTaiKhoanAsync(row.Goc, true);
+    }
+
+    private async void BtnKhoaMoDongUser_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not NguoiDungRowVM row || !row.CoTheKhoaMo) return;
+
+        bool trangThaiMoi = !row.DangHoatDong;
+        string hanhDong = trangThaiMoi ? "mở khóa" : "khóa";
+        MessageBoxResult confirm = MessageBox.Show(
+            $"Bạn có chắc muốn {hanhDong} tài khoản \"{row.TenDangNhap}\" ({row.HoTen})?",
+            "Xác nhận thay đổi trạng thái",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (confirm != MessageBoxResult.Yes) return;
+
+        try
+        {
+            await ApiClient.Instance.SaveUserAsync(new SaveNguoiDungRequest(
+                row.Goc.MaND,
+                row.Goc.TenDangNhap,
+                null,
+                row.Goc.HoTen,
+                row.Goc.SoDienThoai,
+                row.Goc.VaiTro,
+                trangThaiMoi));
+
+            _maNDDangSua = row.Goc.MaND;
+            await TaiDanhSachNguoiDungAsync(row.Goc.MaND);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể cập nhật trạng thái tài khoản", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private async void dg_NguoiDung_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (TimDataGridRow(e.OriginalSource as DependencyObject) is not null && dg_NguoiDung.SelectedItem is NguoiDungRowVM row)
-            await MoPopupTaiKhoanAsync(row.Goc);
+            await MoPopupTaiKhoanAsync(row.Goc, false);
+    }
+
+    private async Task MoPopupTaiKhoanAsync(NguoiDungDto? nd, bool focusMatKhau)
+    {
+        frmThemSuaTaiKhoan popup = new(nd, focusMatKhau) { Owner = Window.GetWindow(this) };
+        if (popup.ShowDialog() != true || !popup.MaNDKetQua.HasValue) return;
+
+        _maNDDangSua = popup.MaNDKetQua.Value;
+        await TaiDanhSachNguoiDungAsync(_maNDDangSua);
     }
 
     private static DataGridRow? TimDataGridRow(DependencyObject? source)
@@ -230,7 +308,7 @@ public partial class ucHeThong : UserControl
         return source as DataGridRow;
     }
 
-    // ==================== TAB 2: BACKUP & RESTORE SQL SERVER ====================
+    // ==================== TAB 2: SAO LƯU & PHỤC HỒI SQL SERVER ====================
 
     private async Task TaiThongTinSqlAsync()
     {
@@ -244,22 +322,25 @@ public partial class ucHeThong : UserControl
             lbl_SqlServerName.Text = info.ServerName;
             lbl_SqlDbName.Text = info.DatabaseName;
             lbl_SqlDbSize.Text = $"{info.DatabaseSizeMb:N2} MB";
-            lbl_ThuMucBackup.Text = $"Thư mục lưu trên SQL Server: {info.BackupDirectory}";
+            lbl_ApiUrl.Text = ApiClient.Instance.BaseUrl;
 
-            List<BackupFileRowVM> rows = info.BackupFiles.Select(f => new BackupFileRowVM(f)).ToList();
-            dg_DanhSachBackup.ItemsSource = rows;
-            if (rows.Count > 0) dg_DanhSachBackup.SelectedIndex = 0;
+            _thuMucBackupHienTai = info.BackupDirectory ?? string.Empty;
+            lbl_ThuMucBackup.Text = $"Thư mục lưu: {ThuGonDuongDan(_thuMucBackupHienTai)}";
+            lbl_ThuMucBackup.ToolTip = _thuMucBackupHienTai;
+            btn_MoThuMucBackup.IsEnabled = Directory.Exists(_thuMucBackupHienTai);
 
-            bd_TrangThaiKetNoi.Background = ConnGreenBgBrush;
-            lbl_TrangThaiKetNoi.Foreground = ConnGreenFgBrush;
-            lbl_TrangThaiKetNoi.Text = "API & SQL: Đang kết nối";
+            _dsBackup = info.BackupFiles.Select(f => new BackupFileRowVM(f)).ToList();
+            dg_DanhSachBackup.ItemsSource = _dsBackup;
+            pnl_EmptyBackups.Visibility = _dsBackup.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            CapNhatCanhBaoQuaHanSaoLuu();
+            CapNhatBadgeKetNoi(true, "API & SQL: Đang kết nối");
         }
         catch (Exception ex)
         {
-            bd_TrangThaiKetNoi.Background = ConnRedBgBrush;
-            lbl_TrangThaiKetNoi.Foreground = ConnRedFgBrush;
-            lbl_TrangThaiKetNoi.Text = "API & SQL: Lỗi kết nối";
+            CapNhatBadgeKetNoi(false, "API & SQL: Lỗi kết nối");
             lbl_ThuMucBackup.Text = $"Lỗi đọc thông tin SQL: {ex.Message}";
+            pnl_EmptyBackups.Visibility = Visibility.Visible;
         }
         finally
         {
@@ -268,12 +349,74 @@ public partial class ucHeThong : UserControl
         }
     }
 
-    private void TaoTenBackupTuDong()
+    private void CapNhatCanhBaoQuaHanSaoLuu()
     {
-        txt_TenFileBackup.Text = $"QuanLyThuyHaiSan_{DateTime.Now:yyyyMMdd_HHmmss}.bak";
+        if (_dsBackup.Count == 0)
+        {
+            bd_CanhBaoSaoLuu.Visibility = Visibility.Visible;
+            lbl_CanhBaoSaoLuu.Text = "Cảnh báo an toàn: Chưa có bản sao lưu nào. Hãy sao lưu ngay và xuất thêm bản dự phòng ra USB / Google Drive.";
+            return;
+        }
+
+        DateTime ganNhat = _dsBackup.Max(x => x.CreatedAt);
+        double soNgay = (DateTime.Now - ganNhat).TotalDays;
+        if (soNgay > 7)
+        {
+            bd_CanhBaoSaoLuu.Visibility = Visibility.Visible;
+            lbl_CanhBaoSaoLuu.Text = $"Cảnh báo: Đã {(int)soNgay} ngày chưa tạo bản sao lưu mới (lần gần nhất: {ganNhat:dd/MM/yyyy HH:mm}). Nên sao lưu định kỳ và lưu ra ổ đĩa ngoài.";
+        }
+        else
+        {
+            bd_CanhBaoSaoLuu.Visibility = Visibility.Collapsed;
+        }
     }
 
-    private void btn_TaoTenBackup_Click(object sender, RoutedEventArgs e) => TaoTenBackupTuDong();
+    private static string ThuGonDuongDan(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.Length <= 46) return string.IsNullOrWhiteSpace(path) ? "—" : path;
+        return $"{path[..18]}...{path[^24..]}";
+    }
+
+    private void txt_GhiChuBackup_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        lbl_PlaceholderGhiChuBackup.Visibility = string.IsNullOrEmpty(txt_GhiChuBackup.Text) ? Visibility.Visible : Visibility.Collapsed;
+        CapNhatXemTruocTenBackup();
+    }
+
+    private void CapNhatXemTruocTenBackup()
+    {
+        string ghiChuSach = ChuanHoaGhiChuBackup(txt_GhiChuBackup.Text);
+        string preview = string.IsNullOrEmpty(ghiChuSach)
+            ? "QuanLyThuyHaiSan_<yyyyMMdd_HHmmss>.bak"
+            : $"QuanLyThuyHaiSan_<yyyyMMdd_HHmmss>_{ghiChuSach}.bak";
+        lbl_XemTruocTenBackup.Text = $"Tên tệp sẽ tạo: {preview}";
+    }
+
+    private static string ChuanHoaGhiChuBackup(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        string clean = Regex.Replace(raw.Trim(), @"[^a-zA-Z0-9_-]+", "_").Trim('_');
+        return clean.Length > 40 ? clean[..40] : clean;
+    }
+
+    private void btn_SaoChepThuMuc_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_thuMucBackupHienTai)) return;
+        Clipboard.SetText(_thuMucBackupHienTai);
+        MessageBox.Show("Đã sao chép đường dẫn thư mục sao lưu vào bộ nhớ tạm.", "Sao chép đường dẫn", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void btn_MoThuMucBackup_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_thuMucBackupHienTai) || !Directory.Exists(_thuMucBackupHienTai))
+        {
+            MessageBox.Show("Thư mục sao lưu nằm trên máy chủ SQL Server khác hoặc không thể mở trực tiếp từ máy này.", "Mở thư mục", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        Process.Start(new ProcessStartInfo { FileName = _thuMucBackupHienTai, UseShellExecute = true });
+    }
+
     private async void btn_TaiThongTinSql_Click(object sender, RoutedEventArgs e) => await TaiThongTinSqlAsync();
 
     private async void btn_KiemTraKetNoi_Click(object sender, RoutedEventArgs e)
@@ -283,18 +426,21 @@ public partial class ucHeThong : UserControl
         btn_KiemTraKetNoi.IsEnabled = false;
         try
         {
-            bool ok = await ApiClient.Instance.CheckHealthAsync();
+            var (ok, data, latencyMs, err) = await ApiClient.Instance.CheckHealthDetailedAsync();
             if (ok)
             {
                 await TaiThongTinSqlAsync();
-                MessageBox.Show($"Kết nối tới API ({ApiClient.Instance.BaseUrl}) và SQL Server ({lbl_SqlServerName.Text}) hoạt động ổn định!", "Kiểm tra kết nối", MessageBoxButton.OK, MessageBoxImage.Information);
+                string mode = data?.Mode == "IN_MEMORY_RAM" ? "Chế độ kiểm thử RAM" : "SQL Server";
+                MessageBox.Show(
+                    $"Kết nối tới máy chủ API ({ApiClient.Instance.BaseUrl}) ổn định!\n• Chế độ: {mode}\n• Độ trễ phản hồi: {latencyMs} ms",
+                    "Kiểm tra kết nối",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
             }
             else
             {
-                bd_TrangThaiKetNoi.Background = ConnRedBgBrush;
-                lbl_TrangThaiKetNoi.Foreground = ConnRedFgBrush;
-                lbl_TrangThaiKetNoi.Text = "API & SQL: Mất kết nối";
-                MessageBox.Show($"Không thể kết nối tới API ({ApiClient.Instance.BaseUrl}).", "Mất kết nối", MessageBoxButton.OK, MessageBoxImage.Error);
+                CapNhatBadgeKetNoi(false, "API & SQL: Mất kết nối");
+                MessageBox.Show($"Không thể kết nối tới API ({ApiClient.Instance.BaseUrl}).\nChi tiết: {err}", "Mất kết nối", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
         finally
@@ -308,39 +454,29 @@ public partial class ucHeThong : UserControl
     {
         if (_dangBackup) return;
 
-        string fileName = (txt_TenFileBackup.Text ?? string.Empty).Trim();
-        if (!string.IsNullOrEmpty(fileName))
-        {
-            if (fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || fileName.Contains('/') || fileName.Contains('\\'))
-            {
-                MessageBox.Show("Tên tệp sao lưu chứa ký tự không hợp lệ (chỉ nhập tên tệp, không nhập đường dẫn).", "Tên tệp không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-                FocusControl(txt_TenFileBackup);
-                return;
-            }
-            if (!fileName.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
-            {
-                fileName += ".bak";
-                txt_TenFileBackup.Text = fileName;
-            }
-        }
+        string dbName = string.IsNullOrWhiteSpace(lbl_SqlDbName.Text) ? "QuanLyThuyHaiSan" : lbl_SqlDbName.Text.Trim();
+        string ghiChu = ChuanHoaGhiChuBackup(txt_GhiChuBackup.Text);
+        string fileName = string.IsNullOrEmpty(ghiChu)
+            ? $"{dbName}_{DateTime.Now:yyyyMMdd_HHmmss}.bak"
+            : $"{dbName}_{DateTime.Now:yyyyMMdd_HHmmss}_{ghiChu}.bak";
 
         _dangBackup = true;
         btn_ThucHienBackup.IsEnabled = false;
         try
         {
-            BackupDatabaseResponse res = await ApiClient.Instance.BackupDatabaseAsync(string.IsNullOrWhiteSpace(fileName) ? null : fileName);
-            TaoTenBackupTuDong();
+            BackupDatabaseResponse res = await ApiClient.Instance.BackupDatabaseAsync(fileName);
+            txt_GhiChuBackup.Text = string.Empty;
             await TaiThongTinSqlAsync();
 
             MessageBox.Show(
-                $"Sao lưu Cơ sở dữ liệu thành công!\n• Tệp: {res.FileName}\n• Dung lượng: {(res.SizeBytes / 1024.0):N1} KB\n• Vị trí: {res.FullPath}",
+                $"Sao lưu cơ sở dữ liệu thành công!\n• Tệp: {res.FileName}\n• Dung lượng: {(res.SizeBytes / 1024.0):N1} KB\n\nGợi ý: Bạn có thể nhấn 'Xuất ra ngoài' ở bảng bên dưới để lưu thêm ra USB hoặc Google Drive.",
                 "Sao lưu hoàn tất",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Không thể sao lưu CSDL", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "Không thể sao lưu cơ sở dữ liệu", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -349,52 +485,150 @@ public partial class ucHeThong : UserControl
         }
     }
 
+    private void txt_DuongDanRestore_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        string path = (txt_DuongDanRestore.Text ?? string.Empty).Trim();
+        btn_ThucHienRestore.IsEnabled = !_dangRestore
+            && !string.IsNullOrWhiteSpace(path)
+            && path.EndsWith(".bak", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async void btn_ChonTepRestore_Click(object sender, RoutedEventArgs e)
+    {
+        OpenFileDialog ofd = new()
+        {
+            Title = "Chọn tệp sao lưu SQL Server (.bak)",
+            Filter = "Tệp sao lưu SQL Server (*.bak)|*.bak",
+            CheckFileExists = true
+        };
+
+        if (ofd.ShowDialog() != true) return;
+
+        btn_ChonTepRestore.IsEnabled = false;
+        btn_ChonTepRestore.Content = "Đang tải lên...";
+        try
+        {
+            BackupFileDto uploaded = await ApiClient.Instance.UploadBackupAsync(ofd.FileName);
+            await TaiThongTinSqlAsync();
+            txt_DuongDanRestore.Text = uploaded.FullPath;
+            MessageBox.Show(
+                $"Đã tải tệp '{uploaded.FileName}' lên thư mục sao lưu của máy chủ thành công.\nNhấn 'Phục hồi cơ sở dữ liệu' nếu bạn muốn tiến hành khôi phục từ bản này.",
+                "Tải tệp sao lưu hoàn tất",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể tải tệp sao lưu lên máy chủ", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            btn_ChonTepRestore.IsEnabled = true;
+            btn_ChonTepRestore.Content = "Chọn tệp .bak...";
+        }
+    }
+
     private async void btn_ThucHienRestore_Click(object sender, RoutedEventArgs e)
     {
-        if (_dangRestore) return;
-
         string path = (txt_DuongDanRestore.Text ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            MessageBox.Show("Vui lòng chọn một bản sao lưu từ danh sách bên dưới hoặc nhập đường dẫn tệp .bak.", "Thiếu tệp phục hồi", MessageBoxButton.OK, MessageBoxImage.Warning);
-            FocusControl(txt_DuongDanRestore);
+        BackupFileRowVM? matched = _dsBackup.FirstOrDefault(x => string.Equals(x.FullPath, path, StringComparison.OrdinalIgnoreCase));
+        await ThucHienPhucHoiCoXacNhanAsync(path, matched);
+    }
+
+    private async void BtnChonPhucHoiDong_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not BackupFileRowVM row) return;
+        txt_DuongDanRestore.Text = row.FullPath;
+        await ThucHienPhucHoiCoXacNhanAsync(row.FullPath, row);
+    }
+
+    private async Task ThucHienPhucHoiCoXacNhanAsync(string path, BackupFileRowVM? meta)
+    {
+        if (_dangRestore || string.IsNullOrWhiteSpace(path) || !path.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
             return;
-        }
 
-        if (!path.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
-        {
-            MessageBox.Show("Đường dẫn tệp phục hồi phải là tệp sao lưu SQL Server có đuôi .bak.", "Định dạng không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            FocusControl(txt_DuongDanRestore);
-            return;
-        }
+        string? metaInfo = meta is null
+            ? null
+            : $"Thời gian tạo: {meta.CreatedAt:dd/MM/yyyy HH:mm:ss}  •  Dung lượng: {meta.DungLuongHienThi}";
 
-        MessageBoxResult confirm = MessageBox.Show(
-            $"CẢNH BÁO QUAN TRỌNG:\n\nBạn sắp phục hồi CSDL QuanLyThuyHaiSan từ tệp:\n{path}\n\nMọi dữ liệu phát sinh sau thời điểm sao lưu này sẽ bị ghi đè hoàn toàn!\nBạn có chắc chắn muốn tiếp tục?",
-            "Xác nhận Phục hồi CSDL",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-
-        if (confirm != MessageBoxResult.Yes) return;
+        winXacNhanPhucHoi dlg = new(path, metaInfo) { Owner = Window.GetWindow(this) };
+        if (dlg.ShowDialog() != true) return;
 
         _dangRestore = true;
         btn_ThucHienRestore.IsEnabled = false;
         try
         {
-            await ApiClient.Instance.RestoreDatabaseAsync(path);
+            await ApiClient.Instance.RestoreDatabaseAsync(path, dlg.MatKhauXacNhan, dlg.SaoLuuTruocKhiPhucHoi);
             await KhoDuLieuChung.NapTuApiAsync();
             await TaiDanhSachNguoiDungAsync(_maNDDangSua);
             await TaiThongTinSqlAsync();
 
-            MessageBox.Show("Phục hồi Cơ sở dữ liệu SQL Server thành công và đã đồng bộ lại toàn bộ ứng dụng!", "Phục hồi hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(
+                "Phục hồi cơ sở dữ liệu SQL Server thành công và đã đồng bộ lại toàn bộ ứng dụng!",
+                "Phục hồi hoàn tất",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Không thể phục hồi CSDL", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "Không thể phục hồi cơ sở dữ liệu", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
-            btn_ThucHienRestore.IsEnabled = true;
             _dangRestore = false;
+            txt_DuongDanRestore_TextChanged(txt_DuongDanRestore, null!);
+        }
+    }
+
+    private async void BtnXuatBackupDong_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not BackupFileRowVM row) return;
+
+        SaveFileDialog sfd = new()
+        {
+            Title = "Xuất bản sao lưu ra ổ đĩa ngoài / USB / Drive",
+            FileName = row.FileName,
+            Filter = "Tệp sao lưu SQL Server (*.bak)|*.bak"
+        };
+
+        if (sfd.ShowDialog() != true) return;
+
+        try
+        {
+            await ApiClient.Instance.DownloadBackupAsync(row.FileName, sfd.FileName);
+            MessageBox.Show($"Đã xuất bản sao lưu thành công tới:\n{sfd.FileName}", "Xuất bản sao lưu", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể xuất bản sao lưu", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void BtnXoaBackupDong_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not BackupFileRowVM row) return;
+
+        if (MessageBox.Show(
+                $"Bạn có chắc muốn xóa vĩnh viễn tệp sao lưu '{row.FileName}' khỏi máy chủ?",
+                "Xác nhận xóa bản sao lưu",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            await ApiClient.Instance.DeleteBackupAsync(row.FileName);
+            if (string.Equals(txt_DuongDanRestore.Text.Trim(), row.FullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                txt_DuongDanRestore.Text = string.Empty;
+            }
+            await TaiThongTinSqlAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể xóa bản sao lưu", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -404,7 +638,7 @@ public partial class ucHeThong : UserControl
             txt_DuongDanRestore.Text = row.FullPath;
     }
 
-    // ==================== TAB 3: CẤU HÌNH CỬA HÀNG & VIETQR ====================
+    // ==================== TAB 3: CẤU HÌNH CỬA HÀNG, VIETQR & MẪU IN ====================
 
     private void NapCauHinhLenForm()
     {
@@ -412,17 +646,28 @@ public partial class ucHeThong : UserControl
         try
         {
             CauHinhHeThongDTO cfg = CauHinhHeThongBLL.DocCauHinh();
+            _cauHinhDaLuu = cfg.TaoBanSao();
+
             txt_CfgTenCuaHang.Text = cfg.TenCuaHang;
             txt_CfgMaSoThue.Text = cfg.MaSoThue;
-            txt_CfgSdt.Text = cfg.SoDienThoai;
+            txt_CfgSdt.Text = CauHinhHeThongBLL.DinhDangSoDienThoai(cfg.SoDienThoai);
             txt_CfgDiaChi.Text = cfg.DiaChi;
-            txt_CfgMaBin.Text = cfg.MaBinNganHang;
-            txt_CfgTenNganHang.Text = cfg.TenNganHang;
+
+            NganHangInfo? match = NganHangCatalog.TimTheoBin(cfg.MaBinNganHang);
+            cbo_NganHang.SelectedItem = match;
+            if (match is null)
+            {
+                cbo_NganHang.Text = cfg.TenNganHang;
+            }
+            CapNhatNhanBin(match?.Bin ?? cfg.MaBinNganHang);
+
             txt_CfgSoTaiKhoan.Text = cfg.SoTaiKhoan;
             txt_CfgChuTaiKhoan.Text = cfg.ChuTaiKhoan;
 
-            NganHangOption? match = DsNganHangVN.FirstOrDefault(b => b.Bin == cfg.MaBinNganHang);
-            cbo_NganHangNhanh.SelectedItem = match;
+            ChonComboBoxTag(cbo_KhoGiayIn, cfg.KhoGiayIn);
+            chk_InKemVietQR.IsChecked = cfg.InKemMaVietQR;
+            txt_CfgMauNoiDungCK.Text = cfg.MauNoiDungChuyenKhoan;
+            txt_CfgCauChao.Text = cfg.CauChaoCuoiHoaDon;
         }
         finally
         {
@@ -431,36 +676,112 @@ public partial class ucHeThong : UserControl
 
         _qrDebounceTimer.Stop();
         CapNhatXemTruocVietQR();
+        CapNhatTrangThaiDirtyCauHinh();
     }
 
-    private void cbo_NganHangNhanh_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private CauHinhHeThongDTO DocFormCauHinhHienTai()
     {
-        if (_dangNapCauHinh || cbo_NganHangNhanh.SelectedItem is not NganHangOption opt) return;
-        txt_CfgMaBin.Text = opt.Bin;
-        txt_CfgTenNganHang.Text = opt.Ten;
+        NganHangInfo? bank = LayNganHangDangChon();
+        string bin = bank?.Bin ?? _cauHinhDaLuu.MaBinNganHang;
+        string tenNH = bank?.TenHienThi ?? (cbo_NganHang.Text ?? string.Empty).Trim();
+        string khoGiay = (cbo_KhoGiayIn.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "K80";
+
+        return new CauHinhHeThongDTO
+        {
+            TenCuaHang = (txt_CfgTenCuaHang.Text ?? string.Empty).Trim(),
+            MaSoThue = (txt_CfgMaSoThue.Text ?? string.Empty).Trim(),
+            SoDienThoai = (txt_CfgSdt.Text ?? string.Empty).Trim(),
+            DiaChi = (txt_CfgDiaChi.Text ?? string.Empty).Trim(),
+            MaBinNganHang = bin,
+            TenNganHang = tenNH,
+            SoTaiKhoan = (txt_CfgSoTaiKhoan.Text ?? string.Empty).Trim(),
+            ChuTaiKhoan = (txt_CfgChuTaiKhoan.Text ?? string.Empty).Trim(),
+            KhoGiayIn = khoGiay,
+            InKemMaVietQR = chk_InKemVietQR.IsChecked == true,
+            MauNoiDungChuyenKhoan = (txt_CfgMauNoiDungCK.Text ?? string.Empty).Trim(),
+            CauChaoCuoiHoaDon = (txt_CfgCauChao.Text ?? string.Empty).Trim()
+        };
+    }
+
+    private NganHangInfo? LayNganHangDangChon()
+        => cbo_NganHang.SelectedItem as NganHangInfo ?? NganHangCatalog.TimTheoTuKhoa(cbo_NganHang.Text);
+
+    private void CapNhatNhanBin(string? bin)
+    {
+        lbl_MaBinTuDong.Text = string.IsNullOrWhiteSpace(bin)
+            ? "Chưa xác định mã BIN NAPAS — vui lòng chọn ngân hàng từ danh sách"
+            : $"Mã BIN NAPAS: {bin} (tự động ánh xạ theo ngân hàng)";
+    }
+
+    private void CapNhatTrangThaiDirtyCauHinh()
+    {
+        if (_dangNapCauHinh) return;
+        CauHinhHeThongDTO current = DocFormCauHinhHienTai();
+        bool isDirty = !current.BangNhau(_cauHinhDaLuu);
+        btn_LuuCauHinh.IsEnabled = isDirty;
+        btn_HuyThayDoiCauHinh.IsEnabled = isDirty;
+    }
+
+    private void cbo_NganHang_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_dangNapCauHinh) return;
+        NganHangInfo? bank = LayNganHangDangChon();
+        CapNhatNhanBin(bank?.Bin);
+        CapNhatTrangThaiDirtyCauHinh();
         _qrDebounceTimer.Stop();
         CapNhatXemTruocVietQR();
+    }
+
+    private void cbo_NganHang_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_dangNapCauHinh || !IsLoaded) return;
+        NganHangInfo? bank = LayNganHangDangChon();
+        CapNhatNhanBin(bank?.Bin);
+        CapNhatTrangThaiDirtyCauHinh();
+        _qrDebounceTimer.Stop();
+        _qrDebounceTimer.Start();
+    }
+
+    private void CfgForm_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_dangNapCauHinh || !IsLoaded) return;
+        CapNhatTrangThaiDirtyCauHinh();
     }
 
     private void CfgQr_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (_dangNapCauHinh || !IsLoaded) return;
+        CapNhatTrangThaiDirtyCauHinh();
         _qrDebounceTimer.Stop();
         _qrDebounceTimer.Start();
     }
 
+    private void CfgPrint_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_dangNapCauHinh || !IsLoaded) return;
+        CapNhatTrangThaiDirtyCauHinh();
+        CapNhatXemTruocVietQR();
+    }
+
+    private void CfgPrint_CheckedChanged(object sender, RoutedEventArgs e)
+    {
+        if (_dangNapCauHinh || !IsLoaded) return;
+        CapNhatTrangThaiDirtyCauHinh();
+        CapNhatXemTruocVietQR();
+    }
+
     private void CapNhatXemTruocVietQR()
     {
-        string bin = (txt_CfgMaBin.Text ?? string.Empty).Trim();
-        string stk = (txt_CfgSoTaiKhoan.Text ?? string.Empty).Trim();
-        string tenNH = (txt_CfgTenNganHang.Text ?? string.Empty).Trim();
-        string chuTk = (txt_CfgChuTaiKhoan.Text ?? string.Empty).Trim();
+        CauHinhHeThongDTO cfg = DocFormCauHinhHienTai();
+        lbl_PreviewNganHang.Text = string.IsNullOrWhiteSpace(cfg.TenNganHang) ? "—" : cfg.TenNganHang;
+        lbl_PreviewSoTk.Text = string.IsNullOrWhiteSpace(cfg.SoTaiKhoan) ? "STK: —" : $"STK: {cfg.SoTaiKhoan}";
+        lbl_PreviewChuTk.Text = string.IsNullOrWhiteSpace(cfg.ChuTaiKhoan) ? "—" : cfg.ChuTaiKhoan.ToUpperInvariant();
 
-        lbl_PreviewNganHang.Text = string.IsNullOrWhiteSpace(tenNH) ? "—" : tenNH;
-        lbl_PreviewSoTk.Text = string.IsNullOrWhiteSpace(stk) ? "STK: —" : $"STK: {stk}";
-        lbl_PreviewChuTk.Text = string.IsNullOrWhiteSpace(chuTk) ? "—" : chuTk.ToUpperInvariant();
+        string noiDungMau = VietQRBLL.TaoNoiDungChuyenKhoanTheoMau(cfg.MauNoiDungChuyenKhoan, "DH001", "Khach le");
+        lbl_PreviewGiaoDichMau.Text = $"Mẫu thử: 100.000 đ • {noiDungMau}";
+        lbl_PreviewInAn.Text = $"Khổ giấy: {cfg.KhoGiayIn} • {(cfg.InKemMaVietQR ? "In kèm mã VietQR" : "Không in mã QR")}";
 
-        if (string.IsNullOrWhiteSpace(bin) || string.IsNullOrWhiteSpace(stk))
+        if (string.IsNullOrWhiteSpace(cfg.MaBinNganHang) || string.IsNullOrWhiteSpace(cfg.SoTaiKhoan))
         {
             img_QrPreview.Source = null;
             return;
@@ -468,7 +789,7 @@ public partial class ucHeThong : UserControl
 
         try
         {
-            string payload = VietQRBLL.TaoChuoiVietQR(bin, stk, 100000m, "TEST VIETQR HAI SAN");
+            string payload = VietQRBLL.TaoChuoiVietQR(cfg.MaBinNganHang, cfg.SoTaiKhoan, 100000m, noiDungMau);
             byte[] png = VietQRBLL.TaoAnhQRPngBytes(payload, 8);
             BitmapImage bmp = new();
             using (MemoryStream ms = new(png))
@@ -489,465 +810,125 @@ public partial class ucHeThong : UserControl
 
     private void btn_LuuCauHinh_Click(object sender, RoutedEventArgs e)
     {
-        string tenCH = (txt_CfgTenCuaHang.Text ?? string.Empty).Trim();
-        string bin = (txt_CfgMaBin.Text ?? string.Empty).Trim();
-        string tenNH = (txt_CfgTenNganHang.Text ?? string.Empty).Trim();
-        string stk = (txt_CfgSoTaiKhoan.Text ?? string.Empty).Trim();
+        CauHinhHeThongDTO cfg = DocFormCauHinhHienTai();
+        NganHangInfo? bank = LayNganHangDangChon();
 
-        if (string.IsNullOrWhiteSpace(tenCH))
+        if (string.IsNullOrWhiteSpace(cfg.TenCuaHang))
         {
             MessageBox.Show("Vui lòng nhập Tên cửa hàng / Đơn vị.", "Thiếu thông tin", MessageBoxButton.OK, MessageBoxImage.Warning);
             FocusControl(txt_CfgTenCuaHang);
             return;
         }
 
-        if (bin.Length != 6 || !bin.All(char.IsDigit))
+        if (bank is null || cfg.MaBinNganHang.Length != 6 || !cfg.MaBinNganHang.All(char.IsDigit))
         {
-            MessageBox.Show("Mã BIN ngân hàng chuẩn NAPAS 247 phải gồm đúng 6 chữ số (ví dụ: 970423).", "Mã BIN không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            FocusControl(txt_CfgMaBin);
+            MessageBox.Show("Vui lòng chọn ngân hàng hợp lệ từ danh sách để ánh xạ chính xác mã BIN VietQR.", "Ngân hàng không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            cbo_NganHang.Focus();
             return;
         }
 
-        if (stk.Length < 6 || stk.Length > 24 || !stk.All(char.IsDigit))
+        if (cfg.SoTaiKhoan.Length < 6 || cfg.SoTaiKhoan.Length > 24 || !cfg.SoTaiKhoan.All(char.IsDigit))
         {
             MessageBox.Show("Số tài khoản nhận tiền phải gồm 6–24 chữ số.", "Số tài khoản không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
             FocusControl(txt_CfgSoTaiKhoan);
             return;
         }
 
-        CauHinhHeThongBLL.LuuCauHinh(new CauHinhHeThongDTO
-        {
-            TenCuaHang = tenCH,
-            MaSoThue = (txt_CfgMaSoThue.Text ?? string.Empty).Trim(),
-            SoDienThoai = (txt_CfgSdt.Text ?? string.Empty).Trim(),
-            DiaChi = (txt_CfgDiaChi.Text ?? string.Empty).Trim(),
-            MaBinNganHang = bin,
-            TenNganHang = string.IsNullOrWhiteSpace(tenNH) ? bin : tenNH,
-            SoTaiKhoan = stk,
-            ChuTaiKhoan = (txt_CfgChuTaiKhoan.Text ?? string.Empty).Trim()
-        });
+        cfg.SoDienThoai = CauHinhHeThongBLL.DinhDangSoDienThoai(cfg.SoDienThoai);
+        if (cfg.SoDienThoai == "—") cfg.SoDienThoai = string.Empty;
 
-        CapNhatXemTruocVietQR();
-        MessageBox.Show("Đã lưu cấu hình Cửa hàng & tài khoản VietQR! Các hóa đơn POS và phiếu thu nợ tiếp theo sẽ tự động áp dụng.", "Lưu cấu hình thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+        CauHinhHeThongBLL.LuuCauHinh(cfg);
+        NapCauHinhLenForm();
+
+        MessageBox.Show(
+            "Đã lưu cấu hình cửa hàng, VietQR và mẫu in! Các hóa đơn POS tiếp theo sẽ tự động áp dụng.",
+            "Lưu cấu hình thành công",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
     }
 
-    private void btn_KhoiPhucCauHinh_Click(object sender, RoutedEventArgs e)
+    private void btn_HuyThayDoiCauHinh_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("Khôi phục toàn bộ cấu hình Cửa hàng & VietQR về mặc định?", "Khôi phục mặc định", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-            return;
-
-        CauHinhHeThongBLL.KhoiPhucMacDinh();
         NapCauHinhLenForm();
     }
 
-    // ==================== ĐIỀU HƯỚNG BÀN PHÍM 4 CHIỀU ====================
+    // ==================== TAB 4: NHẬT KÝ HOẠT ĐỘNG ====================
 
-    private static void FocusControl(Control ctrl)
+    private async Task TaiNhatKyHoatDongAsync()
     {
-        ctrl.Focus();
-        if (ctrl is TextBox tb)
-            tb.CaretIndex = tb.Text.Length;
+        if (!SessionContext.IsAuthenticated || !SessionContext.IsOwner || _dangTaiAudit) return;
+
+        _dangTaiAudit = true;
+        btn_TaiAudit.IsEnabled = false;
+        try
+        {
+            string? phanHe = (cbo_AuditPhanHe.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+            string? mucDo = (cbo_AuditMucDo.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+            string? kw = (txt_TimAudit.Text ?? string.Empty).Trim();
+
+            List<AuditLogDto> logs = await ApiClient.Instance.GetAuditLogsAsync(
+                dp_AuditFrom.SelectedDate,
+                dp_AuditTo.SelectedDate,
+                string.IsNullOrWhiteSpace(phanHe) ? null : phanHe,
+                string.IsNullOrWhiteSpace(mucDo) ? null : mucDo,
+                string.IsNullOrWhiteSpace(kw) ? null : kw,
+                top: 250);
+
+            List<AuditLogRowVM> rows = logs.Select(x => new AuditLogRowVM(x)).ToList();
+            dg_NhatKy.ItemsSource = rows;
+            pnl_EmptyAudit.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể tải nhật ký hoạt động", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            btn_TaiAudit.IsEnabled = true;
+            _dangTaiAudit = false;
+        }
     }
 
-    private static Control? TimControlHopLe(Control[] list, int curIdx, int step)
+    private async void AuditFilter_Changed(object sender, EventArgs e)
     {
-        for (int i = curIdx + step; i >= 0 && i < list.Length; i += step)
-        {
-            if (list[i].IsEnabled && list[i].IsVisible)
-                return list[i];
-        }
-        return null;
+        if (!IsLoaded || tab_HeThong.SelectedItem != tab_NhatKy) return;
+        await TaiNhatKyHoatDongAsync();
     }
 
-    private static void FocusDataGridRow(DataGrid grid, int index)
+    private void txt_TimAudit_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (grid.Items.Count == 0) return;
-        index = Math.Clamp(index, 0, grid.Items.Count - 1);
-        grid.SelectedIndex = index;
-        grid.ScrollIntoView(grid.Items[index]);
-        DataGridRow? row = grid.ItemContainerGenerator.ContainerFromIndex(index) as DataGridRow;
-        if (row is null)
-        {
-            grid.UpdateLayout();
-            row = grid.ItemContainerGenerator.ContainerFromIndex(index) as DataGridRow;
-        }
-        if (row is not null)
-            row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-        else
-            grid.Focus();
+        lbl_PlaceholderTimAudit.Visibility = string.IsNullOrEmpty(txt_TimAudit.Text) ? Visibility.Visible : Visibility.Collapsed;
+        if (!IsLoaded || tab_HeThong.SelectedItem != tab_NhatKy) return;
+        _auditSearchDebounceTimer.Stop();
+        _auditSearchDebounceTimer.Start();
     }
 
-    private static bool FocusControlNgang(Control[] row, int curIdx, Key key)
+    private async void btn_TaiAudit_Click(object sender, RoutedEventArgs e) => await TaiNhatKyHoatDongAsync();
+
+    // ==================== TIỆN ÍCH NHẬP LIỆU ====================
+
+    private void ChiSo_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {
-        if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
-        {
-            if (key == Key.Left && tb.CaretIndex > 0) return false;
-            if (key == Key.Right && tb.CaretIndex < tb.Text.Length) return false;
-        }
-
-        Control? ke = TimControlHopLe(row, curIdx, key == Key.Left ? -1 : 1);
-        if (ke is not null)
-            FocusControl(ke);
-        return true;
-    }
-
-    private void FocusNoiDungDauTabHienTai()
-    {
-        if (tab_HeThong.SelectedItem == tab_TaiKhoan) btn_TaiUser.Focus();
-        else if (tab_HeThong.SelectedItem == tab_BackupRestore) btn_KiemTraKetNoi.Focus();
-        else if (tab_HeThong.SelectedItem == tab_CauHinh) FocusControl(txt_CfgTenCuaHang);
-    }
-
-    private void UcHeThong_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        ComboBox? openCombo = cbo_LocTrangThaiUser.IsDropDownOpen ? cbo_LocTrangThaiUser
-                            : cbo_NganHangNhanh.IsDropDownOpen ? cbo_NganHangNhanh
-                            : null;
-        if (openCombo is not null)
-        {
-            if (e.Key is Key.Down or Key.Up && openCombo.Items.Count > 0)
-            {
-                int count = openCombo.Items.Count;
-                int cur = Keyboard.FocusedElement is ComboBoxItem fi
-                    ? openCombo.ItemContainerGenerator.IndexFromContainer(fi)
-                    : Math.Max(0, openCombo.SelectedIndex);
-                if (cur < 0) cur = Math.Max(0, openCombo.SelectedIndex);
-                int next = e.Key == Key.Down ? (cur + 1) % count : (cur - 1 + count) % count;
-                if (openCombo.ItemContainerGenerator.ContainerFromIndex(next) is ComboBoxItem ni)
-                {
-                    ni.BringIntoView();
-                    ni.Focus();
-                    e.Handled = true;
-                }
-            }
-            else if (e.Key == Key.Enter)
-            {
-                if (Keyboard.FocusedElement is ComboBoxItem fi)
-                {
-                    int idx = openCombo.ItemContainerGenerator.IndexFromContainer(fi);
-                    if (idx >= 0) openCombo.SelectedIndex = idx;
-                }
-                openCombo.IsDropDownOpen = false;
-                e.Handled = true;
-            }
-            else if (e.Key is Key.Left or Key.Right)
-            {
-                Control[] row = openCombo == cbo_LocTrangThaiUser
-                    ? [txt_TimUser, cbo_LocTrangThaiUser]
-                    : [cbo_NganHangNhanh];
-                int idx = Array.IndexOf(row, openCombo);
-                Control? target = TimControlHopLe(row, idx, e.Key == Key.Left ? -1 : 1);
-                if (target is not null)
-                {
-                    openCombo.IsDropDownOpen = false;
-                    _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusControl(target));
-                    e.Handled = true;
-                }
-            }
-            return;
-        }
-
-        if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter))
-            return;
-
-        // 1. Thanh TabHeader
-        TabItem[] tabs = [tab_TaiKhoan, tab_BackupRestore, tab_CauHinh];
-        int tabIdx = Array.FindIndex(tabs, t => t.IsFocused);
-        if (tabIdx >= 0)
-        {
-            if (e.Key == Key.Left && tabIdx > 0)
-            {
-                tab_HeThong.SelectedIndex = tabIdx - 1;
-                tabs[tabIdx - 1].Focus();
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Right && tabIdx < tabs.Length - 1)
-            {
-                tab_HeThong.SelectedIndex = tabIdx + 1;
-                tabs[tabIdx + 1].Focus();
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Down)
-            {
-                FocusNoiDungDauTabHienTai();
-                e.Handled = true;
-            }
-            return;
-        }
-
-        // 2. Điều hướng theo Tab đang mở
-        if (tab_HeThong.SelectedItem == tab_TaiKhoan)
-        {
-            XuLyPhimTabTaiKhoan(e);
-            if (e.Handled) return;
-        }
-        else if (tab_HeThong.SelectedItem == tab_BackupRestore)
-        {
-            XuLyPhimTabBackup(e);
-            if (e.Handled) return;
-        }
-        else if (tab_HeThong.SelectedItem == tab_CauHinh)
-        {
-            XuLyPhimTabCauHinh(e);
-            if (e.Handled) return;
-        }
-
-        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down && Keyboard.FocusedElement is not TextBox and not PasswordBox)
-        {
-            FocusNoiDungDauTabHienTai();
+        if (!e.Text.All(char.IsDigit))
             e.Handled = true;
-        }
     }
 
-    private void XuLyPhimTabTaiKhoan(KeyEventArgs e)
+    private void Sdt_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {
-        // Row 0: [btn_TaiUser, btn_SuaUser, btn_TaoMoiUser]
-        Control[] topBtns = [btn_TaiUser, btn_SuaUser, btn_TaoMoiUser];
-        int tbIdx = Array.FindIndex(topBtns, c => c.IsKeyboardFocusWithin);
-        if (tbIdx >= 0)
-        {
-            if (e.Key == Key.Up) { tab_TaiKhoan.Focus(); e.Handled = true; }
-            else if (e.Key == Key.Down) { FocusControl(txt_TimUser); e.Handled = true; }
-            else if (e.Key is Key.Left or Key.Right)
-            {
-                Control? ke = TimControlHopLe(topBtns, tbIdx, e.Key == Key.Left ? -1 : 1);
-                if (ke is not null) { FocusControl(ke); e.Handled = true; }
-            }
-            return;
-        }
-
-        // Row 1: [txt_TimUser, cbo_LocTrangThaiUser]
-        Control[] filterRow = [txt_TimUser, cbo_LocTrangThaiUser];
-        int fIdx = Array.FindIndex(filterRow, c => c.IsKeyboardFocusWithin);
-        if (fIdx >= 0)
-        {
-            if (e.Key == Key.Up) { btn_TaiUser.Focus(); e.Handled = true; }
-            else if (e.Key == Key.Down && dg_NguoiDung.Items.Count > 0)
-            {
-                FocusDataGridRow(dg_NguoiDung, Math.Max(0, dg_NguoiDung.SelectedIndex));
-                e.Handled = true;
-            }
-            else if (e.Key is Key.Left or Key.Right)
-            {
-                if (Keyboard.FocusedElement is TextBox tb && !tb.IsReadOnly)
-                {
-                    if (e.Key == Key.Left && tb.CaretIndex > 0) return;
-                    if (e.Key == Key.Right && tb.CaretIndex < tb.Text.Length) return;
-                }
-                Control? ke = TimControlHopLe(filterRow, fIdx, e.Key == Key.Left ? -1 : 1);
-                if (ke is not null) { FocusControl(ke); e.Handled = true; }
-            }
-            else if (e.Key == Key.Enter && filterRow[fIdx] is ComboBox combo)
-            {
-                combo.IsDropDownOpen = true;
-                e.Handled = true;
-            }
-            return;
-        }
-
-        // Row 2: dg_NguoiDung
-        if (dg_NguoiDung.IsKeyboardFocusWithin)
-        {
-            int cur = dg_NguoiDung.SelectedIndex;
-            if (e.Key == Key.Up)
-            {
-                if (cur > 0) FocusDataGridRow(dg_NguoiDung, cur - 1);
-                else FocusControl(txt_TimUser);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Down && cur < dg_NguoiDung.Items.Count - 1)
-            {
-                FocusDataGridRow(dg_NguoiDung, cur + 1);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Enter && dg_NguoiDung.SelectedItem is NguoiDungRowVM row)
-            {
-                _ = MoPopupTaiKhoanAsync(row.Goc);
-                e.Handled = true;
-            }
-        }
+        if (!e.Text.All(ch => char.IsDigit(ch) || ch is ' ' or '-' or '.'))
+            e.Handled = true;
     }
 
-    private void XuLyPhimTabBackup(KeyEventArgs e)
+    private static void ChonComboBoxTag(ComboBox combo, string tag)
     {
-        Control[] topRow = [btn_KiemTraKetNoi, btn_TaiThongTinSql];
-        int tIdx = Array.FindIndex(topRow, c => c.IsKeyboardFocusWithin);
-        if (tIdx >= 0)
+        foreach (object item in combo.Items)
         {
-            if (e.Key == Key.Up) { tab_BackupRestore.Focus(); e.Handled = true; }
-            else if (e.Key == Key.Down)
+            if (item is ComboBoxItem cbi && string.Equals(cbi.Tag?.ToString(), tag, StringComparison.OrdinalIgnoreCase))
             {
-                FocusControl(tIdx == 0 ? txt_TenFileBackup : txt_DuongDanRestore);
-                e.Handled = true;
-            }
-            else if (e.Key is Key.Left or Key.Right)
-            {
-                if (FocusControlNgang(topRow, tIdx, e.Key)) e.Handled = true;
-            }
-            return;
-        }
-
-        Control[] midInputs = [txt_TenFileBackup, btn_TaoTenBackup, txt_DuongDanRestore];
-        int mIdx = Array.FindIndex(midInputs, c => c.IsKeyboardFocusWithin);
-        if (mIdx >= 0)
-        {
-            if (e.Key == Key.Up)
-            {
-                (mIdx <= 1 ? btn_KiemTraKetNoi : btn_TaiThongTinSql).Focus();
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Down)
-            {
-                (mIdx <= 1 ? btn_ThucHienBackup : btn_ThucHienRestore).Focus();
-                e.Handled = true;
-            }
-            else if (e.Key is Key.Left or Key.Right)
-            {
-                if (FocusControlNgang(midInputs, mIdx, e.Key)) e.Handled = true;
-            }
-            return;
-        }
-
-        Control[] actionRow = [btn_ThucHienBackup, btn_ThucHienRestore];
-        int aIdx = Array.FindIndex(actionRow, c => c.IsKeyboardFocusWithin);
-        if (aIdx >= 0)
-        {
-            if (e.Key == Key.Up)
-            {
-                FocusControl(aIdx == 0 ? txt_TenFileBackup : txt_DuongDanRestore);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Down && dg_DanhSachBackup.Items.Count > 0)
-            {
-                FocusDataGridRow(dg_DanhSachBackup, Math.Max(0, dg_DanhSachBackup.SelectedIndex));
-                e.Handled = true;
-            }
-            else if (e.Key is Key.Left or Key.Right)
-            {
-                if (FocusControlNgang(actionRow, aIdx, e.Key)) e.Handled = true;
-            }
-            return;
-        }
-
-        if (dg_DanhSachBackup.IsKeyboardFocusWithin)
-        {
-            int cur = dg_DanhSachBackup.SelectedIndex;
-            if (e.Key == Key.Up)
-            {
-                if (cur > 0) FocusDataGridRow(dg_DanhSachBackup, cur - 1);
-                else btn_ThucHienBackup.Focus();
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Down && cur < dg_DanhSachBackup.Items.Count - 1)
-            {
-                FocusDataGridRow(dg_DanhSachBackup, cur + 1);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Enter)
-            {
-                btn_ThucHienRestore.Focus();
-                e.Handled = true;
+                combo.SelectedItem = cbi;
+                return;
             }
         }
-    }
-
-    private void XuLyPhimTabCauHinh(KeyEventArgs e)
-    {
-        Control[][] rows =
-        [
-            [txt_CfgTenCuaHang, txt_CfgMaSoThue],
-            [txt_CfgSdt, txt_CfgDiaChi],
-            [cbo_NganHangNhanh],
-            [txt_CfgMaBin, txt_CfgTenNganHang],
-            [txt_CfgSoTaiKhoan, txt_CfgChuTaiKhoan],
-            [btn_KhoiPhucCauHinh, btn_LuuCauHinh]
-        ];
-
-        for (int r = 0; r < rows.Length; r++)
-        {
-            int c = Array.FindIndex(rows[r], ctrl => ctrl.IsKeyboardFocusWithin);
-            if (c < 0) continue;
-
-            if (e.Key == Key.Up)
-            {
-                if (r == 0) tab_CauHinh.Focus();
-                else
-                {
-                    Control[] prevRow = rows[r - 1];
-                    FocusControl(prevRow[Math.Min(c, prevRow.Length - 1)]);
-                }
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Down && r < rows.Length - 1)
-            {
-                Control[] nextRow = rows[r + 1];
-                FocusControl(nextRow[Math.Min(c, nextRow.Length - 1)]);
-                e.Handled = true;
-            }
-            else if (e.Key is Key.Left or Key.Right)
-            {
-                if (FocusControlNgang(rows[r], c, e.Key)) e.Handled = true;
-            }
-            else if (e.Key == Key.Enter && rows[r][c] is ComboBox combo)
-            {
-                combo.IsDropDownOpen = true;
-                e.Handled = true;
-            }
-            return;
-        }
-    }
-
-    // ==================== VIEW MODELS ====================
-
-    private sealed record NganHangOption(string Bin, string Ten)
-    {
-        public string HienThi => $"{Bin} — {Ten}";
-    }
-
-    private sealed class NguoiDungRowVM
-    {
-        public NguoiDungDto Goc { get; }
-        public string MaHienThi => $"ND-{Goc.MaND:D2}";
-        public string TenDangNhap => Goc.TenDangNhap;
-        public string HoTen => Goc.HoTen;
-        public string SoDienThoaiHienThi => string.IsNullOrWhiteSpace(Goc.SoDienThoai) ? "—" : Goc.SoDienThoai;
-        public DateTime NgayTao => Goc.NgayTao;
-
-        public string TenVaiTro => Goc.VaiTro == UserRoles.ChuSoHuu ? "Chủ sở hữu" : "Nhân viên";
-        public string MauNenVaiTro => Goc.VaiTro == UserRoles.ChuSoHuu ? "#EFF6FF" : "#F0FDF4";
-        public string MauChuVaiTro => Goc.VaiTro == UserRoles.ChuSoHuu ? "#0070F4" : "#15803D";
-
-        public string TenTrangThai
-        {
-            get
-            {
-                if (!Goc.TrangThai) return "Đã khóa";
-                if (Goc.KhoaDenLuc.HasValue && Goc.KhoaDenLuc.Value > DateTime.Now) return "Tạm khóa";
-                return "Hoạt động";
-            }
-        }
-
-        public string MauNenTrangThai => !Goc.TrangThai ? "#FEE2E2" : (Goc.KhoaDenLuc.HasValue && Goc.KhoaDenLuc.Value > DateTime.Now ? "#FEF3C7" : "#DCFCE7");
-        public string MauChuTrangThai => !Goc.TrangThai ? "#DC2626" : (Goc.KhoaDenLuc.HasValue && Goc.KhoaDenLuc.Value > DateTime.Now ? "#B45309" : "#15803D");
-
-        public NguoiDungRowVM(NguoiDungDto goc) => Goc = goc;
-    }
-
-    private sealed class BackupFileRowVM
-    {
-        public string FileName { get; }
-        public string FullPath { get; }
-        public DateTime CreatedAt { get; }
-        public string DungLuongHienThi { get; }
-
-        public BackupFileRowVM(BackupFileDto dto)
-        {
-            FileName = dto.FileName;
-            FullPath = dto.FullPath;
-            CreatedAt = dto.CreatedAt;
-            DungLuongHienThi = dto.SizeBytes >= 1024 * 1024
-                ? $"{(dto.SizeBytes / (1024.0 * 1024.0)):N2} MB"
-                : $"{(dto.SizeBytes / 1024.0):N1} KB";
-        }
+        if (combo.Items.Count > 0) combo.SelectedIndex = 0;
     }
 }

@@ -26,7 +26,7 @@ public partial class frmThemSuaTaiKhoan : Window
 
     public int? MaNDKetQua { get; private set; }
 
-    public frmThemSuaTaiKhoan(NguoiDungDto? nguoiDungSua = null)
+    public frmThemSuaTaiKhoan(NguoiDungDto? nguoiDungSua = null, bool focusMatKhau = false)
     {
         InitializeComponent();
 
@@ -44,9 +44,13 @@ public partial class frmThemSuaTaiKhoan : Window
         else
         {
             _maNDDangSua = nguoiDungSua.MaND;
-            Title = $"Chỉnh sửa tài khoản #{nguoiDungSua.MaND}";
-            lbl_TieuDe.Text = $"Chỉnh sửa tài khoản #{nguoiDungSua.MaND}";
-            lbl_BadgeCheDo.Text = "Chỉnh sửa";
+            Title = focusMatKhau
+                ? $"Đặt lại mật khẩu — {nguoiDungSua.TenDangNhap}"
+                : $"Chỉnh sửa tài khoản #{nguoiDungSua.MaND}";
+            lbl_TieuDe.Text = focusMatKhau
+                ? $"Đặt lại mật khẩu ({nguoiDungSua.TenDangNhap})"
+                : $"Chỉnh sửa tài khoản #{nguoiDungSua.MaND}";
+            lbl_BadgeCheDo.Text = focusMatKhau ? "Đặt lại MK" : "Chỉnh sửa";
             bd_BadgeCheDo.Background = CheDoSuaBgBrush;
             lbl_BadgeCheDo.Foreground = CheDoSuaFgBrush;
 
@@ -54,7 +58,9 @@ public partial class frmThemSuaTaiKhoan : Window
             txt_TenDangNhap.IsReadOnly = true;
             txt_HoTenUser.Text = nguoiDungSua.HoTen;
             txt_SdtUser.Text = nguoiDungSua.SoDienThoai ?? string.Empty;
-            lbl_NhanMatKhau.Text = "Đặt lại mật khẩu mới (để trống nếu giữ nguyên)";
+            lbl_NhanMatKhau.Text = focusMatKhau
+                ? "Mật khẩu mới * (tối thiểu 6 ký tự)"
+                : "Đặt lại mật khẩu mới (để trống nếu giữ nguyên)";
             chk_TrangThaiUser.IsChecked = nguoiDungSua.TrangThai;
             ChonComboBoxTag(nguoiDungSua.VaiTro);
 
@@ -75,8 +81,15 @@ public partial class frmThemSuaTaiKhoan : Window
 
             Loaded += (_, _) =>
             {
-                txt_HoTenUser.Focus();
-                txt_HoTenUser.CaretIndex = txt_HoTenUser.Text.Length;
+                if (focusMatKhau)
+                {
+                    FocusOAnMatKhau();
+                }
+                else
+                {
+                    txt_HoTenUser.Focus();
+                    txt_HoTenUser.CaretIndex = txt_HoTenUser.Text.Length;
+                }
             };
         }
 

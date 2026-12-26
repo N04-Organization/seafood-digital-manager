@@ -76,7 +76,20 @@
                     IsDefault="True"
                     Click="btn_DangNhap_Click" />
 
-            
+            <DockPanel Margin="0,12,0,0">
+                <Button x:Name="btn_CauHinhLan"
+                        DockPanel.Dock="Right"
+                        Content="Đổi máy chủ"
+                        Style="{StaticResource RowActionButtonStyle}"
+                        Click="btn_CauHinhLan_Click" />
+                <TextBlock x:Name="lbl_ApiUrl"
+                           Text="Máy chủ: http://localhost:5200"
+                           FontSize="11.5"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="0,0,8,0" />
+            </DockPanel>
         </StackPanel>
     </Border>
 </Window>
