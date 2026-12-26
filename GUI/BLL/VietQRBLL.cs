@@ -76,20 +76,15 @@ public static class VietQRBLL
         return crc;
     }
 
-    public static string TaoNoiDungChuyenKhoan(string maChungTu, string? tenKhachHang = null)
+    public static string TaoNoiDungChuyenKhoan(string maChungTu)
     {
-        return TaoNoiDungChuyenKhoanTheoMau(
-            CauHinhHeThongBLL.HienTai.MauNoiDungChuyenKhoan,
-            maChungTu,
-            tenKhachHang);
+        return TaoNoiDungChuyenKhoanTheoMau(CauHinhHeThongBLL.HienTai.MauNoiDungChuyenKhoan, maChungTu);
     }
 
-    public static string TaoNoiDungChuyenKhoanTheoMau(string? mau, string maChungTu, string? tenKhachHang = null)
+    public static string TaoNoiDungChuyenKhoanTheoMau(string? mau, string maChungTu)
     {
         string template = string.IsNullOrWhiteSpace(mau) ? "TT {MaDon}" : mau.Trim();
-        string raw = template
-            .Replace("{MaDon}", maChungTu.Trim(), StringComparison.OrdinalIgnoreCase)
-            .Replace("{TenKH}", (tenKhachHang ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase);
+        string raw = template.Replace("{MaDon}", maChungTu.Trim(), StringComparison.OrdinalIgnoreCase);
 
         string sach = ChuanHoaNoiDungChuyenKhoan(raw, 50);
         return string.IsNullOrWhiteSpace(sach) ? $"TT {maChungTu.Trim()}" : sach.ToUpperInvariant();

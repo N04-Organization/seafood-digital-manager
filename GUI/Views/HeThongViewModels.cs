@@ -81,27 +81,6 @@ internal sealed class AuditLogRowVM
         _ => Goc.PhanHe
     };
 
-    public string TenMucDo => Goc.MucDo switch
-    {
-        AuditLevels.Critical => "Quan trọng",
-        AuditLevels.Warn => "Cảnh báo",
-        _ => "Thông tin"
-    };
-
-    public string MauNenMucDo => Goc.MucDo switch
-    {
-        AuditLevels.Critical => "#FEE2E2",
-        AuditLevels.Warn => "#FEF3C7",
-        _ => "#EFF6FF"
-    };
-
-    public string MauChuMucDo => Goc.MucDo switch
-    {
-        AuditLevels.Critical => "#DC2626",
-        AuditLevels.Warn => "#B45309",
-        _ => "#0070F4"
-    };
-
     public AuditLogRowVM(AuditLogDto goc) => Goc = goc;
 }
 
