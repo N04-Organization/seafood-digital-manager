@@ -133,28 +133,7 @@ public sealed class SpCatalogService : ICatalogService
 
     public async Task<int> SaveNguoiDungAsync(int maChuSoHuu, SaveNguoiDungRequest request, CancellationToken ct = default)
     {
-        string? passwordHash = null;
-        if (!string.IsNullOrWhiteSpace(request.MatKhau))
-        {
-            if (request.MatKhau.Length < 6)
-                throw new BusinessException("WEAK_PASSWORD", "Mật khẩu phải có ít nhất 6 ký tự.", 400);
-            passwordHash = BCrypt.Net.BCrypt.HashPassword(request.MatKhau, workFactor: 11);
-        }
-
         await using var conn = _dbFactory.CreateConnection();
-        var p = new DynamicParameters();
-        p.Add("@MaND", request.MaND);
-        p.Add("@TenDangNhap", request.TenDangNhap);
-        p.Add("@MatKhauHash", passwordHash);
-        p.Add("@HoTen", request.HoTen);
-        p.Add("@SoDienThoai", request.SoDienThoai);
-        p.Add("@VaiTro", request.VaiTro);
-        p.Add("@TrangThai", request.TrangThai);
-        p.Add("@MaChuSoHuu", maChuSoHuu);
-        p.Add("@MaND_Out", dbType: DbType.Int32, direction: ParameterDirection.Output);
-
-        await conn.ExecuteAsync(new CommandDefinition(
-            "dbo.usp_LuuNguoiDung_ChuSoHuu", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-        return p.Get<int>("@MaND_Out");
+        return await AuthSystemReportHandler.SaveNguoiDungAsync(conn, maChuSoHuu, request, ct);
     }
 }
