@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -28,6 +28,7 @@ public partial class frmThemDoiTac : Window
     private readonly bool _laNhaCungCap;
     private readonly int? _maDoiTacDangSua;
     private readonly bool _laMacDinh;
+    private bool _coTheSua = true;
     private bool _dangLuu;
 
     public int? MaDoiTacKetQua { get; private set; }
@@ -37,6 +38,7 @@ public partial class frmThemDoiTac : Window
     {
         InitializeComponent();
         _laNhaCungCap = laNhaCungCap;
+        _coTheSua = true;
 
         KhoiTaoKhungTheoLoai();
         ApDungCheDoThemMoi();
@@ -62,6 +64,7 @@ public partial class frmThemDoiTac : Window
         InitializeComponent();
         _laNhaCungCap = true;
         _maDoiTacDangSua = ncc.MaNCC;
+        _coTheSua = true;
 
         KhoiTaoKhungTheoLoai();
         NapChiTietNhaCungCap(ncc);
@@ -142,10 +145,10 @@ public partial class frmThemDoiTac : Window
         Title = $"Chi tiết Khách hàng #{kh.MaKH}";
         lbl_TieuDe.Text = $"Chi tiết Khách hàng #{kh.MaKH}";
 
-        bool coTheSua = !kh.LaMacDinh && (SessionContext.IsOwner || kh.LoaiKhachHang == CustomerTypes.KhachLe);
-        lbl_BadgeCheDo.Text = kh.LaMacDinh ? "Mặc định" : coTheSua ? "Chỉnh sửa" : "Chỉ xem";
-        bd_BadgeCheDo.Background = coTheSua ? CheDoSuaBgBrush : CheDoChiXemBgBrush;
-        lbl_BadgeCheDo.Foreground = coTheSua ? CheDoSuaFgBrush : CheDoChiXemFgBrush;
+        _coTheSua = !kh.LaMacDinh && (SessionContext.IsOwner || kh.LoaiKhachHang == CustomerTypes.KhachLe);
+        lbl_BadgeCheDo.Text = kh.LaMacDinh ? "Mặc định" : _coTheSua ? "Chỉnh sửa" : "Chỉ xem";
+        bd_BadgeCheDo.Background = _coTheSua ? CheDoSuaBgBrush : CheDoChiXemBgBrush;
+        lbl_BadgeCheDo.Foreground = _coTheSua ? CheDoSuaFgBrush : CheDoChiXemFgBrush;
 
         txt_TenDoiTac.Text = kh.TenKH;
         txt_SoDienThoai.Text = kh.SoDienThoai ?? string.Empty;
@@ -153,12 +156,12 @@ public partial class frmThemDoiTac : Window
         chk_TrangThai.IsChecked = kh.TrangThai;
         ChonComboBoxTag(kh.LoaiKhachHang);
 
-        txt_TenDoiTac.IsEnabled = coTheSua;
-        txt_SoDienThoai.IsEnabled = coTheSua;
-        txt_DiaChi.IsEnabled = coTheSua;
-        chk_TrangThai.IsEnabled = coTheSua;
+        txt_TenDoiTac.IsEnabled = _coTheSua;
+        txt_SoDienThoai.IsEnabled = _coTheSua;
+        txt_DiaChi.IsEnabled = _coTheSua;
+        chk_TrangThai.IsEnabled = _coTheSua;
         cbo_LoaiDoiTac.IsEnabled = !kh.LaMacDinh && SessionContext.IsOwner;
-        btn_LuuDoiTac.IsEnabled = coTheSua;
+        btn_LuuDoiTac.IsEnabled = _coTheSua;
 
         lbl_DuNoChiTiet.Text = $"{kh.DuNoPhaiThu:N0} đ";
         btn_XuLyNoNhanh.IsEnabled = kh.DuNoPhaiThu > 0m && kh.LoaiKhachHang != CustomerTypes.KhachLe;
@@ -230,9 +233,19 @@ public partial class frmThemDoiTac : Window
         DialogResult = false;
     }
 
+    private static string? ChuanHoaChuoiSo(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return null;
+        string cleaned = input.Replace(" ", string.Empty)
+            .Replace("-", string.Empty)
+            .Replace(".", string.Empty)
+            .Trim();
+        return string.IsNullOrEmpty(cleaned) ? null : cleaned;
+    }
+
     private async void btn_LuuDoiTac_Click(object sender, RoutedEventArgs e)
     {
-        if (_dangLuu) return;
+        if (_dangLuu || !_coTheSua) return;
 
         if (!_laNhaCungCap && _laMacDinh)
         {
@@ -252,7 +265,7 @@ public partial class frmThemDoiTac : Window
             return;
         }
 
-        string? sdt = string.IsNullOrWhiteSpace(txt_SoDienThoai.Text) ? null : txt_SoDienThoai.Text.Trim();
+        string? sdt = ChuanHoaChuoiSo(txt_SoDienThoai.Text);
         if (sdt is not null && (sdt.Length < 9 || sdt.Length > 15 || !sdt.All(char.IsDigit)))
         {
             MessageBox.Show(
@@ -271,7 +284,7 @@ public partial class frmThemDoiTac : Window
         string? nganHang = null;
         if (_laNhaCungCap)
         {
-            stk = string.IsNullOrWhiteSpace(txt_SoTaiKhoan.Text) ? null : txt_SoTaiKhoan.Text.Trim();
+            stk = ChuanHoaChuoiSo(txt_SoTaiKhoan.Text);
             if (stk is not null && (stk.Length < 6 || stk.Length > 25 || !stk.All(char.IsDigit)))
             {
                 MessageBox.Show(
@@ -332,7 +345,7 @@ public partial class frmThemDoiTac : Window
         finally
         {
             _dangLuu = false;
-            btn_LuuDoiTac.IsEnabled = _laNhaCungCap || !_laMacDinh;
+            btn_LuuDoiTac.IsEnabled = _coTheSua;
         }
     }
 

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -10,6 +10,7 @@ namespace GUI.Views.Popups;
 public partial class frmXemTruocPhieuThuMua : Window
 {
     private readonly string _soPhieu;
+    private readonly bool _daHuy;
 
     public frmXemTruocPhieuThuMua(PhieuThuMuaDetailDto detail)
     {
@@ -17,10 +18,11 @@ public partial class frmXemTruocPhieuThuMua : Window
 
         PhieuThuMuaSummaryDto h = detail.Header;
         _soPhieu = h.SoPhieu;
+        _daHuy = h.TrangThai == 2;
 
         CauHinhHeThongDTO cfg = CauHinhHeThongBLL.HienTai;
         lbl_TenCuaHangIn.Text = cfg.TenCuaHang.ToUpperInvariant();
-        lbl_ThongTinCuaHangIn.Text = $"ĐC: {cfg.DiaChi}  •  SĐT: {cfg.SoDienThoai}  •  MST: {cfg.MaSoThue}";
+        lbl_ThongTinCuaHangIn.Text = $"ĐC: {cfg.DiaChi} • SĐT: {cfg.SoDienThoai} • MST: {cfg.MaSoThue}";
 
         List<ChiTietThuMuaItem> items = detail.ChiTiet.Select((c, i) => new ChiTietThuMuaItem
         {
@@ -54,10 +56,10 @@ public partial class frmXemTruocPhieuThuMua : Window
         lbl_GhiChuIn.Visibility = string.IsNullOrWhiteSpace(h.GhiChu) ? Visibility.Collapsed : Visibility.Visible;
 
         lbl_TongKgIn.Text = $"Tổng trọng lượng: {tongKg:0.###} kg ({items.Count} mặt hàng)";
-        lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} đ  •  Còn nợ NCC: {h.ConNo:N0} đ";
+        lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} đ • Còn nợ NCC: {h.ConNo:N0} đ";
         lbl_TongTienIn.Text = $"Tổng tiền: {h.TongTien:N0} đ";
 
-        if (h.TrangThai == 2)
+        if (_daHuy)
         {
             lbl_TrangThaiIn.Text = "ĐÃ HỦY";
             lbl_TrangThaiIn.Foreground = new SolidColorBrush(Color.FromRgb(185, 28, 28));
@@ -78,11 +80,28 @@ public partial class frmXemTruocPhieuThuMua : Window
 
     private void btn_InPhieu_Click(object sender, RoutedEventArgs e)
     {
-        PrintDialog printDialog = new();
-        if (printDialog.ShowDialog() == true)
+        if (_daHuy)
         {
-            printDialog.PrintVisual(pnl_NoiDungIn, $"PhieuThuMua_{_soPhieu}");
-            MessageBox.Show($"Đã gửi lệnh in phiếu {_soPhieu} thành công!", "In phiếu thu mua", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBoxResult xn = MessageBox.Show(
+                $"Phiếu {_soPhieu} đã ở trạng thái ĐÃ HỦY.\nBạn vẫn muốn in bản lưu có dấu ĐÃ HỦY?",
+                "Xác nhận in phiếu đã hủy",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (xn != MessageBoxResult.Yes) return;
+        }
+
+        try
+        {
+            PrintDialog printDialog = new();
+            if (printDialog.ShowDialog() == true)
+            {
+                printDialog.PrintVisual(pnl_NoiDungIn, $"PhieuThuMua_{_soPhieu}");
+                MessageBox.Show($"Đã gửi lệnh in phiếu {_soPhieu} thành công!", "In phiếu thu mua", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Không thể in phiếu {_soPhieu}: {ex.Message}", "Lỗi in ấn", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
