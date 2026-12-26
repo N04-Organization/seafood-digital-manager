@@ -509,7 +509,7 @@
                                            FontSize="15.5"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimaryBrush}" />
-                                <TextBlock Text="Ước tính giá trị hàng đang giữ trong bể theo đơn giá bán sỉ hiện hành"
+                                <TextBlock 
                                            FontSize="11.5"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            Margin="0,2,0,0" />
@@ -611,7 +611,7 @@
                                            FontSize="15.5"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimaryBrush}" />
-                                <TextBlock Text="Theo dõi các đơn bán lẻ &amp; đơn sỉ mới nhất trong ngày (nhấp đúp để mở tra cứu)"
+                                <TextBlock 
                                            FontSize="11.5"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            Margin="0,2,0,0" />

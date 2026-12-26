@@ -219,7 +219,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Doanh thu thuần trong kỳ" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="lbl_KpiDoanhThu" Text="0 đ" FontSize="20" FontWeight="Bold" Foreground="{StaticResource PrimaryBlueBrush}" Margin="0,4,0,2" />
-                                    <TextBlock x:Name="lbl_KpiSoHoaDon" Text="0 hóa đơn hoàn tất" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="lbl_KpiSoHoaDon"  FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Border>
 
@@ -227,7 +227,7 @@
                                 <StackPanel>
                                     <TextBlock Text="Giá vốn hàng bán (COGS)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="lbl_KpiGiaVon" Text="0 đ" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,2" />
-                                    <TextBlock Text="Tính theo giá vốn bình quân di động" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock  FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Border>
 

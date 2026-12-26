@@ -64,7 +64,7 @@
                    FontSize="17"
                    FontWeight="Bold"
                    Foreground="{StaticResource TextPrimaryBrush}" />
-        <TextBlock Text="Nhập thông số mặt hàng, kho bể chứa mặc định và chính sách giá bán lẻ / sỉ."
+        <TextBlock 
                    FontSize="12.5"
                    Foreground="{StaticResource TextSecondaryBrush}"
                    Margin="0,3,0,16" />
