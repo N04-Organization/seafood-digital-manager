@@ -84,8 +84,27 @@ builder.Services.AddCors(options =>
         policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 });
 
-// DI Registration: hỗ trợ chuyển nhanh sang In-Memory Test Mode (ngắt SQL Server hoàn toàn) qua cấu hình UseInMemoryTestMode
-bool useInMemoryTestMode = builder.Configuration.GetValue<bool>("UseInMemoryTestMode");
+// Tự động thoát Seafood.Api.exe ngay khi tiến trình cha (GUI.exe) tắt — kể cả khi bấm Stop Debugging (Shift+F5) trong Visual Studio
+int parentPidIndex = Array.FindIndex(args, a => string.Equals(a, "--parent-pid", StringComparison.OrdinalIgnoreCase));
+if (parentPidIndex >= 0 && parentPidIndex + 1 < args.Length && int.TryParse(args[parentPidIndex + 1], out int parentPid))
+{
+    _ = Task.Run(() =>
+    {
+        try
+        {
+            using var parent = System.Diagnostics.Process.GetProcessById(parentPid);
+            parent.WaitForExit();
+        }
+        catch
+        {
+            // Tiến trình cha đã thoát trước đó.
+        }
+        Environment.Exit(0);
+    });
+}
+
+// DI Registration: mặc định chạy In-Memory Test Mode (ngắt SQL Server hoàn toàn, dùng dữ liệu mẫu trên RAM)
+bool useInMemoryTestMode = builder.Configuration.GetValue<bool?>("UseInMemoryTestMode") ?? true;
 if (useInMemoryTestMode)
 {
     builder.Services.AddSingleton<InMemoryTestStore>();

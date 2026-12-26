@@ -73,17 +73,18 @@ public partial class App : Application
         }.FirstOrDefault(File.Exists);
 
         string baseUrl = apiUri.GetLeftPart(UriPartial.Authority);
+        int currentPid = Environment.ProcessId;
         ProcessStartInfo psi = apiExe is not null
             ? new ProcessStartInfo
             {
                 FileName = apiExe,
-                Arguments = $"--urls {baseUrl}",
+                Arguments = $"--urls {baseUrl} --parent-pid {currentPid}",
                 WorkingDirectory = apiDir
             }
             : new ProcessStartInfo
             {
                 FileName = "dotnet",
-                Arguments = $"run --project \"{apiCsproj}\" --no-launch-profile --urls {baseUrl}",
+                Arguments = $"run --project \"{apiCsproj}\" --no-launch-profile --urls {baseUrl} -- --parent-pid {currentPid}",
                 WorkingDirectory = apiDir
             };
 
