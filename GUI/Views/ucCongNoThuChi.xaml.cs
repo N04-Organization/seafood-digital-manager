@@ -360,7 +360,7 @@ public partial class ucCongNoThuChi : UserControl
             lbl_NhanSoTien.Text = "Số tiền thu (VNĐ) *";
             btn_ChonHet.Content = "Thu hết";
             lbl_NhanHinhThuc.Text = "Hình thức thu *";
-            btn_HtttChuyenKhoan.Content = "VietQR (Chuyển khoản)";
+            btn_HtttChuyenKhoan.Content = "Chuyển khoản";
             lbl_NhanGhiChu.Text = "Ghi chú phiếu thu";
             btn_LapPhieuGachNo.Content = "Lập phiếu thu nợ";
             btn_LapPhieuGachNo.Style = (Style)FindResource("PrimaryButtonStyle");
@@ -809,28 +809,28 @@ public partial class ucCongNoThuChi : UserControl
             bd_BannerVietQR.Background = GreenSoftBg;
             bd_BannerVietQR.BorderBrush = GreenBorderBrush;
             lbl_ThongTinVietQR.Foreground = GreenStrongBrush;
-            lbl_ThongTinVietQR.Text = $"Hiển thị {_dsVietQrDaXacNhan.Count} phiếu thu VietQR đã xác nhận sao kê ngân hàng • Tổng {tongDaKhop:N0} VNĐ.";
+            lbl_ThongTinVietQR.Text = $"Hiển thị {_dsVietQrDaXacNhan.Count} phiếu thu chuyển khoản đã xác nhận sao kê ngân hàng • Tổng {tongDaKhop:N0} VNĐ.";
         }
         else if (quaHan > 0)
         {
             bd_BannerVietQR.Background = RedSoftBg;
             bd_BannerVietQR.BorderBrush = RedBorderBrush;
             lbl_ThongTinVietQR.Foreground = RedStrongBrush;
-            lbl_ThongTinVietQR.Text = $"Có {soCho} phiếu VietQR chưa đối chiếu sao kê • Tổng {tongTienCho:N0} VNĐ ({quaHan} phiếu quá hạn ≥ 24 giờ — ưu tiên cũ nhất trước).";
+            lbl_ThongTinVietQR.Text = $"Có {soCho} phiếu chuyển khoản chưa đối chiếu sao kê • Tổng {tongTienCho:N0} VNĐ ({quaHan} phiếu quá hạn ≥ 24 giờ — ưu tiên cũ nhất trước).";
         }
         else if (soCho > 0)
         {
             bd_BannerVietQR.Background = AmberSoftBg;
             bd_BannerVietQR.BorderBrush = AmberBorderBrush;
             lbl_ThongTinVietQR.Foreground = AmberStrongBrush;
-            lbl_ThongTinVietQR.Text = $"Có {soCho} phiếu VietQR đang chờ đối chiếu sao kê ngân hàng • Tổng {tongTienCho:N0} VNĐ.";
+            lbl_ThongTinVietQR.Text = $"Có {soCho} phiếu chuyển khoản đang chờ đối chiếu sao kê ngân hàng • Tổng {tongTienCho:N0} VNĐ.";
         }
         else
         {
             bd_BannerVietQR.Background = GreenSoftBg;
             bd_BannerVietQR.BorderBrush = GreenBorderBrush;
             lbl_ThongTinVietQR.Foreground = GreenStrongBrush;
-            lbl_ThongTinVietQR.Text = "Tất cả phiếu thu VietQR đều đã được đối chiếu sao kê ngân hàng.";
+            lbl_ThongTinVietQR.Text = "Tất cả phiếu thu chuyển khoản đều đã được đối chiếu sao kê ngân hàng.";
         }
     }
 
@@ -855,7 +855,7 @@ public partial class ucCongNoThuChi : UserControl
             col_QrChon.Visibility = Visibility.Collapsed;
             col_QrThaoTac.Visibility = Visibility.Collapsed;
             btn_XacNhanHangLoat.Visibility = Visibility.Collapsed;
-            lbl_TrongVietQR.Text = "Chưa có phiếu thu VietQR nào đã xác nhận sao kê.";
+            lbl_TrongVietQR.Text = "Chưa có phiếu thu chuyển khoản nào đã xác nhận sao kê.";
         }
         else
         {
@@ -873,7 +873,7 @@ public partial class ucCongNoThuChi : UserControl
             col_QrChon.Visibility = Visibility.Visible;
             col_QrThaoTac.Visibility = Visibility.Visible;
             btn_XacNhanHangLoat.Visibility = Visibility.Visible;
-            lbl_TrongVietQR.Text = "Không có phiếu thu VietQR nào chờ đối chiếu sao kê.";
+            lbl_TrongVietQR.Text = "Không có phiếu thu chuyển khoản nào chờ đối chiếu sao kê.";
         }
 
         chk_ChonTatCaQr.IsChecked = false;
@@ -889,7 +889,7 @@ public partial class ucCongNoThuChi : UserControl
         if (_vietQrXemDaXacNhan || dg_VietQR.ItemsSource is not List<VietQrRowVM> list)
         {
             btn_XacNhanHangLoat.IsEnabled = false;
-            btn_XacNhanHangLoat.Content = "✓ Xác nhận đã chọn (0)";
+            btn_XacNhanHangLoat.Content = "Xác nhận đã chọn (0)";
             return;
         }
 
@@ -897,13 +897,13 @@ public partial class ucCongNoThuChi : UserControl
         if (daChon.Count == 0)
         {
             btn_XacNhanHangLoat.IsEnabled = false;
-            btn_XacNhanHangLoat.Content = "✓ Xác nhận đã chọn (0)";
+            btn_XacNhanHangLoat.Content = "Xác nhận đã chọn (0)";
         }
         else
         {
             decimal tongTien = daChon.Sum(x => x.SoTien);
             btn_XacNhanHangLoat.IsEnabled = !_dangXacNhanQr;
-            btn_XacNhanHangLoat.Content = $"✓ Xác nhận đã chọn ({daChon.Count} • {tongTien:N0} VNĐ)";
+            btn_XacNhanHangLoat.Content = $"Xác nhận đã chọn ({daChon.Count} • {tongTien:N0} VNĐ)";
         }
 
         if (list.Count > 0)
@@ -1177,7 +1177,7 @@ public partial class ucCongNoThuChi : UserControl
         string noiDung = $"TRA NO NCC{_nccDangChon.MaNCC} {_nccDangChon.TenNCC}";
         HienPopupVietQr(
             $"Mã QR Trả Nợ — {_nccDangChon.TenNCC}",
-            "MÃ VIETQR CHUYỂN KHOẢN TRẢ NỢ NCC",
+            "MÃ QR CHUYỂN KHOẢN TRẢ NỢ NCC",
             $"{_nccDangChon.TenNCC} • {soTien:N0} VNĐ",
             bank.Bin,
             _nccDangChon.SoTaiKhoan.Trim(),
@@ -1191,14 +1191,14 @@ public partial class ucCongNoThuChi : UserControl
     {
         if (_khDangChon is null || !TryParseSoTien(txt_SoTienGachNo.Text, out decimal soTien) || soTien <= 0m)
         {
-            MessageBox.Show("Vui lòng chọn khách hàng và nhập số tiền thu hợp lệ để tạo mã VietQR.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Vui lòng chọn khách hàng và nhập số tiền thu hợp lệ để tạo mã QR chuyển khoản.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         string noiDung = $"THU NO KH{_khDangChon.MaKH} {_khDangChon.TenKH}";
         HienPopupVietQr(
-            $"Mã VietQR Thu Nợ — {_khDangChon.TenKH}",
-            "MÃ VIETQR THU NỢ KHÁCH HÀNG",
+            $"Mã QR chuyển khoản thu nợ — {_khDangChon.TenKH}",
+            "MÃ QR CHUYỂN KHOẢN THU NỢ KHÁCH HÀNG",
             $"{_khDangChon.TenKH} • {soTien:N0} VNĐ",
             VietQRBLL.MaNganHangMacDinh,
             VietQRBLL.SoTaiKhoanMacDinh,
@@ -1302,7 +1302,7 @@ public partial class ucCongNoThuChi : UserControl
 
         KhachHangDto khChot = _khDangChon;
         string httt = _hinhThucGachNo == PaymentMethods.VietQR ? PaymentMethods.VietQR : PaymentMethods.TienMat;
-        string tenHttt = httt == PaymentMethods.VietQR ? "VietQR (Chuyển khoản)" : "Tiền mặt";
+        string tenHttt = httt == PaymentMethods.VietQR ? "Chuyển khoản" : "Tiền mặt";
         string? ghiChu = string.IsNullOrWhiteSpace(txt_GhiChuGachNo.Text) ? null : txt_GhiChuGachNo.Text.Trim();
         decimal duNoSau = khChot.DuNoPhaiThu - soTien;
         bool inNgay = chk_InNgaySauLuu.IsChecked == true;
@@ -1846,16 +1846,16 @@ public partial class ucCongNoThuChi : UserControl
 
         if (!SessionContext.IsOwner)
         {
-            MessageBox.Show("Chỉ Chủ sở hữu mới có quyền xác nhận sao kê VietQR.", "Phân quyền", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Chỉ Chủ sở hữu mới có quyền xác nhận sao kê chuyển khoản.", "Phân quyền", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         decimal tongTien = _dsVietQr.Where(x => dsMaPT.Contains(x.MaPT)).Sum(x => x.SoTien);
         string msg = dsMaPT.Count == 1
-            ? $"Xác nhận đã kiểm tra sao kê ngân hàng và nhận đủ {tongTien:N0} VNĐ cho phiếu thu VietQR này?"
-            : $"Xác nhận đã kiểm tra sao kê ngân hàng cho {dsMaPT.Count} phiếu thu VietQR?\n• Tổng số tiền: {tongTien:N0} VNĐ";
+            ? $"Xác nhận đã kiểm tra sao kê ngân hàng và nhận đủ {tongTien:N0} VNĐ cho phiếu thu chuyển khoản này?"
+            : $"Xác nhận đã kiểm tra sao kê ngân hàng cho {dsMaPT.Count} phiếu thu chuyển khoản?\n• Tổng số tiền: {tongTien:N0} VNĐ";
 
-        if (MessageBox.Show(msg, "Xác nhận sao kê VietQR", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MessageBox.Show(msg, "Xác nhận sao kê chuyển khoản", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         _dangXacNhanQr = true;

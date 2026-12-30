@@ -14,7 +14,7 @@ namespace GUI.Views;
 public partial class ucBanHangPOS : UserControl
 {
     private const string PtTienMat = "Tiền mặt";
-    private const string PtVietQR = "Chuyển khoản (VietQR)";
+    private const string PtVietQR = "Chuyển khoản";
     private const string PtXuatGiaoSi = "Xuất đi giao (Nghiệm thu sau)";
     private const string PtGhiNo = "Ghi nợ (Giao ngay tại quầy)";
 
@@ -450,7 +450,7 @@ public partial class ucBanHangPOS : UserControl
         else if (_cheDoBanSi)
         {
             btn_ThanhToan.Content = "CHỐT ĐƠN SỈ TẠI QUẦY";
-            lbl_GhiChuCheDo.Text = "Áp giá sỉ đại lý/nhà hàng, hoàn tất ngay (hỗ trợ Ghi nợ / Tiền mặt / VietQR).";
+            lbl_GhiChuCheDo.Text = "Áp giá sỉ đại lý/nhà hàng, hoàn tất ngay (hỗ trợ Ghi nợ / Tiền mặt / Chuyển khoản).";
         }
         else
         {

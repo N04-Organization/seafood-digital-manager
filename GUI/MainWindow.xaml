@@ -9,7 +9,8 @@
         MinWidth="1280"
         MinHeight="680"
         Background="{StaticResource WorkspaceBgBrush}"
-        FontFamily="{StaticResource AppFontFamily}">
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="12.5">
 
     <DockPanel LastChildFill="True">
         <!-- Tầng 1: Thanh tiện ích trên cùng (48px, nền trắng) -->
@@ -53,8 +54,8 @@
                             Margin="12,0,0,0"
                             VerticalAlignment="Center"
                             ToolTip="API đang chạy chế độ kiểm thử trên RAM, dữ liệu chưa lưu vào SQL Server.">
-                        <TextBlock Text="⚠ Chế độ RAM (chưa kết nối SQL Server)"
-                                   FontSize="11"
+                        <TextBlock Text="Chế độ RAM — Chưa kết nối SQL Server"
+                                   FontSize="11.5"
                                    FontWeight="SemiBold"
                                    Foreground="#B45309" />
                     </Border>
@@ -235,7 +236,7 @@
 
                 <Button x:Name="btn_MoBanHangPOS"
                         Grid.Column="1"
-                        Content="🛒 Bán hàng (POS)"
+                        Content="Bán hàng (POS)"
                         ToolTip="Bật / Tắt nhanh màn hình Bán hàng POS (F10)"
                         ToolTipService.InitialShowDelay="150"
                         Style="{StaticResource PosActionButtonStyle}"

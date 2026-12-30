@@ -11,16 +11,6 @@ namespace GUI.Views;
 
 public partial class ucTongQuan : UserControl
 {
-    private static readonly SolidColorBrush QuyenChuBgBrush = FreezeBrush(239, 246, 255);
-    private static readonly SolidColorBrush QuyenNvBgBrush = FreezeBrush(254, 243, 199);
-
-    private static SolidColorBrush FreezeBrush(byte r, byte g, byte b)
-    {
-        SolidColorBrush brush = new(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
-    }
-
     private int _phienBanDaNap = -1;
     private bool _dangLamMoi;
     private readonly Border[] _kpiCards;
@@ -93,7 +83,7 @@ public partial class ucTongQuan : UserControl
         row_HoanHangSpacer.Height = isOwner ? new GridLength(12) : new GridLength(0);
         row_HoanHang.Height = isOwner ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         col_ThaoTacThamDinh.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
-        lbl_PhuDeHoanHang.Text = "Bấm đúp hoặc chọn Thẩm định để duyệt hoàn theo từng mặt hàng";
+        lbl_PhuDeHoanHang.Text = "Chọn Thẩm định để duyệt hoàn theo từng mặt hàng";
     }
 
     private void NapDuLieuDieuHanh()
@@ -112,8 +102,11 @@ public partial class ucTongQuan : UserControl
         ic_DoanhThuNhom.ItemsSource = coCauNhom;
         dg_HoaDonHomNay.ItemsSource = donHomNay;
 
+        bd_GridTonKho.Visibility = canhBaoTon.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         bd_TrongTonKho.Visibility = canhBaoTon.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        bd_GridHoanHang.Visibility = choDuyetHoan.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         bd_TrongHoanHang.Visibility = choDuyetHoan.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        bd_GridDonHomNay.Visibility = donHomNay.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         bd_TrongDonHomNay.Visibility = donHomNay.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         if (SessionContext.IsOwner)

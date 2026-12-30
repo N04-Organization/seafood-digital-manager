@@ -36,7 +36,7 @@ public partial class frmXemTruocHoaDon : Window
         string tenHttt = h.HinhThucTT switch
         {
             "TienMat" => "Tiền mặt",
-            "VietQR" => "Chuyển khoản (VietQR)",
+            "VietQR" => "Chuyển khoản",
             "ChuyenKhoan" => "Chuyển khoản",
             "GhiNo" => "Ghi nợ",
             _ => string.IsNullOrWhiteSpace(h.HinhThucTT) ? "Chưa chốt" : h.HinhThucTT

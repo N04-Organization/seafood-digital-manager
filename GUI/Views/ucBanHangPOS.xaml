@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="{StaticResource AppFontFamily}"
+             FontSize="12.5"
              Background="{StaticResource WorkspaceBgBrush}"
              PreviewKeyDown="UserControl_PreviewKeyDown">
     <Grid>
@@ -20,7 +21,7 @@
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
                     <Button x:Name="btn_InLai"
-                            Content="🖨 In lại"
+                            Content="In lại"
                             Style="{StaticResource PosTopIconButtonStyle}"
                             ToolTip="In lại chứng từ gần nhất"
                             Click="btn_InLai_Click" />

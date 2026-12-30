@@ -8,7 +8,8 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="#E2E8F0"
-        FontFamily="{StaticResource AppFontFamily}">
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="12.5">
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -214,7 +215,7 @@
                                     CornerRadius="6"
                                     Padding="10,8"
                                     Margin="0,0,0,8">
-                                <TextBlock Text="Nhấn xác nhận lưu hóa đơn bên dưới để hệ thống cấp số hóa đơn thật, hiện mã VietQR chuẩn đối soát và mở nút In."
+                                <TextBlock Text="Nhấn xác nhận lưu hóa đơn bên dưới để cấp số hóa đơn thật, hiện mã QR chuyển khoản và mở nút In."
                                            FontSize="11.5"
                                            Foreground="#B45309"
                                            TextWrapping="Wrap"
@@ -230,7 +231,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0" HorizontalAlignment="Center">
-                                    <TextBlock Text="Quét VietQR thanh toán"
+                                    <TextBlock Text="Quét mã QR chuyển khoản"
                                                FontSize="12"
                                                Foreground="#1E293B"
                                                HorizontalAlignment="Center"
@@ -316,7 +317,7 @@
         <DockPanel Grid.Row="1" Margin="0,12,0,0" LastChildFill="False">
             <Button x:Name="btn_InChungTu"
                     DockPanel.Dock="Left"
-                    Content="🖨 In hóa đơn"
+                    Content="In hóa đơn"
                     Style="{StaticResource SecondaryButtonStyle}"
                     Click="btn_InChungTu_Click" />
 

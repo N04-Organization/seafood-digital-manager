@@ -4,65 +4,6 @@
              FontFamily="{StaticResource AppFontFamily}"
              FontSize="12.5"
              Loaded="UserControl_Loaded">
-    <UserControl.Resources>
-        <Style x:Key="FocusInputBorderStyle" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Style.Triggers>
-                <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
-                    <Setter Property="BorderThickness" Value="1.5" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="DoiTacPrimaryBtnStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        </Style>
-
-        <Style x:Key="DoiTacSecondaryBtnStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        </Style>
-
-        <Style x:Key="DoiTacRowHoverStyle" TargetType="DataGridRow">
-            <Setter Property="Background" Value="#FFFFFF" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="BorderBrush" Value="#F1F5F9" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#F8FAFC" />
-                </Trigger>
-                <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#EFF6FF" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="RightHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#F8FAFC" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="8,7" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="HorizontalContentAlignment" Value="Right" />
-        </Style>
-
-        <Style x:Key="CenterHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#F8FAFC" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="8,7" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-        </Style>
-    </UserControl.Resources>
 
     <!-- KHUNG 2 TAB CHÍNH -->
     <Border Style="{StaticResource CardBorderStyle}" Padding="0">
@@ -76,7 +17,7 @@
                 <Grid Margin="16,14">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="10" />
+                        <RowDefinition Height="12" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
@@ -121,7 +62,7 @@
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button x:Name="btn_LamMoiKH"
                                     Content="Làm mới"
-                                    Style="{StaticResource DoiTacSecondaryBtnStyle}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
                                     Margin="0,0,8,0"
                                     ToolTip="Đặt lại bộ lọc và tải mới danh sách"
                                     Click="btn_LamMoiKH_Click" />
@@ -129,14 +70,14 @@
                             <Button x:Name="btn_SuaKH"
                                     Content="Chi tiết / Sửa"
                                     IsEnabled="False"
-                                    Style="{StaticResource DoiTacSecondaryBtnStyle}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
                                     Margin="0,0,8,0"
                                     ToolTip="Mở cửa sổ xem chi tiết hoặc chỉnh sửa khách hàng đang chọn"
                                     Click="btn_SuaKH_Click" />
 
                             <Button x:Name="btn_ThemMoiKH"
                                     Content="+ Thêm mới"
-                                    Style="{StaticResource DoiTacPrimaryBtnStyle}"
+                                    Style="{StaticResource PrimaryButtonStyle}"
                                     Click="btn_ThemMoiKH_Click" />
                         </StackPanel>
                     </DockPanel>
@@ -149,14 +90,13 @@
                             <Grid>
                                 <DataGrid x:Name="dg_KhachHang"
                                           Style="{StaticResource DashboardDataGridStyle}"
-                                          RowStyle="{StaticResource DoiTacRowHoverStyle}"
+                                          RowStyle="{StaticResource StandardRowHoverStyle}"
                                           SelectionChanged="dg_KhachHang_SelectionChanged"
                                           MouseDoubleClick="dg_KhachHang_MouseDoubleClick">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Mã" Binding="{Binding MaHienThi}" Width="66" HeaderStyle="{StaticResource CenterHeaderStyle}">
                                                 <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="HorizontalAlignment" Value="Center" />
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularCenterTextStyle}">
                                                         <Setter Property="FontWeight" Value="SemiBold" />
                                                         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
                                                     </Style>
@@ -191,7 +131,7 @@
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
 
-                                            <DataGridTextColumn Header="Số điện thoại" Binding="{Binding SoDienThoaiHienThi}" Width="105" />
+                                            <DataGridTextColumn Header="Số điện thoại" Binding="{Binding SoDienThoaiHienThi}" Width="110" ElementStyle="{StaticResource TabularTextStyle}" />
                                             <DataGridTextColumn Header="Địa chỉ" Binding="{Binding DiaChiHienThi}" Width="1.05*">
                                                 <DataGridTextColumn.ElementStyle>
                                                     <Style TargetType="TextBlock">
@@ -203,8 +143,7 @@
 
                                             <DataGridTextColumn Header="Dư nợ phải thu" Binding="{Binding DuNoPhaiThu, StringFormat={}{0:N0} VNĐ}" Width="115" HeaderStyle="{StaticResource RightHeaderStyle}">
                                                 <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularRightTextStyle}">
                                                         <Setter Property="FontWeight" Value="Bold" />
                                                         <Setter Property="Foreground" Value="{Binding MauDuNo}" />
                                                     </Style>
@@ -224,7 +163,7 @@
                                     </DataGrid>
 
                                     <Border x:Name="bd_TrongKhachHang"
-                                            Background="#FAFCFF"
+                                            Background="{StaticResource SurfaceSubtleBrush}"
                                             Visibility="Collapsed"
                                             IsHitTestVisible="False">
                                         <TextBlock Text="Không tìm thấy khách hàng phù hợp với bộ lọc hiện tại."
@@ -243,7 +182,7 @@
                     <Grid Margin="16,14">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="10" />
+                            <RowDefinition Height="12" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
@@ -288,7 +227,7 @@
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button x:Name="btn_LamMoiNCC"
                                         Content="Làm mới"
-                                        Style="{StaticResource DoiTacSecondaryBtnStyle}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
                                         Margin="0,0,8,0"
                                         ToolTip="Đặt lại bộ lọc và tải mới danh sách"
                                         Click="btn_LamMoiNCC_Click" />
@@ -296,14 +235,14 @@
                                 <Button x:Name="btn_SuaNCC"
                                         Content="Chi tiết / Sửa"
                                         IsEnabled="False"
-                                        Style="{StaticResource DoiTacSecondaryBtnStyle}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
                                         Margin="0,0,8,0"
                                         ToolTip="Mở cửa sổ xem chi tiết hoặc chỉnh sửa nhà cung cấp đang chọn"
                                         Click="btn_SuaNCC_Click" />
 
                                 <Button x:Name="btn_ThemMoiNCC"
                                         Content="+ Thêm mới"
-                                        Style="{StaticResource DoiTacPrimaryBtnStyle}"
+                                        Style="{StaticResource PrimaryButtonStyle}"
                                         Click="btn_ThemMoiNCC_Click" />
                             </StackPanel>
                         </DockPanel>
@@ -316,14 +255,13 @@
                             <Grid>
                                 <DataGrid x:Name="dg_NhaCungCap"
                                           Style="{StaticResource DashboardDataGridStyle}"
-                                          RowStyle="{StaticResource DoiTacRowHoverStyle}"
+                                          RowStyle="{StaticResource StandardRowHoverStyle}"
                                           SelectionChanged="dg_NhaCungCap_SelectionChanged"
                                           MouseDoubleClick="dg_NhaCungCap_MouseDoubleClick">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Mã" Binding="{Binding MaHienThi}" Width="70" HeaderStyle="{StaticResource CenterHeaderStyle}">
                                                 <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="HorizontalAlignment" Value="Center" />
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularCenterTextStyle}">
                                                         <Setter Property="FontWeight" Value="SemiBold" />
                                                         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
                                                     </Style>
@@ -351,7 +289,7 @@
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
 
-                                            <DataGridTextColumn Header="Số điện thoại" Binding="{Binding SoDienThoaiHienThi}" Width="105" />
+                                            <DataGridTextColumn Header="Số điện thoại" Binding="{Binding SoDienThoaiHienThi}" Width="110" ElementStyle="{StaticResource TabularTextStyle}" />
                                             <DataGridTextColumn Header="Tài khoản ngân hàng" Binding="{Binding TaiKhoanHienThi}" Width="1.3*">
                                                 <DataGridTextColumn.ElementStyle>
                                                     <Style TargetType="TextBlock">
@@ -363,8 +301,7 @@
 
                                             <DataGridTextColumn Header="Dư nợ phải trả" Binding="{Binding DuNoPhaiTra, StringFormat={}{0:N0} VNĐ}" Width="125" HeaderStyle="{StaticResource RightHeaderStyle}">
                                                 <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularRightTextStyle}">
                                                         <Setter Property="FontWeight" Value="Bold" />
                                                         <Setter Property="Foreground" Value="{Binding MauDuNo}" />
                                                     </Style>
@@ -384,7 +321,7 @@
                                     </DataGrid>
 
                                     <Border x:Name="bd_TrongNhaCungCap"
-                                            Background="#FAFCFF"
+                                            Background="{StaticResource SurfaceSubtleBrush}"
                                             Visibility="Collapsed"
                                             IsHitTestVisible="False">
                                         <TextBlock Text="Không tìm thấy nhà cung cấp phù hợp với bộ lọc hiện tại."

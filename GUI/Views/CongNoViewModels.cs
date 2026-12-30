@@ -68,7 +68,7 @@ internal sealed class SoQuyNgayRowVM
         $"• Chi tiền mặt: {ChiTienMat:N0} VNĐ\n" +
         $"• TM tạm giữ (chờ duyệt): {TienMatTamGiu:N0} VNĐ\n" +
         $"• Thực tế trong két: {ThucTeTrongKet:N0} VNĐ\n" +
-        $"• Thu VietQR (gồm tạm giữ): {(ThuVietQR + VietQRTamGiu):N0} VNĐ\n" +
+        $"• Thu chuyển khoản (gồm tạm giữ): {(ThuVietQR + VietQRTamGiu):N0} VNĐ\n" +
         $"• Chi chuyển khoản: {ChiChuyenKhoan:N0} VNĐ";
 
     public SoQuyNgayRowVM(SoQuyNgayDto dto)
@@ -169,7 +169,7 @@ internal sealed class ChungTuQuyRowVM
         TenDoiTac = pt.TenKH;
         LaPhieuDocLap = !pt.MaHD.HasValue;
         ChungTuGoc = string.IsNullOrWhiteSpace(pt.SoHoaDon) ? "Gạch nợ độc lập" : pt.SoHoaDon;
-        HinhThucHienThi = pt.HinhThucTT == PaymentMethods.VietQR ? "VietQR" : "Tiền mặt";
+        HinhThucHienThi = pt.HinhThucTT == PaymentMethods.VietQR ? "Chuyển khoản" : "Tiền mặt";
         SoTien = pt.SoTien;
         MauSoTien = pt.TrangThai == 2 ? "#94A3B8" : "#15803D";
         DaHuy = pt.TrangThai == 2;

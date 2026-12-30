@@ -72,7 +72,7 @@ public partial class ucDonHang : UserControl
             cbo_HinhThucTTNghiemThu.ItemsSource = new List<KeyValuePair<string, string>>
             {
                 new(PaymentMethods.TienMat, "Tiền mặt"),
-                new(PaymentMethods.VietQR, "Chuyển khoản / VietQR"),
+                new(PaymentMethods.VietQR, "Chuyển khoản"),
                 new(PaymentMethods.GhiNo, "Ghi nợ khách sỉ")
             };
             cbo_HinhThucTTNghiemThu.DisplayMemberPath = "Value";
@@ -551,7 +551,7 @@ public partial class ucDonHang : UserControl
     private static string TenHinhThucTTNghiemThu(string httt) => httt switch
     {
         PaymentMethods.TienMat => "Tiền mặt",
-        PaymentMethods.VietQR => "Chuyển khoản / VietQR",
+        PaymentMethods.VietQR => "Chuyển khoản",
         PaymentMethods.ChuyenKhoan => "Chuyển khoản",
         PaymentMethods.GhiNo => "Ghi nợ khách sỉ",
         _ => httt
@@ -592,7 +592,7 @@ public partial class ucDonHang : UserControl
             if (tienKhachGui <= 0m)
             {
                 MessageBox.Show(
-                    "Hình thức \"Tiền mặt\" hoặc \"Chuyển khoản / VietQR\" yêu cầu Số tiền khách gửi lớn hơn 0 VNĐ.\nNếu khách chưa trả tiền ngay (0 VNĐ), vui lòng chọn hình thức \"Ghi nợ khách sỉ\".",
+                    "Hình thức \"Tiền mặt\" hoặc \"Chuyển khoản\" yêu cầu Số tiền khách gửi lớn hơn 0 VNĐ.\nNếu khách chưa trả tiền ngay (0 VNĐ), vui lòng chọn hình thức \"Ghi nợ khách sỉ\".",
                     "Hình thức thanh toán chưa khớp",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -1347,7 +1347,7 @@ public sealed class HoaDonRowView
     public string HinhThucTTHienThi => HinhThucTT switch
     {
         "TienMat" => "Tiền mặt",
-        "VietQR" => "VietQR / CK",
+        "VietQR" => "Chuyển khoản",
         "ChuyenKhoan" => "Chuyển khoản",
         "GhiNo" => "Ghi nợ",
         _ => string.IsNullOrWhiteSpace(HinhThucTT) ? "Chưa chốt" : HinhThucTT

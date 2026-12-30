@@ -5,57 +5,6 @@
              FontSize="12.5"
              Loaded="UserControl_Loaded"
              Unloaded="UserControl_Unloaded">
-    <UserControl.Resources>
-        <Style x:Key="FocusInputBorderStyle" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Style.Triggers>
-                <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
-                    <Setter Property="BorderThickness" Value="1.5" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="CongNoRowHoverStyle" TargetType="DataGridRow">
-            <Setter Property="Background" Value="#FFFFFF" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="BorderBrush" Value="#F1F5F9" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#F8FAFC" />
-                </Trigger>
-                <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#EFF6FF" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="RightHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#F8FAFC" />
-            <Setter Property="Foreground" Value="#475569" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="BorderBrush" Value="#CBD5E1" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="HorizontalContentAlignment" Value="Right" />
-        </Style>
-
-        <Style x:Key="CenterHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#F8FAFC" />
-            <Setter Property="Foreground" Value="#475569" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="BorderBrush" Value="#CBD5E1" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-        </Style>
-    </UserControl.Resources>
 
     <Border Style="{StaticResource CardBorderStyle}" Padding="0">
         <TabControl x:Name="tab_CongNo"
@@ -66,7 +15,7 @@
 
             <!-- ==================== TAB 1: GẠCH NỢ HAI CHIỀU (MASTER–DETAIL THẲNG HÀNG) ==================== -->
             <TabItem x:Name="tab_GachNo" Header="Gạch nợ hai chiều">
-                <Grid Margin="18,14">
+                <Grid Margin="16,14">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="12" />
@@ -91,12 +40,11 @@
                         <Button x:Name="btn_LamMoiGachNo"
                                 DockPanel.Dock="Right"
                                 Content="Làm mới"
-                                Height="32"
                                 Margin="10,0,0,0"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Click="btn_LamMoiGachNo_Click" />
 
-                        <Border Height="32" MinWidth="220" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
+                        <Border MinWidth="220" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
                             <Grid VerticalAlignment="Center">
                                 <TextBlock x:Name="lbl_PlaceholderTimDoiTacNo"
                                            Text="Tìm khách hàng còn nợ theo tên, SĐT..."
@@ -154,7 +102,7 @@
                         <Grid x:Name="grd_GachNoContent">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.45*" />
-                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="12" />
                                 <ColumnDefinition Width="1*" MinWidth="370" />
                             </Grid.ColumnDefinitions>
 
@@ -165,7 +113,7 @@
                                     <DataGrid x:Name="dg_KhachNo"
                                               Style="{StaticResource DashboardDataGridStyle}"
                                               RowHeight="42"
-                                              RowStyle="{StaticResource CongNoRowHoverStyle}"
+                                              RowStyle="{StaticResource StandardRowHoverStyle}"
                                               SelectionChanged="dg_KhachNo_SelectionChanged">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Khách hàng" Binding="{Binding TenKH}" Width="1.6*">
@@ -210,7 +158,7 @@
                                               Visibility="Collapsed"
                                               Style="{StaticResource DashboardDataGridStyle}"
                                               RowHeight="42"
-                                              RowStyle="{StaticResource CongNoRowHoverStyle}"
+                                              RowStyle="{StaticResource StandardRowHoverStyle}"
                                               SelectionChanged="dg_NccNo_SelectionChanged">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Nhà cung cấp" Binding="{Binding TenNCC}" Width="1.45*">
@@ -391,7 +339,7 @@
                                                     Click="btn_HtttTienMat_Click" />
                                             <Button x:Name="btn_HtttChuyenKhoan"
                                                     Grid.Column="2"
-                                                    Content="VietQR (Chuyển khoản)"
+                                                    Content="Chuyển khoản"
                                                     Height="34"
                                                     Style="{StaticResource FilterChipButtonStyle}"
                                                     Click="btn_HtttChuyenKhoan_Click" />
@@ -416,7 +364,7 @@
                                         <DockPanel LastChildFill="False">
                                             <Button x:Name="btn_XemQrThuNo"
                                                     DockPanel.Dock="Left"
-                                                    Content="Hiện mã VietQR"
+                                                    Content="Hiện mã QR"
                                                     Height="36"
                                                     Visibility="Collapsed"
                                                     Style="{StaticResource SecondaryButtonStyle}"
@@ -439,7 +387,7 @@
 
             <!-- ==================== TAB 2: SỔ QUỸ & PHIẾU THU/CHI (CHỨNG TỪ TRÁI 68% | NGÀY PHẢI 32%) ==================== -->
             <TabItem x:Name="tab_SoQuy" Header="Sổ quỹ &amp; Thu/Chi">
-                <Grid Margin="18,14">
+                <Grid Margin="16,14">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="12" />
@@ -456,14 +404,14 @@
                             <Button x:Name="btn_KyThangNay" Content="Tháng này" Tag="Active" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,6,0" Click="btn_KyThangNay_Click" />
                             <Button x:Name="btn_KyTatCa" Content="Tất cả" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,12,0" Click="btn_KyTatCa_Click" />
 
-                            <DatePicker x:Name="dp_SoQuyTu" Width="118" Height="32" Language="vi-VN" VerticalContentAlignment="Center"
+                            <DatePicker x:Name="dp_SoQuyTu" Width="122" Height="34" Language="vi-VN" VerticalContentAlignment="Center"
                                         Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" Margin="0,0,6,0"
                                         ToolTip="Từ ngày (gõ nhanh 8 số ddMMyyyy)"
                                         DateValidationError="DatePicker_DateValidationError"
                                         SelectedDateChanged="DatePicker_SoQuy_SelectedDateChanged"
                                         PreviewKeyDown="DatePicker_PreviewKeyDown" />
                             <TextBlock Text="–" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
-                            <DatePicker x:Name="dp_SoQuyDen" Width="118" Height="32" Language="vi-VN" VerticalContentAlignment="Center"
+                            <DatePicker x:Name="dp_SoQuyDen" Width="122" Height="34" Language="vi-VN" VerticalContentAlignment="Center"
                                         Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}"
                                         ToolTip="Đến ngày (gõ nhanh 8 số ddMMyyyy)"
                                         DateValidationError="DatePicker_DateValidationError"
@@ -474,7 +422,6 @@
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="btn_LamMoiSoQuy"
                                     Content="Làm mới"
-                                    Height="32"
                                     Style="{StaticResource SecondaryButtonStyle}"
                                     Click="btn_LamMoiSoQuy_Click" />
                         </StackPanel>
@@ -510,7 +457,7 @@
                             <Border Grid.Column="3" Background="{StaticResource BorderLightBrush}" Margin="0,10" />
 
                             <StackPanel Grid.Column="4" Margin="16,10">
-                                <TextBlock Text="Thu VietQR (Chuyển khoản)" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock Text="Thu chuyển khoản" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
                                 <TextBlock x:Name="lbl_TongThuQR" Text="0 VNĐ" FontSize="17" FontWeight="Bold" Foreground="#15803D" Style="{StaticResource TabularTextStyle}" Margin="0,2,0,2" />
                                 <TextBlock x:Name="lbl_PhuVietQR" Text="Đã khớp sao kê ngân hàng" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Style="{StaticResource TabularTextStyle}" />
                             </StackPanel>
@@ -529,7 +476,7 @@
                     <Grid Grid.Row="4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="2.1*" />
-                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="1*" MinWidth="345" MaxWidth="440" />
                         </Grid.ColumnDefinitions>
 
@@ -574,7 +521,7 @@
                                     <DataGrid x:Name="dg_ChungTuQuy"
                                               Style="{StaticResource DashboardDataGridStyle}"
                                               RowHeight="48"
-                                              RowStyle="{StaticResource CongNoRowHoverStyle}"
+                                              RowStyle="{StaticResource StandardRowHoverStyle}"
                                               MouseDoubleClick="dg_ChungTuQuy_MouseDoubleClick">
                                         <DataGrid.Columns>
                                             <DataGridTemplateColumn Header="Chứng từ" Width="146">
@@ -653,7 +600,7 @@
                                         </DataGrid.Columns>
                                     </DataGrid>
 
-                                    <Border x:Name="bd_TrongChungTuQuy" Background="#FAFCFF" Visibility="Collapsed" IsHitTestVisible="False">
+                                    <Border x:Name="bd_TrongChungTuQuy" Background="{StaticResource SurfaceSubtleBrush}" Visibility="Collapsed" IsHitTestVisible="False">
                                         <TextBlock Text="Không có phiếu thu / chi nào phù hợp."
                                                    FontSize="13"
                                                    Foreground="{StaticResource TextSecondaryBrush}"
@@ -682,7 +629,7 @@
                                     <DataGrid x:Name="dg_SoQuyNgay"
                                               Style="{StaticResource DashboardDataGridStyle}"
                                               RowHeight="40"
-                                              RowStyle="{StaticResource CongNoRowHoverStyle}"
+                                              RowStyle="{StaticResource StandardRowHoverStyle}"
                                               SelectionChanged="dg_SoQuyNgay_SelectionChanged">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Ngày" Binding="{Binding NgayHienThi}" Width="88" HeaderStyle="{StaticResource CenterHeaderStyle}">
@@ -725,7 +672,7 @@
                                         </DataGrid.Columns>
                                     </DataGrid>
 
-                                    <Border x:Name="bd_TrongSoQuyNgay" Background="#FAFCFF" Visibility="Collapsed" IsHitTestVisible="False">
+                                    <Border x:Name="bd_TrongSoQuyNgay" Background="{StaticResource SurfaceSubtleBrush}" Visibility="Collapsed" IsHitTestVisible="False">
                                         <TextBlock Text="Chưa có phát sinh sổ quỹ trong kỳ."
                                                    FontSize="13"
                                                    Foreground="{StaticResource TextSecondaryBrush}"
@@ -743,7 +690,7 @@
             <TabItem x:Name="tab_VietQR">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Đối soát VietQR" VerticalAlignment="Center" />
+                        <TextBlock Text="Đối soát chuyển khoản" VerticalAlignment="Center" />
                         <Border x:Name="bd_BadgeVietQR"
                                 Background="#FEE2E2"
                                 CornerRadius="9"
@@ -764,7 +711,7 @@
                     </StackPanel>
                 </TabItem.Header>
 
-                <Grid Margin="18,14">
+                <Grid Margin="16,14">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="10" />
@@ -779,7 +726,7 @@
                             <Button x:Name="btn_QrChoDoiSoat" Content="Chờ đối soát (0)" Tag="Active" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,6,0" Click="btn_QrChoDoiSoat_Click" />
                             <Button x:Name="btn_QrDaXacNhan" Content="Đã xác nhận" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,12,0" Click="btn_QrDaXacNhan_Click" />
 
-                            <Border Width="260" Height="32" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
+                            <Border Width="260" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
                                 <Grid VerticalAlignment="Center">
                                     <TextBlock x:Name="lbl_PlaceholderTimVietQR"
                                                Text="Tìm số phiếu, KH, hóa đơn..."
@@ -801,13 +748,11 @@
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="btn_TaiVietQR"
                                     Content="Làm mới"
-                                    Height="32"
                                     Style="{StaticResource SecondaryButtonStyle}"
                                     Margin="0,0,8,0"
                                     Click="btn_TaiVietQR_Click" />
                             <Button x:Name="btn_XacNhanHangLoat"
-                                    Content="✓ Xác nhận đã chọn (0)"
-                                    Height="32"
+                                    Content="Xác nhận đã chọn (0)"
                                     IsEnabled="False"
                                     Style="{StaticResource PrimaryButtonStyle}"
                                     Click="btn_XacNhanHangLoat_Click" />
@@ -823,7 +768,7 @@
                             CornerRadius="8"
                             Padding="14,9">
                         <TextBlock x:Name="lbl_ThongTinVietQR"
-                                   Text="Tất cả phiếu thu VietQR đều đã được đối chiếu sao kê ngân hàng."
+                                   Text="Tất cả phiếu thu chuyển khoản đều đã được đối chiếu sao kê ngân hàng."
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    Foreground="#15803D" />
@@ -835,7 +780,7 @@
                             <DataGrid x:Name="dg_VietQR"
                                       Style="{StaticResource DashboardDataGridStyle}"
                                       RowHeight="46"
-                                      RowStyle="{StaticResource CongNoRowHoverStyle}">
+                                      RowStyle="{StaticResource StandardRowHoverStyle}">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn x:Name="col_QrChon" Width="42" HeaderStyle="{StaticResource CenterHeaderStyle}">
                                         <DataGridTemplateColumn.Header>
@@ -926,9 +871,9 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <Border x:Name="bd_TrongVietQR" Background="#FAFCFF" Visibility="Collapsed" IsHitTestVisible="False">
+                            <Border x:Name="bd_TrongVietQR" Background="{StaticResource SurfaceSubtleBrush}" Visibility="Collapsed" IsHitTestVisible="False">
                                 <TextBlock x:Name="lbl_TrongVietQR"
-                                           Text="Không có phiếu thu VietQR nào chờ đối chiếu sao kê."
+                                           Text="Không có phiếu thu chuyển khoản nào chờ đối chiếu sao kê."
                                            FontSize="13"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            HorizontalAlignment="Center"
@@ -940,8 +885,8 @@
             </TabItem>
 
             <!-- ==================== TAB 4: SỔ CÁI CÔNG NỢ (CHUẨN SỔ ĐỐI SOÁT KẾ TOÁN) ==================== -->
-            <TabItem x:Name="tab_SoCaiCongNo" Header="Sổ cái Công nợ">
-                <Grid Margin="18,14">
+            <TabItem x:Name="tab_SoCaiCongNo" Header="Sổ cái công nợ">
+                <Grid Margin="16,14">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="10" />
@@ -955,19 +900,18 @@
                         <Button x:Name="btn_XuatCsvSoCongNo"
                                 DockPanel.Dock="Right"
                                 Content="Xuất CSV"
-                                Height="32"
                                 Margin="8,0,0,0"
                                 Style="{StaticResource SecondaryButtonStyle}"
                                 Click="btn_XuatCsvSoCongNo_Click" />
 
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                            <Button x:Name="btn_SoNoTatCa" Content="Tất cả" Tag="Active" Height="32" Margin="0,0,4,0" Style="{StaticResource FilterChipButtonStyle}" Click="btn_SoNoTatCa_Click" />
-                            <Button x:Name="btn_SoNoKH" Content="Khách hàng" Height="32" Margin="0,0,4,0" Style="{StaticResource FilterChipButtonStyle}" Click="btn_SoNoKH_Click" />
-                            <Button x:Name="btn_SoNoNCC" Content="NCC" Height="32" Margin="0,0,10,0" Style="{StaticResource FilterChipButtonStyle}" Click="btn_SoNoNCC_Click" />
+                            <Button x:Name="btn_SoNoTatCa" Content="Tất cả" Tag="Active" Margin="0,0,4,0" Style="{StaticResource FilterChipButtonStyle}" Click="btn_SoNoTatCa_Click" />
+                            <Button x:Name="btn_SoNoKH" Content="Khách hàng" Margin="0,0,4,0" Style="{StaticResource FilterChipButtonStyle}" Click="btn_SoNoKH_Click" />
+                            <Button x:Name="btn_SoNoNCC" Content="NCC" Margin="0,0,10,0" Style="{StaticResource FilterChipButtonStyle}" Click="btn_SoNoNCC_Click" />
 
                             <ComboBox x:Name="cbo_ChonDoiTuongSoNo"
                                       Width="195"
-                                      Height="32"
+                                      Height="34"
                                       IsEditable="True"
                                       IsTextSearchEnabled="True"
                                       VerticalContentAlignment="Center"
@@ -976,14 +920,14 @@
                                       Margin="0,0,10,0"
                                       SelectionChanged="cbo_ChonDoiTuongSoNo_SelectionChanged" />
 
-                            <DatePicker x:Name="dp_SoNoTu" Width="110" Height="32" Language="vi-VN" VerticalContentAlignment="Center"
+                            <DatePicker x:Name="dp_SoNoTu" Width="114" Height="34" Language="vi-VN" VerticalContentAlignment="Center"
                                         Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" Margin="0,0,4,0"
                                         ToolTip="Từ ngày (bỏ trống = tất cả, gõ nhanh 8 số ddMMyyyy)"
                                         DateValidationError="DatePicker_DateValidationError"
                                         SelectedDateChanged="DatePicker_SoNo_SelectedDateChanged"
                                         PreviewKeyDown="DatePicker_PreviewKeyDown" />
                             <TextBlock Text="–" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,4,0" />
-                            <DatePicker x:Name="dp_SoNoDen" Width="110" Height="32" Language="vi-VN" VerticalContentAlignment="Center"
+                            <DatePicker x:Name="dp_SoNoDen" Width="114" Height="34" Language="vi-VN" VerticalContentAlignment="Center"
                                         Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" Margin="0,0,4,0"
                                         ToolTip="Đến ngày (bỏ trống = tất cả, gõ nhanh 8 số ddMMyyyy)"
                                         DateValidationError="DatePicker_DateValidationError"
@@ -992,7 +936,6 @@
                             <Button x:Name="btn_XoaNgaySoNo"
                                     Content="×"
                                     Width="28"
-                                    Height="32"
                                     Padding="0"
                                     ToolTip="Xóa lọc khoảng ngày"
                                     Visibility="Collapsed"
@@ -1000,7 +943,7 @@
                                     Click="btn_XoaNgaySoNo_Click" />
                         </StackPanel>
 
-                        <Border Height="32" MinWidth="160" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
+                        <Border MinWidth="160" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
                             <Grid VerticalAlignment="Center">
                                 <TextBlock x:Name="lbl_PlaceholderTimSoCongNo"
                                            Text="Tìm chứng từ, đối tác, ghi chú..."
@@ -1060,7 +1003,7 @@
                             <DataGrid x:Name="dg_SoCongNo"
                                       Style="{StaticResource DashboardDataGridStyle}"
                                       RowHeight="46"
-                                      RowStyle="{StaticResource CongNoRowHoverStyle}">
+                                      RowStyle="{StaticResource StandardRowHoverStyle}">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Thời gian" Binding="{Binding NgayGhiNhan, StringFormat={}{0:dd/MM/yyyy HH:mm}}" Width="122">
                                         <DataGridTextColumn.ElementStyle>
@@ -1143,7 +1086,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <Border x:Name="bd_TrongSoCongNo" Background="#FAFCFF" Visibility="Collapsed" IsHitTestVisible="False">
+                            <Border x:Name="bd_TrongSoCongNo" Background="{StaticResource SurfaceSubtleBrush}" Visibility="Collapsed" IsHitTestVisible="False">
                                 <TextBlock Text="Chưa có bút toán sổ cái công nợ phù hợp."
                                            FontSize="13"
                                            Foreground="{StaticResource TextSecondaryBrush}"

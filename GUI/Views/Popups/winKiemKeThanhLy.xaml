@@ -7,7 +7,8 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="{StaticResource SurfaceWhiteBrush}"
-        FontFamily="{StaticResource AppFontFamily}">
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="12.5">
     <Grid Margin="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -100,7 +101,7 @@
                              Margin="0,0,0,14" />
 
                     <Button x:Name="btn_LuuKiemKe"
-                            Content="✓ Lưu phiếu kiểm kê &amp; Ghi thẻ kho"
+                            Content="Lưu phiếu kiểm kê &amp; ghi thẻ kho"
                             Style="{StaticResource PrimaryButtonStyle}"
                             HorizontalAlignment="Right"
                             Click="btn_LuuKiemKe_Click" />
@@ -175,7 +176,7 @@
                              Margin="0,0,0,14" />
 
                     <Button x:Name="btn_LuuThanhLy"
-                            Content="✓ Chuyển mã thanh lý"
+                            Content="Chuyển mã thanh lý"
                             Style="{StaticResource PrimaryButtonStyle}"
                             HorizontalAlignment="Right"
                             Click="btn_LuuThanhLy_Click" />
@@ -195,7 +196,7 @@
                         <ComboBox x:Name="cbo_LocTheKhoMH"
                                   DockPanel.Dock="Left"
                                   Width="280"
-                                  Height="32"
+                                  Height="34"
                                   DisplayMemberPath="TenMH"
                                   SelectedValuePath="MaMH"
                                   VerticalContentAlignment="Center"

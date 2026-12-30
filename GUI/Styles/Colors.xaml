@@ -35,6 +35,13 @@
     <SolidColorBrush x:Key="SuccessStrongBrush" Color="{StaticResource SuccessStrong}" />
     <SolidColorBrush x:Key="WarningAmberBrush" Color="{StaticResource WarningAmber}" />
     <SolidColorBrush x:Key="WarningOrangeBrush" Color="{StaticResource WarningOrange}" />
+    <SolidColorBrush x:Key="SurfaceSubtleBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="HeaderTextBrush" Color="#475569" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="RowDividerBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="SelectedRowBrush" Color="#EFF6FF" />
+    <SolidColorBrush x:Key="SectionTitleBrush" Color="#0F172A" />
+    <SolidColorBrush x:Key="FormLabelBrush" Color="#374151" />
 
     <!-- Font chữ hệ thống -->
     <FontFamily x:Key="AppFontFamily">Segoe UI</FontFamily>
@@ -97,6 +104,7 @@
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -161,6 +169,7 @@
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -198,6 +207,7 @@
         <Setter Property="Height" Value="34" />
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -418,6 +428,79 @@
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
+    <Style x:Key="TabularRightTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+
+    <Style x:Key="TabularCenterTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Style tiêu đề cột & dòng DataGrid dùng chung toàn ứng dụng -->
+    <Style x:Key="RightHeaderStyle" TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource HeaderTextBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+    </Style>
+
+    <Style x:Key="CenterHeaderStyle" TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource HeaderTextBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="StandardRowHoverStyle" TargetType="DataGridRow">
+        <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="BorderBrush" Value="{StaticResource RowDividerBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource SurfaceSubtleBrush}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{StaticResource SelectedRowBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Khung viền bo góc chuẩn cho DataGrid -->
+    <Style x:Key="DataGridContainerBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <!-- Khung viền ô nhập tìm kiếm / bộ lọc chuẩn (Height 34 đồng bộ với nút) -->
+    <Style x:Key="FocusInputBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource SurfaceWhiteBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Height" Value="34" />
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
+                <Setter Property="BorderThickness" Value="1.5" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Style ô nhập phẳng chuẩn doanh nghiệp -->
     <Style x:Key="CleanFormTextBoxStyle" TargetType="TextBox">
         <Setter Property="Height" Value="34" />
@@ -468,6 +551,7 @@
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -504,6 +588,7 @@
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -595,7 +680,7 @@
         </Setter>
     </Style>
 
-    <!-- Chip lọc nhanh (Tất cả / Hoạt động / Đã khóa) -->
+    <!-- Chip lọc nhanh (Height 34 đồng bộ với nút và ô nhập trên toolbar) -->
     <Style x:Key="FilterChipButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="#F8FAFC" />
         <Setter Property="Foreground" Value="#475569" />
@@ -604,9 +689,10 @@
         <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Height" Value="32" />
+        <Setter Property="Height" Value="34" />
         <Setter Property="Padding" Value="11,0" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">

@@ -29,7 +29,8 @@ public partial class winHoaDonThanhToan : Window
         _chungTu = chungTu;
         _cheDoXacNhan = cheDoXacNhan;
         _onXacNhanLuuAsync = onXacNhanLuuAsync;
-        _laChuyenKhoan = chungTu.PhuongThucTT.Contains("VietQR", StringComparison.OrdinalIgnoreCase);
+        _laChuyenKhoan = chungTu.PhuongThucTT.Contains("Chuyển khoản", StringComparison.OrdinalIgnoreCase)
+            || chungTu.PhuongThucTT.Contains("VietQR", StringComparison.OrdinalIgnoreCase);
 
         NapThongTinHoaDon();
         CapNhatTrangThaiMaHoaDonVaQr();
@@ -142,7 +143,7 @@ public partial class winHoaDonThanhToan : Window
             btn_XacNhanThanhToan.Content = laDonXuatGiao
                 ? "Lưu & Xác nhận xuất giao"
                 : (_laChuyenKhoan
-                    ? "Lưu hóa đơn & Tạo mã VietQR"
+                    ? "Lưu hóa đơn & Tạo mã QR"
                     : "Lưu & Hoàn tất thanh toán");
         }
         else
@@ -166,7 +167,7 @@ public partial class winHoaDonThanhToan : Window
             pnl_KhoiVietQr.Visibility = Visibility.Collapsed;
             bd_GhiChuChoLuu.Visibility = Visibility.Visible;
             btn_InChungTu.IsEnabled = false;
-            btn_InChungTu.ToolTip = "Hãy nhấn lưu hóa đơn trước để có số hóa đơn thật và mã VietQR chuẩn đối soát.";
+            btn_InChungTu.ToolTip = "Hãy nhấn lưu hóa đơn trước để cấp số hóa đơn thật và mã QR chuyển khoản.";
             return;
         }
 
