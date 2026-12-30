@@ -6,6 +6,7 @@ public interface IAuthService
 {
     Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken ct = default);
     Task ChangePasswordAsync(int maND, string username, ChangePasswordRequest request, CancellationToken ct = default);
+    Task<bool> IsUserActiveAsync(int maND, CancellationToken ct = default);
 }
 
 public interface ICatalogService

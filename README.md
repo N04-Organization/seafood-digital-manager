@@ -67,9 +67,10 @@ flowchart LR
 
 ### Nguyên tắc kiến trúc nổi bật
 - **Không lưu chuỗi kết nối DB trên máy POS/Client**: mọi máy trạm chỉ giao tiếp với `Api` qua REST + JWT Bearer.
-- **Bảo mật phòng thủ nhiều lớp (Defense-in-Depth)**: phân quyền ở cả tầng API (`[Authorize(Roles = "ChuSoHuu")]`) lẫn tầng CSDL (`role_Owner`, `role_Staff`, Trigger cấm xóa vật lý chứng từ & sổ cái).
-- **Sẵn sàng nâng cấp Clean Architecture**: toàn bộ nghiệp vụ API đi qua 7 interface (`IAuthService`, `ICatalogService`, `IPartnerService`, `IProcurementService`, `IOrderService`, `IInventoryService`, `IFinanceService`) — cho phép chuyển đổi dần từ Stored Procedure sang thuần C# Domain Services mà **không cần sửa bất kỳ Controller hay giao diện WPF nào**.
-- **Chuẩn hóa xử lý lỗi**: `ApiExceptionMiddleware` tự động ánh xạ mã lỗi nghiệp vụ SQL Server (`50xxx`) sang HTTP status code chuẩn (`400`, `401`, `403`, `409`) kèm payload `ApiErrorResponse` thống nhất.
+- **Bảo mật phòng thủ nhiều lớp (Defense-in-Depth)**: phân quyền ở cả tầng API (`[Authorize(Roles = "ChuSoHuu")]`, kiểm tra `TrangThai` tài khoản khi xác thực JWT, Rate Limiting cho `/api/auth/login`) lẫn tầng CSDL (Trigger cấm xóa vật lý chứng từ & sổ cái).
+- **100% logic nghiệp vụ API đã chạy thuần C# + Dapper**: tầng `Api/Domain/` (`PosOrderBusinessHandler`, `OrderWorkflowHandler`, `FinanceLedgerHandler`, `ProcurementBusinessHandler`, `PartnerBusinessHandler`, `CatalogBusinessHandler`, `InventoryBusinessHandler`, `AuthSystemReportHandler`) kết hợp với `Api/Infrastructure/Sql*Service.cs` đảm nhiệm toàn bộ giao dịch SQL.
+  > **Lưu ý về `Database/04_procedures.sql`**: API hiện **không còn gọi** Stored Procedure trong file này. File `04_procedures.sql` chỉ được giữ lại để phục vụ `07_seed_data.sql` và script kiểm thử `99_test_logic.sql` — khi chỉnh sửa nghiệp vụ, hãy sửa trực tiếp ở `Api/Domain/`.
+- **Chuẩn hóa xử lý lỗi**: `ApiExceptionMiddleware` tự động ánh xạ `BusinessException` và mã lỗi SQL Server (`50xxx`, `2601/2627`, `547`, `1205`) sang HTTP status code chuẩn (`400`, `401`, `403`, `409`) kèm payload `ApiErrorResponse` thống nhất.
 
 ---
 

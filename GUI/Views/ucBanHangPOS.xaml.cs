@@ -722,7 +722,7 @@ public partial class ucBanHangPOS : UserControl
 
         ChungTuGanNhatDTO chungTu = new()
         {
-            MaChungTu = "HD-CHO-LUU",
+            MaChungTu = string.Empty,
             LoaiChungTu = !giaoNgayTaiQuay ? "Phiếu giao hàng sỉ (A4/A5)" : (_cheDoBanSi ? "Hóa đơn bán sỉ tại quầy" : "Hóa đơn bán lẻ (Nhiệt K80)"),
             TrangThai = !giaoNgayTaiQuay ? "Đang giao (chờ nghiệm thu thực nhận)" : (hinhThucApi == PaymentMethods.GhiNo ? "Hoàn tất (Ghi nợ)" : "Hoàn tất (thanh toán 100%)"),
             KhachHang = khChon.TenKH,
@@ -746,36 +746,39 @@ public partial class ucBanHangPOS : UserControl
                 .ToList()
         };
 
-        winHoaDonThanhToan hoaDonWin = new(chungTu, cheDoXacNhan: true)
-        {
-            Owner = Window.GetWindow(this)
-        };
-
-        if (hoaDonWin.ShowDialog() != true)
-            return;
+        CreateHoaDonRequest req = new(
+            MaKH: khChon.MaKH,
+            GiaoNgayTaiQuay: giaoNgayTaiQuay,
+            NguoiGiaoHang: nguoiGiao,
+            DaThanhToan: daThanhToan,
+            HinhThucTT: hinhThucApi,
+            MaVietQR: null,
+            GhiChu: string.IsNullOrWhiteSpace(txt_GhiChuDonHang.Text) ? null : txt_GhiChuDonHang.Text.Trim(),
+            ChiTiet: _hoaDonHienTai.GioHang.Select(d => new HoaDonItemRequest(d.MaMH, d.SoLuongKg)).ToList());
 
         _dangThanhToan = true;
         btn_ThanhToan.IsEnabled = false;
         try
         {
-            string? maVietQr = hinhThucApi == PaymentMethods.VietQR
-                ? VietQRBLL.TaoChuoiVietQR(VietQRBLL.MaNganHangMacDinh, VietQRBLL.SoTaiKhoanMacDinh, daThanhToan, $"THANH TOAN {khChon.TenKH}")
-                : null;
+            CreatedVoucherResponse? created = null;
+            winHoaDonThanhToan hoaDonWin = new(
+                chungTu,
+                cheDoXacNhan: true,
+                onXacNhanLuuAsync: async () =>
+                {
+                    created = await ApiClient.Instance.CreateOrderAsync(req);
+                    chungTu.MaHD = created.Id;
+                    chungTu.MaChungTu = created.SoChungTu;
+                    return created.SoChungTu;
+                })
+            {
+                Owner = Window.GetWindow(this)
+            };
 
-            CreateHoaDonRequest req = new(
-                MaKH: khChon.MaKH,
-                GiaoNgayTaiQuay: giaoNgayTaiQuay,
-                NguoiGiaoHang: nguoiGiao,
-                DaThanhToan: daThanhToan,
-                HinhThucTT: hinhThucApi,
-                MaVietQR: maVietQr,
-                GhiChu: string.IsNullOrWhiteSpace(txt_GhiChuDonHang.Text) ? null : txt_GhiChuDonHang.Text.Trim(),
-                ChiTiet: _hoaDonHienTai.GioHang.Select(d => new HoaDonItemRequest(d.MaMH, d.SoLuongKg)).ToList());
+            hoaDonWin.ShowDialog();
+            if (!hoaDonWin.DaLuuThanhCong || created is null)
+                return;
 
-            CreatedVoucherResponse created = await ApiClient.Instance.CreateOrderAsync(req);
-
-            chungTu.MaHD = created.Id;
-            chungTu.MaChungTu = created.SoChungTu;
             _chungTuGanNhat = chungTu;
 
             _dangTuCapNhat = true;
@@ -798,8 +801,6 @@ public partial class ucBanHangPOS : UserControl
             txt_GhiChuDonHang.Text = string.Empty;
             txt_NguoiGiaoHang.Text = string.Empty;
             CapNhatTongKet();
-
-            MessageBox.Show($"Đã lưu chứng từ thành công!\nSố hóa đơn: {created.SoChungTu}", "Hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {

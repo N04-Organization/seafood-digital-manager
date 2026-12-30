@@ -154,7 +154,7 @@ public partial class ucCongNoThuChi : UserControl
             tab_CongNo.SelectedIndex = 0;
     }
 
-    public async void MoTabVaChonDoiTuong(int tabIndex, int? maKH, int? maNCC)
+    public async Task MoTabVaChonDoiTuongAsync(int tabIndex, int? maKH, int? maNCC)
     {
         if (!SessionContext.IsOwner && tabIndex >= 2)
             tabIndex = 0;

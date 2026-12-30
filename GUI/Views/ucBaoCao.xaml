@@ -461,7 +461,7 @@
                                 </Grid.RowDefinitions>
 
                                 <DockPanel Grid.Row="0">
-                                    <TextBlock x:Name="lbl_TongGiaTriTonKho" DockPanel.Dock="Right" Text="Tổng tồn bể: 0 kg • Vốn tồn: 0 VNĐ" FontSize="13" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" Style="{StaticResource TabularTextStyle}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="lbl_TongGiaTriTonKho" DockPanel.Dock="Right" Text="Tổng tồn kho: 0 kg • Vốn tồn: 0 VNĐ" FontSize="13" FontWeight="Bold" Foreground="{StaticResource BrandNavyBrush}" Style="{StaticResource TabularTextStyle}" VerticalAlignment="Center" />
                                     <TextBlock Text="Tồn kho &amp; giá trị vốn theo nhóm hàng" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" />
                                 </DockPanel>
 

@@ -5,12 +5,12 @@ using Seafood.Shared.Contracts;
 
 namespace Seafood.Api.Infrastructure;
 
-public sealed class SpFinanceService : IFinanceService
+public sealed class SqlFinanceService : IFinanceService
 {
     private readonly IDbConnectionFactory _dbFactory;
     private readonly IAuditLogService _audit;
 
-    public SpFinanceService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    public SqlFinanceService(IDbConnectionFactory dbFactory, IAuditLogService audit)
     {
         _dbFactory = dbFactory;
         _audit = audit;
@@ -19,19 +19,19 @@ public sealed class SpFinanceService : IFinanceService
     public async Task<CreatedVoucherResponse> CollectCustomerDebtAsync(int maNV, LapPhieuThuNoRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        return await OrderFinanceHandler.CollectCustomerDebtAsync(conn, maNV, request, ct);
+        return await FinanceLedgerHandler.CollectCustomerDebtAsync(conn, maNV, request, ct);
     }
 
     public async Task<CreatedVoucherResponse> PaySupplierDebtAsync(int maNV, LapPhieuChiTraNoRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        return await OrderFinanceHandler.PaySupplierDebtAsync(conn, maNV, request, ct);
+        return await FinanceLedgerHandler.PaySupplierDebtAsync(conn, maNV, request, ct);
     }
 
     public async Task CancelCashVoucherAsync(int maChuSoHuu, HuyPhieuThuChiRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await OrderFinanceHandler.CancelCashVoucherAsync(conn, maChuSoHuu, request, ct);
+        await FinanceLedgerHandler.CancelCashVoucherAsync(conn, maChuSoHuu, request, ct);
 
         await _audit.WriteAsync(
             maChuSoHuu, null, null, AuditModules.CongNo, "HUY_PHIEU_THU_CHI",
@@ -43,7 +43,7 @@ public sealed class SpFinanceService : IFinanceService
     public async Task ConfirmVietQrStatementAsync(int maChuSoHuu, long maPT, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await OrderFinanceHandler.ConfirmVietQrStatementAsync(conn, maChuSoHuu, maPT, ct);
+        await FinanceLedgerHandler.ConfirmVietQrStatementAsync(conn, maChuSoHuu, maPT, ct);
     }
 
     public async Task<IReadOnlyList<SoQuyNgayDto>> GetDailyCashbookAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct = default)

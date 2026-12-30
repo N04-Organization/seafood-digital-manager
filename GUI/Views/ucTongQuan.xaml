@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="{StaticResource AppFontFamily}">
     <UserControl.Resources>
-        <!-- Hiệu ứng hover phồng to + nhấc nổi + đổ bóng mềm cho 4 thẻ KPI -->
+        <!-- Hiệu ứng hover phẳng chuẩn Enterprise cho thẻ KPI -->
         <Style x:Key="KpiCardHoverStyle" TargetType="Border">
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="14,12" />
@@ -12,220 +12,54 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="True" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="Panel.ZIndex" Value="0" />
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <TransformGroup>
-                        <ScaleTransform ScaleX="1" ScaleY="1" />
-                        <TranslateTransform X="0" Y="0" />
-                    </TransformGroup>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="Effect">
-                <Setter.Value>
-                    <DropShadowEffect BlurRadius="0"
-                                      ShadowDepth="0"
-                                      Direction="270"
-                                      Opacity="0"
-                                      Color="#64748B"
-                                      RenderingBias="Performance" />
-                </Setter.Value>
-            </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Panel.ZIndex" Value="10" />
                     <Setter Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
                 </Trigger>
                 <Trigger Property="IsFocused" Value="True">
-                    <Setter Property="Panel.ZIndex" Value="12" />
                     <Setter Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
-                    <Trigger.EnterActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.045" Duration="0:0:0.15">
-                                    <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                                </DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.045" Duration="0:0:0.15">
-                                    <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                                </DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-3" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)" To="18" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.ShadowDepth)" To="5" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0.28" Duration="0:0:0.15" />
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </Trigger.EnterActions>
-                    <Trigger.ExitActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)" To="0" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.ShadowDepth)" To="0" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0" Duration="0:0:0.15" />
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </Trigger.ExitActions>
                 </Trigger>
-                <EventTrigger RoutedEvent="MouseEnter">
-                    <BeginStoryboard>
-                        <Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.045" Duration="0:0:0.16">
-                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                            </DoubleAnimation>
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.045" Duration="0:0:0.16">
-                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                            </DoubleAnimation>
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-3" Duration="0:0:0.16">
-                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
-                            </DoubleAnimation>
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)" To="18" Duration="0:0:0.16" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.ShadowDepth)" To="5" Duration="0:0:0.16" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0.28" Duration="0:0:0.16" />
-                        </Storyboard>
-                    </BeginStoryboard>
-                </EventTrigger>
-                <EventTrigger RoutedEvent="MouseLeave">
-                    <BeginStoryboard>
-                        <Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.16" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.16" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.16" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)" To="0" Duration="0:0:0.16" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.ShadowDepth)" To="0" Duration="0:0:0.16" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0" Duration="0:0:0.16" />
-                        </Storyboard>
-                    </BeginStoryboard>
-                </EventTrigger>
             </Style.Triggers>
         </Style>
 
-        <!-- Hiệu ứng hover nổi từng dòng thanh doanh thu -->
+        <!-- Hiệu ứng hover phẳng từng dòng thanh tồn kho -->
         <Style x:Key="RevenueRowHoverStyle" TargetType="Border">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="8,6" />
             <Setter Property="Margin" Value="-8,0,-8,4" />
-            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="True" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="Panel.ZIndex" Value="0" />
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <TransformGroup>
-                        <ScaleTransform ScaleX="1" ScaleY="1" />
-                        <TranslateTransform X="0" Y="0" />
-                    </TransformGroup>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="Effect">
-                <Setter.Value>
-                    <DropShadowEffect BlurRadius="0" ShadowDepth="0" Direction="270" Opacity="0" Color="#64748B" RenderingBias="Performance" />
-                </Setter.Value>
-            </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="#F8FAFC" />
-                    <Setter Property="Panel.ZIndex" Value="5" />
+                    <Setter Property="BorderBrush" Value="#E2E8F0" />
                 </Trigger>
                 <Trigger Property="IsFocused" Value="True">
                     <Setter Property="Background" Value="#EFF6FF" />
                     <Setter Property="BorderBrush" Value="#3B82F6" />
-                    <Setter Property="Panel.ZIndex" Value="6" />
-                    <Trigger.EnterActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.018" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.06" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-1.5" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)" To="12" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.ShadowDepth)" To="3" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0.2" Duration="0:0:0.15" />
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </Trigger.EnterActions>
-                    <Trigger.ExitActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)" To="0" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.ShadowDepth)" To="0" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0" Duration="0:0:0.15" />
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </Trigger.ExitActions>
                 </Trigger>
-                <EventTrigger RoutedEvent="MouseEnter">
-                    <BeginStoryboard>
-                        <Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.018" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.06" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-1.5" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)" To="12" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.ShadowDepth)" To="3" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0.2" Duration="0:0:0.15" />
-                        </Storyboard>
-                    </BeginStoryboard>
-                </EventTrigger>
-                <EventTrigger RoutedEvent="MouseLeave">
-                    <BeginStoryboard>
-                        <Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)" To="0" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.ShadowDepth)" To="0" Duration="0:0:0.15" />
-                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)" To="0" Duration="0:0:0.15" />
-                        </Storyboard>
-                    </BeginStoryboard>
-                </EventTrigger>
             </Style.Triggers>
         </Style>
 
-        <!-- Hiệu ứng nổi nhẹ + viền rõ cho từng dòng DataGrid -->
+        <!-- Hiệu ứng hover phẳng từng dòng DataGrid -->
         <Style x:Key="PosRowHoverStyle" TargetType="DataGridRow">
             <Setter Property="Background" Value="#FFFFFF" />
-            <Setter Property="BorderThickness" Value="3,0,0,1" />
-            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="BorderBrush" Value="#F1F5F9" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="True" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="Panel.ZIndex" Value="0" />
-            <Setter Property="RenderTransform">
-                <Setter.Value>
-                    <ScaleTransform ScaleX="1" ScaleY="1" />
-                </Setter.Value>
-            </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#EFF6FF" />
-                    <Setter Property="BorderThickness" Value="3.5,1,1,1" />
-                    <Setter Property="BorderBrush" Value="#3B82F6" />
-                    <Setter Property="Panel.ZIndex" Value="5" />
-                    <Setter Property="RenderTransform">
-                        <Setter.Value>
-                            <ScaleTransform ScaleX="1.004" ScaleY="1.04" />
-                        </Setter.Value>
-                    </Setter>
+                    <Setter Property="Background" Value="#F8FAFC" />
                 </Trigger>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                        <Condition Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True" />
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="Background" Value="#DBEAFE" />
-                    <Setter Property="BorderThickness" Value="4,1,1,1" />
-                    <Setter Property="BorderBrush" Value="#0070F4" />
-                    <Setter Property="Panel.ZIndex" Value="6" />
-                </MultiDataTrigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#EFF6FF" />
+                </Trigger>
             </Style.Triggers>
         </Style>
 
@@ -233,25 +67,10 @@
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="#FEF2F2" />
-                    <Setter Property="BorderThickness" Value="3.5,1,1,1" />
-                    <Setter Property="BorderBrush" Value="#EF4444" />
-                    <Setter Property="Panel.ZIndex" Value="5" />
-                    <Setter Property="RenderTransform">
-                        <Setter.Value>
-                            <ScaleTransform ScaleX="1.004" ScaleY="1.04" />
-                        </Setter.Value>
-                    </Setter>
                 </Trigger>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                        <Condition Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True" />
-                    </MultiDataTrigger.Conditions>
+                <Trigger Property="IsSelected" Value="True">
                     <Setter Property="Background" Value="#FEE2E2" />
-                    <Setter Property="BorderThickness" Value="4,1,1,1" />
-                    <Setter Property="BorderBrush" Value="#DC2626" />
-                    <Setter Property="Panel.ZIndex" Value="6" />
-                </MultiDataTrigger>
+                </Trigger>
             </Style.Triggers>
         </Style>
 
@@ -260,20 +79,6 @@
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value></Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="BorderBrush" Value="#3B82F6" />
-                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.03" ScaleY="1.03" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="8" ShadowDepth="1" Opacity="0.18" Color="#3B82F6" RenderingBias="Performance" /></Setter.Value></Setter>
-                </Trigger>
-                <Trigger Property="IsFocused" Value="True">
-                    <Setter Property="BorderBrush" Value="#0070F4" />
-                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.03" ScaleY="1.03" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.28" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
-                </Trigger>
-            </Style.Triggers>
         </Style>
 
         <Style x:Key="QuickActionBtnStyle" TargetType="Button">
@@ -288,8 +93,6 @@
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value></Setter>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -320,16 +123,6 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.025" ScaleY="1.025" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.18" Color="#3B82F6" RenderingBias="Performance" /></Setter.Value></Setter>
-                </Trigger>
-                <Trigger Property="IsFocused" Value="True">
-                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.025" ScaleY="1.025" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.28" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
-                </Trigger>
-            </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
@@ -347,25 +140,12 @@
                 <Border Style="{StaticResource CardBorderStyle}">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,14" LastChildFill="True">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border x:Name="bd_QuyenTongQuan"
-                                        Background="#EFF6FF"
-                                        CornerRadius="6"
-                                        Padding="10,5"
-                                        Margin="0,0,8,0"
-                                        VerticalAlignment="Center">
-                                    <TextBlock x:Name="lbl_QuyenTongQuan"
-                                               Text="Quyền: Chủ sở hữu"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               Foreground="#1E293B" />
-                                </Border>
-                                <Button x:Name="btn_LamMoiTongQuan"
-                                        Content="↻ Làm mới"
-                                        ToolTip="Đồng bộ lại số liệu điều hành mới nhất từ máy chủ"
-                                        Style="{StaticResource TongQuanActionBtnStyle}"
-                                        Click="btn_LamMoiTongQuan_Click" />
-                            </StackPanel>
+                            <Button x:Name="btn_LamMoiTongQuan"
+                                    DockPanel.Dock="Right"
+                                    Content="↻ Làm mới"
+                                    ToolTip="Đồng bộ lại số liệu điều hành mới nhất từ máy chủ"
+                                    Style="{StaticResource TongQuanActionBtnStyle}"
+                                    Click="btn_LamMoiTongQuan_Click" />
                             <StackPanel>
                                 <TextBlock Text="Kết quả hoạt động hôm nay"
                                            FontSize="16"
@@ -381,8 +161,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="10" />
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition x:Name="col_Kpi4Spacer" Width="10" />
+                                <ColumnDefinition x:Name="col_Kpi4" Width="*" />
                             </Grid.ColumnDefinitions>
 
                             <!-- KPI 1 -->
@@ -392,7 +172,8 @@
                                     Background="#EFF6FF"
                                     Tag="#60A5FA">
                                 <StackPanel>
-                                    <TextBlock Text="Doanh thu hôm nay"
+                                    <TextBlock x:Name="lbl_TieuDeKpi1"
+                                               Text="Doanh thu hôm nay"
                                                FontSize="12"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
@@ -404,7 +185,6 @@
                                                Style="{StaticResource TabularTextStyle}"
                                                Margin="0,6,0,2" />
                                     <TextBlock x:Name="lbl_ChiTietDonHomNay"
-                                               
                                                FontSize="11.5"
                                                Foreground="{StaticResource BrandAccentBrush}" />
                                 </StackPanel>
@@ -428,8 +208,7 @@
                                                Foreground="#15803D"
                                                Style="{StaticResource TabularTextStyle}"
                                                Margin="0,6,0,2" />
-                                    <TextBlock 
-                                               FontSize="11.5"
+                                    <TextBlock FontSize="11.5"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Border>
@@ -441,7 +220,7 @@
                                     Background="#FEF2F2"
                                     Tag="#F87171">
                                 <StackPanel>
-                                    <TextBlock Text="Cảnh báo tồn bể"
+                                    <TextBlock Text="Cảnh báo tồn kho"
                                                FontSize="12"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
@@ -452,13 +231,12 @@
                                                Foreground="{StaticResource DangerRedBrush}"
                                                Style="{StaticResource TabularTextStyle}"
                                                Margin="0,6,0,2" />
-                                    <TextBlock 
-                                               FontSize="11.5"
+                                    <TextBlock FontSize="11.5"
                                                Foreground="{StaticResource DangerRedBrush}" />
                                 </StackPanel>
                             </Border>
 
-                            <!-- KPI 4 -->
+                            <!-- KPI 4 (Chỉ Chủ sở hữu) -->
                             <Border x:Name="bd_Kpi4"
                                     Grid.Column="6"
                                     Style="{StaticResource KpiCardHoverStyle}"
@@ -476,8 +254,7 @@
                                                Foreground="#D97706"
                                                Style="{StaticResource TabularTextStyle}"
                                                Margin="0,6,0,2" />
-                                    <TextBlock 
-                                               FontSize="11.5"
+                                    <TextBlock FontSize="11.5"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Border>
@@ -530,14 +307,11 @@
                                        Foreground="{StaticResource PrimaryBlueBrush}"
                                        VerticalAlignment="Center" />
                             <StackPanel>
-                                <TextBlock Text="Cơ cấu tồn kho bể &amp; giá trị theo nhóm hàng"
+                                <TextBlock x:Name="lbl_TieuDeBieuDoTon"
+                                           Text="Cơ cấu tồn kho &amp; giá trị vốn theo nhóm hàng"
                                            FontSize="15.5"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimaryBrush}" />
-                                <TextBlock 
-                                           FontSize="11.5"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                           Margin="0,2,0,0" />
                             </StackPanel>
                         </DockPanel>
 
@@ -713,11 +487,11 @@
         <Grid Grid.Column="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
-                <RowDefinition Height="12" />
-                <RowDefinition Height="*" />
+                <RowDefinition x:Name="row_HoanHangSpacer" Height="12" />
+                <RowDefinition x:Name="row_HoanHang" Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Lưới 1: Cảnh báo tồn kho bể (SoLuongTon <= NguongTonToiThieu) -->
+            <!-- Lưới 1: Cảnh báo tồn kho (SoLuongTon <= NguongTonToiThieu) -->
             <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -738,14 +512,10 @@
                                        Foreground="{StaticResource DangerRedBrush}" />
                         </Border>
                         <StackPanel>
-                            <TextBlock Text="Cảnh báo tồn kho bể"
+                            <TextBlock Text="Cảnh báo tồn kho"
                                        FontSize="15"
                                        FontWeight="Bold"
                                        Foreground="{StaticResource TextPrimaryBrush}" />
-                            <TextBlock 
-                                       FontSize="11.5"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       Margin="0,2,0,0" />
                         </StackPanel>
                     </DockPanel>
 
@@ -756,10 +526,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Tên mặt hàng"
                                                 Binding="{Binding TenSKU}"
-                                                Width="1.45*" />
-                            <DataGridTextColumn Header="Kho bể mặc định"
-                                                Binding="{Binding KhoBeMacDinh}"
-                                                Width="1*" />
+                                                Width="*" />
                             <DataGridTextColumn Header="Tồn hiện tại"
                                                 Binding="{Binding TonHienThi}"
                                                 Width="Auto">
@@ -795,8 +562,8 @@
                 </Grid>
             </Border>
 
-            <!-- Lưới 2: Hóa đơn sỉ chờ duyệt hoàn hàng (TrangThai = 2) -->
-            <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}">
+            <!-- Lưới 2: Hóa đơn sỉ chờ duyệt hoàn hàng (TrangThai = 2, chỉ Chủ sở hữu) -->
+            <Border x:Name="bd_CardHoanHang" Grid.Row="2" Style="{StaticResource CardBorderStyle}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />

@@ -82,10 +82,21 @@ public sealed class InMemoryAuthService : IAuthService
         }
     }
 
+    public Task<bool> IsUserActiveAsync(int maND, CancellationToken ct = default)
+    {
+        lock (_store.SyncRoot)
+        {
+            var user = _store.Users.FirstOrDefault(u => u.MaND == maND);
+            return Task.FromResult(user is not null && user.TrangThai);
+        }
+    }
+
     private (string Token, DateTime ExpiresAtUtc) GenerateJwtToken(InMemoryTestStore.UserRecord user)
     {
         var jwtSection = _config.GetSection("Jwt");
-        var key = jwtSection["Key"] ?? throw new InvalidOperationException("Thiếu cấu hình Jwt:Key.");
+        var key = Environment.GetEnvironmentVariable("SEAFOOD_JWT_KEY");
+        if (string.IsNullOrWhiteSpace(key))
+            key = jwtSection["Key"] ?? throw new InvalidOperationException("Thiếu cấu hình Jwt:Key.");
         var issuer = jwtSection["Issuer"] ?? "SeafoodDigitalManager.Api";
         var audience = jwtSection["Audience"] ?? "SeafoodDigitalManager.Clients";
         var expireMinutes = int.TryParse(jwtSection["ExpireMinutes"], out var mins) ? mins : 480;

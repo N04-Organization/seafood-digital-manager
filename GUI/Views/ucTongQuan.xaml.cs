@@ -79,13 +79,21 @@ public partial class ucTongQuan : UserControl
     private void ApDungPhanQuyenHienThi()
     {
         bool isOwner = SessionContext.IsOwner;
-        lbl_QuyenTongQuan.Text = isOwner ? "Quyền: Chủ sở hữu" : "Quyền: Nhân viên";
-        bd_QuyenTongQuan.Background = isOwner ? QuyenChuBgBrush : QuyenNvBgBrush;
 
+        lbl_TieuDeKpi1.Text = isOwner ? "Doanh thu hôm nay" : "Đơn hàng hôm nay";
+        bd_Kpi4.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
+        col_Kpi4Spacer.Width = isOwner ? new GridLength(10) : new GridLength(0);
+        col_Kpi4.Width = isOwner ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+
+        lbl_TieuDeBieuDoTon.Text = isOwner
+            ? "Cơ cấu tồn kho & giá trị vốn theo nhóm hàng"
+            : "Cơ cấu tồn kho (kg) theo nhóm hàng";
+
+        bd_CardHoanHang.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
+        row_HoanHangSpacer.Height = isOwner ? new GridLength(12) : new GridLength(0);
+        row_HoanHang.Height = isOwner ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         col_ThaoTacThamDinh.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
-        lbl_PhuDeHoanHang.Text = isOwner
-            ? "Bấm đúp hoặc chọn Thẩm định để duyệt 3 hướng"
-            : "Theo dõi tiến độ (chờ Chủ sở hữu thẩm định)";
+        lbl_PhuDeHoanHang.Text = "Bấm đúp hoặc chọn Thẩm định để duyệt hoàn theo từng mặt hàng";
     }
 
     private void NapDuLieuDieuHanh()
@@ -108,12 +116,23 @@ public partial class ucTongQuan : UserControl
         bd_TrongHoanHang.Visibility = choDuyetHoan.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         bd_TrongDonHomNay.Visibility = donHomNay.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        lbl_DoanhThuHomNay.Text = $"{KhoDuLieuChung.DoanhThuHomNay:N0} VNĐ";
+        if (SessionContext.IsOwner)
+        {
+            lbl_DoanhThuHomNay.Text = $"{KhoDuLieuChung.DoanhThuHomNay:N0} VNĐ";
+        }
+        else
+        {
+            int tongDon = KhoDuLieuChung.SoDonBanLeHomNay + KhoDuLieuChung.SoDonBanSiHomNay;
+            lbl_DoanhThuHomNay.Text = $"{tongDon} hóa đơn";
+        }
         lbl_ChiTietDonHomNay.Text = $"{KhoDuLieuChung.SoDonBanLeHomNay} đơn bán lẻ • {KhoDuLieuChung.SoDonBanSiHomNay} đơn sỉ";
         lbl_DonSiDangGiao.Text = $"{KhoDuLieuChung.SoDonSiDangGiao} phiếu";
 
         decimal tongKgTon = coCauNhom.Sum(x => x.TongKgDaBan);
-        lbl_TongTonKhoBe.Text = $"Tổng tồn: {tongKgTon:0.#} kg";
+        decimal tongVonTon = coCauNhom.Sum(x => x.DoanhThu);
+        lbl_TongTonKhoBe.Text = SessionContext.IsOwner
+            ? $"Tổng tồn: {tongKgTon:0.#} kg • Vốn: {tongVonTon:N0} VNĐ"
+            : $"Tổng tồn: {tongKgTon:0.#} kg";
 
         lbl_BadgeTonKho.Text = canhBaoTon.Count.ToString();
         lbl_BadgeHoanHang.Text = choDuyetHoan.Count.ToString();
@@ -407,9 +426,7 @@ public partial class ucTongQuan : UserControl
             else if (phim == Key.Enter && dg_ChoDuyetHoanHang.SelectedItem is ChoDuyetHoanHangDTO don)
             {
                 if (SessionContext.IsOwner)
-                    MoPopupThamDinh(don);
-                else
-                    YeuCauChuyenManHinh?.Invoke("DonHang_DuyetHoan");
+                    _ = MoPopupThamDinhAsync(don);
                 e.Handled = true;
             }
             return;
@@ -446,26 +463,23 @@ public partial class ucTongQuan : UserControl
         }
     }
 
-    private void dg_ChoDuyetHoanHang_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    private async void dg_ChoDuyetHoanHang_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (dg_ChoDuyetHoanHang.SelectedItem is ChoDuyetHoanHangDTO don)
+        if (dg_ChoDuyetHoanHang.SelectedItem is ChoDuyetHoanHangDTO don && SessionContext.IsOwner)
         {
-            if (SessionContext.IsOwner)
-                MoPopupThamDinh(don);
-            else
-                YeuCauChuyenManHinh?.Invoke("DonHang_DuyetHoan");
+            await MoPopupThamDinhAsync(don);
         }
     }
 
-    private void btn_MoThamDinh_Click(object sender, RoutedEventArgs e)
+    private async void btn_MoThamDinh_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ChoDuyetHoanHangDTO don })
         {
-            MoPopupThamDinh(don);
+            await MoPopupThamDinhAsync(don);
         }
     }
 
-    private async void MoPopupThamDinh(ChoDuyetHoanHangDTO don)
+    private async Task MoPopupThamDinhAsync(ChoDuyetHoanHangDTO don)
     {
         if (!SessionContext.IsOwner)
         {
@@ -488,7 +502,7 @@ public partial class ucTongQuan : UserControl
                 .Where(m => m.DangKinhDoanh && m.GiaNhapGanNhat > 0m)
                 .ToList();
 
-            winThamDinhHoanHang popup = new(don, dsMaThanhLy)
+            winThamDinhHoanHang popup = new(don, dongHoan, dsMaThanhLy)
             {
                 Owner = Window.GetWindow(this)
             };
@@ -503,24 +517,15 @@ public partial class ucTongQuan : UserControl
                 return;
             }
 
-            List<XuLyHangHoanItemRequest> dsXuLy = dongHoan
-                .Select(ct => new XuLyHangHoanItemRequest(
-                    ct.MaCTHD,
-                    ct.SoLuongHoan,
-                    popup.MaHuongXuLy,
-                    popup.MaHuongXuLy == 2 ? popup.MaMHDichDaChon : null,
-                    string.IsNullOrWhiteSpace(popup.GhiChuThamDinh) ? null : popup.GhiChuThamDinh))
-                .ToList();
-
             await ApiClient.Instance.ApproveReturnAsync(don.MaHD, new DuyetHoanHangRequest(
                 DaThanhToanChot: null,
                 HinhThucTTChot: null,
                 GhiChuDuyet: string.IsNullOrWhiteSpace(popup.GhiChuThamDinh) ? null : popup.GhiChuThamDinh,
-                DanhSachXuLy: dsXuLy));
+                DanhSachXuLy: popup.KetQuaXuLy));
 
             await KhoDuLieuChung.NapTuApiAsync();
             MessageBox.Show(
-                $"Đã duyệt hoàn hàng cho {don.MaHoaDon}!\nHướng xử lý: {popup.HuongXuLyDaChon}\nTồn kho, Sổ cái Thẻ kho & Công nợ đã được chốt đồng bộ.",
+                $"Đã duyệt hoàn hàng cho {don.MaHoaDon}!\n{popup.HuongXuLyDaChon}\nTồn kho, Sổ cái Thẻ kho & Công nợ đã được chốt đồng bộ.",
                 "Hoàn tất thẩm định",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);

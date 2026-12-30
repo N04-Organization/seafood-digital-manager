@@ -1,0 +1,242 @@
+<Window x:Class="GUI.Views.Popups.winKiemKeThanhLy"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kiểm kê tồn kho, Chuyển mã thanh lý &amp; Thẻ kho"
+        Width="860"
+        Height="580"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        Background="{StaticResource SurfaceWhiteBrush}"
+        FontFamily="{StaticResource AppFontFamily}">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TabControl x:Name="tab_Kho"
+                    Grid.Row="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ItemContainerStyle="{StaticResource CleanTabItemStyle}"
+                    SelectionChanged="tab_Kho_SelectionChanged">
+
+            <!-- TAB 1: KIỂM KÊ HAO HỤT / ĐIỀU CHỈNH TỒN -->
+            <TabItem x:Name="tab_KiemKe" Header="Kiểm kê hao hụt">
+                <StackPanel Margin="8,14">
+                    <TextBlock Text="Ghi nhận chênh lệch kiểm kê thực tế (hao hụt, cua chết hoặc dư cân)"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Margin="0,0,0,12" />
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.6*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="165" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Mặt hàng cần kiểm kê *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Tồn hệ thống (kg)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Grid.Row="0" Grid.Column="4" Text="Tồn thực tế (kg) *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+
+                        <ComboBox x:Name="cbo_MatHangKiemKe"
+                                  Grid.Row="1" Grid.Column="0"
+                                  Height="34"
+                                  DisplayMemberPath="TenMH"
+                                  SelectedValuePath="MaMH"
+                                  VerticalContentAlignment="Center"
+                                  SelectionChanged="cbo_MatHangKiemKe_SelectionChanged" />
+
+                        <TextBox x:Name="txt_TonHeThong"
+                                 Grid.Row="1" Grid.Column="2"
+                                 Height="34"
+                                 Padding="8,0"
+                                 IsReadOnly="True"
+                                 Background="#F8FAFC"
+                                 HorizontalContentAlignment="Right"
+                                 VerticalContentAlignment="Center"
+                                 BorderBrush="{StaticResource BorderLightBrush}" />
+
+                        <TextBox x:Name="txt_TonThucTe"
+                                 Grid.Row="1" Grid.Column="4"
+                                 Height="34"
+                                 Padding="8,0"
+                                 FontWeight="Bold"
+                                 Foreground="{StaticResource PrimaryBlueBrush}"
+                                 HorizontalContentAlignment="Right"
+                                 VerticalContentAlignment="Center"
+                                 BorderBrush="{StaticResource BorderLightBrush}"
+                                 TextChanged="txt_TonThucTe_TextChanged" />
+                    </Grid>
+
+                    <Border Background="#F8FAFC"
+                            BorderBrush="{StaticResource BorderLightBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="12,8"
+                            Margin="0,0,0,12">
+                        <TextBlock x:Name="lbl_ChenhLechKiemKe"
+                                   Text="Chênh lệch tồn kho: 0 kg"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                    </Border>
+
+                    <TextBlock Text="Lý do kiểm kê / điều chỉnh *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <TextBox x:Name="txt_LyDoKiemKe"
+                             Height="66"
+                             Padding="8,6"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"
+                             BorderBrush="{StaticResource BorderLightBrush}"
+                             Margin="0,0,0,14" />
+
+                    <Button x:Name="btn_LuuKiemKe"
+                            Content="✓ Lưu phiếu kiểm kê &amp; Ghi thẻ kho"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            HorizontalAlignment="Right"
+                            Click="btn_LuuKiemKe_Click" />
+                </StackPanel>
+            </TabItem>
+
+            <!-- TAB 2: CHUYỂN MÃ THANH LÝ (CUA YẾU / NGỘP) -->
+            <TabItem x:Name="tab_ThanhLy" Header="Chuyển mã thanh lý">
+                <StackPanel Margin="8,14">
+                    <TextBlock Text="Chuyển hải sản sống yếu / ngộp sang mã hàng thanh lý (tự ghi nhận thiệt hại &amp; thẻ kho)"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Margin="0,0,0,12" />
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="150" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Mặt hàng gốc (tươi sống) *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Mặt hàng thanh lý đích *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Grid.Row="0" Grid.Column="4" Text="Số lượng chuyển (kg) *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+
+                        <ComboBox x:Name="cbo_MatHangGoc"
+                                  Grid.Row="1" Grid.Column="0"
+                                  Height="34"
+                                  DisplayMemberPath="TenMH"
+                                  SelectedValuePath="MaMH"
+                                  VerticalContentAlignment="Center"
+                                  SelectionChanged="cbo_MatHangGoc_SelectionChanged" />
+
+                        <ComboBox x:Name="cbo_MatHangDich"
+                                  Grid.Row="1" Grid.Column="2"
+                                  Height="34"
+                                  DisplayMemberPath="TenMH"
+                                  SelectedValuePath="MaMH"
+                                  VerticalContentAlignment="Center" />
+
+                        <TextBox x:Name="txt_SoLuongChuyen"
+                                 Grid.Row="1" Grid.Column="4"
+                                 Height="34"
+                                 Padding="8,0"
+                                 FontWeight="Bold"
+                                 Foreground="{StaticResource WarningOrangeBrush}"
+                                 HorizontalContentAlignment="Right"
+                                 VerticalContentAlignment="Center"
+                                 BorderBrush="{StaticResource BorderLightBrush}" />
+                    </Grid>
+
+                    <TextBlock x:Name="lbl_TonGoc"
+                               Text="Tồn khả dụng mặt hàng gốc: 0 kg"
+                               FontSize="12"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Margin="0,0,0,12" />
+
+                    <TextBlock Text="Lý do chuyển mã thanh lý *" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <TextBox x:Name="txt_LyDoThanhLy"
+                             Height="66"
+                             Padding="8,6"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"
+                             BorderBrush="{StaticResource BorderLightBrush}"
+                             Margin="0,0,0,14" />
+
+                    <Button x:Name="btn_LuuThanhLy"
+                            Content="✓ Chuyển mã thanh lý"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            HorizontalAlignment="Right"
+                            Click="btn_LuuThanhLy_Click" />
+                </StackPanel>
+            </TabItem>
+
+            <!-- TAB 3: THẺ KHO (SỔ CÁI TỒN KHO) -->
+            <TabItem x:Name="tab_TheKho" Header="Thẻ kho">
+                <Grid Margin="4,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="10" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" LastChildFill="False">
+                        <ComboBox x:Name="cbo_LocTheKhoMH"
+                                  DockPanel.Dock="Left"
+                                  Width="280"
+                                  Height="32"
+                                  DisplayMemberPath="TenMH"
+                                  SelectedValuePath="MaMH"
+                                  VerticalContentAlignment="Center"
+                                  SelectionChanged="cbo_LocTheKhoMH_SelectionChanged" />
+                        <Button x:Name="btn_TaiLaiTheKho"
+                                DockPanel.Dock="Right"
+                                Content="↻ Làm mới"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Click="btn_TaiLaiTheKho_Click" />
+                    </DockPanel>
+
+                    <DataGrid x:Name="dg_TheKho"
+                              Grid.Row="2"
+                              Style="{StaticResource DashboardDataGridStyle}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Thời gian" Binding="{Binding NgayGhiNhan, StringFormat={}{0:dd/MM HH:mm}}" Width="105" />
+                            <DataGridTextColumn Header="Mặt hàng" Binding="{Binding TenMH}" Width="1.2*" />
+                            <DataGridTextColumn Header="Loại GD" Binding="{Binding LoaiGiaoDich}" Width="115" />
+                            <DataGridTextColumn Header="Chứng từ" Binding="{Binding SoChungTu}" Width="135" />
+                            <DataGridTextColumn Header="Biến động" Binding="{Binding SoLuongBienDong, StringFormat={}{0:+0.###;-0.###;0} kg}" Width="88" />
+                            <DataGridTextColumn Header="Tồn sau" Binding="{Binding TonSau, StringFormat={}{0:0.###} kg}" Width="84" />
+                            <DataGridTextColumn Header="Giá vốn sau" Binding="{Binding GiaVonSau, StringFormat={}{0:N0}}" Width="92" />
+                            <DataGridTextColumn Header="Ghi chú" Binding="{Binding GhiChu}" Width="1.1*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <DockPanel Grid.Row="1" Margin="0,12,0,0">
+            <TextBlock x:Name="lbl_ThongBaoKho"
+                       DockPanel.Dock="Left"
+                       Text="Mọi thao tác kiểm kê &amp; chuyển mã đều ghi nhận sổ cái Thẻ kho bất biến."
+                       FontSize="12"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right"
+                    Content="Đóng"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    HorizontalAlignment="Right"
+                    Click="btn_Dong_Click" />
+        </DockPanel>
+    </Grid>
+</Window>

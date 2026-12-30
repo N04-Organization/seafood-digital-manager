@@ -76,7 +76,7 @@ public partial class frmThemSuaTaiKhoan : Window
             {
                 lbl_ThongTinBaoMatUser.Text = nguoiDungSua.KhoaDenLuc.HasValue && nguoiDungSua.KhoaDenLuc.Value > DateTime.Now
                     ? $"Đang tạm khóa đến {nguoiDungSua.KhoaDenLuc.Value:HH:mm dd/MM} (sai {nguoiDungSua.SoLanDangNhapSai} lần). Lưu với 'Đang hoạt động' để mở khóa ngay."
-                    : $"Số lần đăng nhập sai gần đây: {nguoiDungSua.SoLanDangNhapSai}. {(nguoiDungSua.BatBuocDoiMatKhau ? "Đang yêu cầu đổi mật khẩu." : "Trạng thái bình thường.")}";
+                    : $"Số lần đăng nhập sai gần đây: {nguoiDungSua.SoLanDangNhapSai}. Trạng thái hoạt động bình thường.";
             }
 
             Loaded += (_, _) =>

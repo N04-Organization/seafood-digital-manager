@@ -29,11 +29,20 @@
                            Margin="10,0,0,0" />
             </StackPanel>
 
-            <TextBlock 
-                       FontSize="12.5"
-                       Foreground="{StaticResource TextSecondaryBrush}"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,18" />
+            <Border x:Name="bd_CanhBaoRam"
+                    Visibility="Collapsed"
+                    Background="#FFFBEB"
+                    BorderBrush="#F59E0B"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="10,8"
+                    Margin="0,8,0,12">
+                <TextBlock Text="⚠ Máy chủ đang chạy chế độ kiểm thử RAM (chưa kết nối SQL Server). Dữ liệu sẽ mất khi tắt API."
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           Foreground="#B45309"
+                           TextWrapping="Wrap" />
+            </Border>
 
             <TextBlock Text="Tên đăng nhập"
                        FontSize="12.5"

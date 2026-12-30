@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Seafood.Api.Common;
 using Seafood.Api.Services;
 using Seafood.Shared.Contracts;
@@ -15,6 +16,7 @@ public sealed class AuthController : ControllerBase
     public AuthController(IAuthService authService) => _authService = authService;
 
     [AllowAnonymous]
+    [EnableRateLimiting("login")]
     [HttpPost("login")]
     public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request, CancellationToken ct)
         => Ok(await _authService.LoginAsync(request, ct));

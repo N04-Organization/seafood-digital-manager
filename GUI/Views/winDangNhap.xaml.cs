@@ -12,7 +12,11 @@ public partial class winDangNhap : Window
     {
         InitializeComponent();
         CapNhatNhanMayChu();
-        Loaded += (_, _) => txt_TenDangNhap.Focus();
+        Loaded += async (_, _) =>
+        {
+            txt_TenDangNhap.Focus();
+            await KiemTraCheDoMayChuAsync();
+        };
     }
 
     private void CapNhatNhanMayChu()
@@ -21,13 +25,29 @@ public partial class winDangNhap : Window
         lbl_ApiUrl.ToolTip = ApiClient.Instance.BaseUrl;
     }
 
-    private void btn_CauHinhLan_Click(object sender, RoutedEventArgs e)
+    private async Task KiemTraCheDoMayChuAsync()
+    {
+        try
+        {
+            var (ok, data, _, _) = await ApiClient.Instance.CheckHealthDetailedAsync();
+            bool isRam = ok && string.Equals(data?.Mode, "IN_MEMORY_RAM", StringComparison.OrdinalIgnoreCase);
+            SessionContext.IsInMemoryMode = isRam;
+            bd_CanhBaoRam.Visibility = isRam ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch
+        {
+            bd_CanhBaoRam.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void btn_CauHinhLan_Click(object sender, RoutedEventArgs e)
     {
         winCauHinhMayChuLan dlg = new() { Owner = this };
         if (dlg.ShowDialog() == true)
         {
             CapNhatNhanMayChu();
             lbl_Loi.Visibility = Visibility.Collapsed;
+            await KiemTraCheDoMayChuAsync();
         }
     }
 
@@ -50,6 +70,7 @@ public partial class winDangNhap : Window
         {
             LoginResponse res = await ApiClient.Instance.LoginAsync(tenDangNhap, matKhau);
             SessionContext.SetSession(res);
+            await KiemTraCheDoMayChuAsync();
             await KhoDuLieuChung.NapTuApiAsync();
             DialogResult = true;
         }

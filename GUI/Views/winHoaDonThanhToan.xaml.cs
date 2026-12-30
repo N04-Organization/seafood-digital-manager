@@ -12,19 +12,27 @@ namespace GUI.Views;
 public partial class winHoaDonThanhToan : Window
 {
     private readonly ChungTuGanNhatDTO _chungTu;
-    private readonly bool _cheDoXacNhan;
+    private bool _cheDoXacNhan;
     private readonly bool _laChuyenKhoan;
+    private readonly Func<Task<string>>? _onXacNhanLuuAsync;
+    private bool _dangLuu;
 
-    public winHoaDonThanhToan(ChungTuGanNhatDTO chungTu, bool cheDoXacNhan)
+    public bool DaLuuThanhCong { get; private set; }
+
+    public winHoaDonThanhToan(
+        ChungTuGanNhatDTO chungTu,
+        bool cheDoXacNhan,
+        Func<Task<string>>? onXacNhanLuuAsync = null)
     {
         InitializeComponent();
 
         _chungTu = chungTu;
         _cheDoXacNhan = cheDoXacNhan;
+        _onXacNhanLuuAsync = onXacNhanLuuAsync;
         _laChuyenKhoan = chungTu.PhuongThucTT.Contains("VietQR", StringComparison.OrdinalIgnoreCase);
 
         NapThongTinHoaDon();
-        TaoMaQRThanhToan();
+        CapNhatTrangThaiMaHoaDonVaQr();
         PreviewKeyDown += WinHoaDonThanhToan_PreviewKeyDown;
     }
 
@@ -32,10 +40,13 @@ public partial class winHoaDonThanhToan : Window
     {
         if (e.Key == Key.Escape)
         {
-            DialogResult = false;
-            e.Handled = true;
+            if (!_dangLuu)
+            {
+                DialogResult = DaLuuThanhCong;
+                e.Handled = true;
+            }
         }
-        else if (e.Key == Key.Enter && _cheDoXacNhan)
+        else if (e.Key == Key.Enter && _cheDoXacNhan && !_dangLuu)
         {
             if (Keyboard.FocusedElement != btn_HuyBo && Keyboard.FocusedElement != btn_InChungTu)
             {
@@ -44,6 +55,10 @@ public partial class winHoaDonThanhToan : Window
             }
         }
     }
+
+    private bool LaMaChoLuu =>
+        string.IsNullOrWhiteSpace(_chungTu.MaChungTu)
+        || string.Equals(_chungTu.MaChungTu, "HD-CHO-LUU", StringComparison.OrdinalIgnoreCase);
 
     private void NapThongTinHoaDon()
     {
@@ -73,18 +88,12 @@ public partial class winHoaDonThanhToan : Window
             ? VietQRBLL.MaSoThueMacDinh
             : _chungTu.MaSoThue;
         lbl_MaSoThue.Text = $"Mã số thuế: {maSoThue}";
-        lbl_KhSoHoaDon.Text = $"KH - Số HĐ: {_chungTu.MaChungTu}";
 
         if (!string.IsNullOrWhiteSpace(_chungTu.GhiChu))
         {
             lbl_GhiChuPhieu.Text = $"Ghi chú: {_chungTu.GhiChu}";
             lbl_GhiChuPhieu.Visibility = Visibility.Visible;
         }
-
-        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu);
-        lbl_MaSoHoaDon.Text = _chungTu.MaChungTu;
-        lbl_NoiDungCKQr.Text = noiDungCK;
-        pnl_KhoiVietQr.Visibility = (_laChuyenKhoan || cfg.InKemMaVietQR) ? Visibility.Visible : Visibility.Collapsed;
 
         bool laDonXuatGiao = _chungTu.MaChungTu.StartsWith("HBS", StringComparison.OrdinalIgnoreCase)
             || _chungTu.TrangThai.Contains("Đang giao", StringComparison.OrdinalIgnoreCase)
@@ -97,7 +106,6 @@ public partial class winHoaDonThanhToan : Window
             pnl_ChuyenKhoan.Visibility = Visibility.Visible;
             lbl_TenNganHang.Text = VietQRBLL.TenNganHangMacDinh;
             lbl_SoTaiKhoan.Text = $"{VietQRBLL.SoTaiKhoanMacDinh} - {VietQRBLL.ChuTaiKhoanMacDinh}";
-            lbl_NoiDungCK.Text = noiDungCK;
         }
         else if (laDonXuatGiao)
         {
@@ -120,6 +128,11 @@ public partial class winHoaDonThanhToan : Window
             CapNhatTienThua(tienKhachDua);
         }
 
+        CapNhatNutDieuKhien(laDonXuatGiao);
+    }
+
+    private void CapNhatNutDieuKhien(bool laDonXuatGiao)
+    {
         if (_cheDoXacNhan)
         {
             btn_HuyBo.Visibility = Visibility.Visible;
@@ -127,22 +140,55 @@ public partial class winHoaDonThanhToan : Window
             btn_Dong.Visibility = Visibility.Collapsed;
 
             btn_XacNhanThanhToan.Content = laDonXuatGiao
-                ? "Xác nhận xuất giao"
+                ? "Lưu & Xác nhận xuất giao"
                 : (_laChuyenKhoan
-                    ? "Xác nhận đã nhận tiền"
-                    : "Hoàn tất thanh toán");
+                    ? "Lưu hóa đơn & Tạo mã VietQR"
+                    : "Lưu & Hoàn tất thanh toán");
         }
         else
         {
             btn_HuyBo.Visibility = Visibility.Collapsed;
             btn_XacNhanThanhToan.Visibility = Visibility.Collapsed;
             btn_Dong.Visibility = Visibility.Visible;
+            btn_Dong.Content = DaLuuThanhCong ? "Hoàn tất & Đóng" : "Đóng";
         }
     }
 
-    private void TaoMaQRThanhToan()
+    private void CapNhatTrangThaiMaHoaDonVaQr()
     {
+        CauHinhHeThongDTO cfg = CauHinhHeThongBLL.HienTai;
+        bool choLuu = LaMaChoLuu;
+
+        if (choLuu)
+        {
+            lbl_KhSoHoaDon.Text = "KH - Số HĐ: (Tự sinh khi lưu hóa đơn)";
+            lbl_NoiDungCK.Text = "(Tự sinh theo số hóa đơn thật)";
+            pnl_KhoiVietQr.Visibility = Visibility.Collapsed;
+            bd_GhiChuChoLuu.Visibility = Visibility.Visible;
+            btn_InChungTu.IsEnabled = false;
+            btn_InChungTu.ToolTip = "Hãy nhấn lưu hóa đơn trước để có số hóa đơn thật và mã VietQR chuẩn đối soát.";
+            return;
+        }
+
         string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu);
+        lbl_KhSoHoaDon.Text = $"KH - Số HĐ: {_chungTu.MaChungTu}";
+        lbl_MaSoHoaDon.Text = _chungTu.MaChungTu;
+        lbl_NoiDungCKQr.Text = noiDungCK;
+        lbl_NoiDungCK.Text = noiDungCK;
+        bd_GhiChuChoLuu.Visibility = Visibility.Collapsed;
+        btn_InChungTu.IsEnabled = true;
+        btn_InChungTu.ToolTip = "In chứng từ";
+
+        bool hienQr = _laChuyenKhoan || cfg.InKemMaVietQR;
+        pnl_KhoiVietQr.Visibility = hienQr ? Visibility.Visible : Visibility.Collapsed;
+        if (hienQr)
+        {
+            TaoMaQRThanhToan(noiDungCK);
+        }
+    }
+
+    private void TaoMaQRThanhToan(string noiDungCK)
+    {
         string chuoiVietQR = VietQRBLL.TaoChuoiVietQR(
             VietQRBLL.MaNganHangMacDinh,
             VietQRBLL.SoTaiKhoanMacDinh,
@@ -189,6 +235,12 @@ public partial class winHoaDonThanhToan : Window
 
     private void btn_InChungTu_Click(object sender, RoutedEventArgs e)
     {
+        if (LaMaChoLuu)
+        {
+            MessageBox.Show("Vui lòng lưu hóa đơn để nhận số chứng từ thật trước khi in.", "Chưa lưu hóa đơn", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         PrintDialog printDialog = new();
         if (printDialog.ShowDialog() == true)
         {
@@ -196,8 +248,10 @@ public partial class winHoaDonThanhToan : Window
         }
     }
 
-    private void btn_XacNhanThanhToan_Click(object sender, RoutedEventArgs e)
+    private async void btn_XacNhanThanhToan_Click(object sender, RoutedEventArgs e)
     {
+        if (_dangLuu) return;
+
         if (_cheDoXacNhan && pnl_TienMat.Visibility == Visibility.Visible && _chungTu.TienKhachDua < _chungTu.TongTien)
         {
             decimal thieu = _chungTu.TongTien - _chungTu.TienKhachDua;
@@ -211,16 +265,51 @@ public partial class winHoaDonThanhToan : Window
             return;
         }
 
-        DialogResult = true;
+        if (_onXacNhanLuuAsync is null)
+        {
+            DialogResult = true;
+            return;
+        }
+
+        _dangLuu = true;
+        btn_XacNhanThanhToan.IsEnabled = false;
+        btn_HuyBo.IsEnabled = false;
+        btn_XacNhanThanhToan.Content = "Đang lưu hóa đơn...";
+        try
+        {
+            string soHoaDonThat = await _onXacNhanLuuAsync();
+            _chungTu.MaChungTu = soHoaDonThat;
+            DaLuuThanhCong = true;
+            _cheDoXacNhan = false;
+            txt_TienKhachDua.IsReadOnly = true;
+            txt_TienKhachDua.BorderThickness = new Thickness(0);
+
+            lbl_TrangThaiChungTu.Text = $"Đã lưu thành công • {soHoaDonThat}";
+            CapNhatTrangThaiMaHoaDonVaQr();
+            CapNhatNutDieuKhien(laDonXuatGiao: false);
+            btn_Dong.Focus();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể lập hóa đơn", MessageBoxButton.OK, MessageBoxImage.Error);
+            btn_XacNhanThanhToan.IsEnabled = true;
+            btn_HuyBo.IsEnabled = true;
+            CapNhatNutDieuKhien(laDonXuatGiao: _chungTu.TrangThai.Contains("Đang giao", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            _dangLuu = false;
+        }
     }
 
     private void btn_HuyBo_Click(object sender, RoutedEventArgs e)
     {
-        DialogResult = false;
+        if (!_dangLuu)
+            DialogResult = false;
     }
 
     private void btn_Dong_Click(object sender, RoutedEventArgs e)
     {
-        DialogResult = false;
+        DialogResult = DaLuuThanhCong;
     }
 }

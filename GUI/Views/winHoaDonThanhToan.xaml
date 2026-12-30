@@ -205,6 +205,22 @@
 
                             <Border Height="1" Background="#1E293B" Margin="0,10,0,12" />
 
+                            <!-- Thông báo chờ sinh số hóa đơn thật trước khi quét QR / in -->
+                            <Border x:Name="bd_GhiChuChoLuu"
+                                    Visibility="Collapsed"
+                                    Background="#FFFBEB"
+                                    BorderBrush="#F59E0B"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="10,8"
+                                    Margin="0,0,0,8">
+                                <TextBlock Text="Nhấn xác nhận lưu hóa đơn bên dưới để hệ thống cấp số hóa đơn thật, hiện mã VietQR chuẩn đối soát và mở nút In."
+                                           FontSize="11.5"
+                                           Foreground="#B45309"
+                                           TextWrapping="Wrap"
+                                           TextAlignment="Center" />
+                            </Border>
+
                             <!-- Mã QR VietQR thật quét được + Mã số hóa đơn & Nội dung chuyển khoản -->
                             <Grid x:Name="pnl_KhoiVietQr">
                                 <Grid.ColumnDefinitions>

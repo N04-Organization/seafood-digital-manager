@@ -1,4 +1,3 @@
-using System.Data;
 using Dapper;
 using Seafood.Api.Common;
 using Seafood.Api.Domain;
@@ -7,15 +6,20 @@ using Seafood.Shared.Contracts;
 
 namespace Seafood.Api.Infrastructure;
 
-public sealed class SpCatalogService : ICatalogService
+public sealed class SqlCatalogService : ICatalogService
 {
     private readonly IDbConnectionFactory _dbFactory;
     private readonly IAuditLogService _audit;
+    private readonly UserActiveStatusCache _userStatusCache;
 
-    public SpCatalogService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    public SqlCatalogService(
+        IDbConnectionFactory dbFactory,
+        IAuditLogService audit,
+        UserActiveStatusCache userStatusCache)
     {
         _dbFactory = dbFactory;
         _audit = audit;
+        _userStatusCache = userStatusCache;
     }
 
     public async Task<IReadOnlyList<KhoBeDto>> GetKhoBeAsync(CancellationToken ct = default)
@@ -150,6 +154,7 @@ public sealed class SpCatalogService : ICatalogService
     {
         await using var conn = _dbFactory.CreateConnection();
         int id = await AuthSystemReportHandler.SaveNguoiDungAsync(conn, maChuSoHuu, request, ct);
+        _userStatusCache.Invalidate(id);
 
         bool laTaoMoi = request.MaND is null;
         string hanhDong = laTaoMoi

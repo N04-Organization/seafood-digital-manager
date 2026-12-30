@@ -277,7 +277,7 @@ public partial class ucBaoCao : UserControl
         dg_TonTheoNhom.ItemsSource = _dsTonTheoNhom;
         decimal tongVonKho = _dsTonTheoNhom.Sum(x => x.GiaTriVon);
         decimal tongKgKho = _dsTonTheoNhom.Sum(x => x.TongKgTon);
-        lbl_TongGiaTriTonKho.Text = $"Tổng tồn bể: {tongKgKho:N2} kg • Vốn tồn: {tongVonKho:N0} VNĐ";
+        lbl_TongGiaTriTonKho.Text = $"Tổng tồn kho: {tongKgKho:N2} kg • Vốn tồn: {tongVonKho:N0} VNĐ";
     }
 
     private void LocVaHienThiTopSanPham()

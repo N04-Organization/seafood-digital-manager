@@ -5,12 +5,12 @@ using Seafood.Shared.Contracts;
 
 namespace Seafood.Api.Infrastructure;
 
-public sealed class SpInventoryService : IInventoryService
+public sealed class SqlInventoryService : IInventoryService
 {
     private readonly IDbConnectionFactory _dbFactory;
     private readonly IAuditLogService _audit;
 
-    public SpInventoryService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    public SqlInventoryService(IDbConnectionFactory dbFactory, IAuditLogService audit)
     {
         _dbFactory = dbFactory;
         _audit = audit;
