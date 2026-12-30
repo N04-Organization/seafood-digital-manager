@@ -76,7 +76,7 @@ public interface IFinanceService
     Task<IReadOnlyList<PhieuThuDto>> GetReceiptsAsync(DateTime? fromDate, DateTime? toDate, int? maKH, byte? trangThai, CancellationToken ct = default);
     Task<IReadOnlyList<PhieuChiDto>> GetPaymentsAsync(DateTime? fromDate, DateTime? toDate, int? maNCC, byte? trangThai, CancellationToken ct = default);
     Task<IReadOnlyList<VietQRChuaDoiSoatDto>> GetUnreconciledVietQrAsync(CancellationToken ct = default);
-    Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, CancellationToken ct = default);
+    Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default);
     Task<IReadOnlyList<LoiNhuanGopHoaDonDto>> GetGrossProfitByOrderAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct = default);
     Task<IReadOnlyList<BaoCaoPnLNgayDto>> GetDailyPnLAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct = default);
     Task<IReadOnlyList<TopMatHangBanChayDto>> GetTopProductsReportAsync(DateTime? fromDate, DateTime? toDate, int top, CancellationToken ct = default);

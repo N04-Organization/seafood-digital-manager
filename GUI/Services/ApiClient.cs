@@ -362,11 +362,13 @@ public sealed class ApiClient
     public Task ConfirmVietQrAsync(long maPT, CancellationToken ct = default)
         => SendNoContentAsync(HttpMethod.Post, $"api/finance/vietqr/{maPT}/confirm", ct: ct);
 
-    public Task<List<SoCongNoDto>> GetDebtLedgerAsync(int? maKH = null, int? maNCC = null, int top = 200, CancellationToken ct = default)
+    public Task<List<SoCongNoDto>> GetDebtLedgerAsync(int? maKH = null, int? maNCC = null, int top = 200, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
     {
         List<string> q = new() { $"top={top}" };
         if (maKH.HasValue) q.Add($"maKH={maKH.Value}");
         if (maNCC.HasValue) q.Add($"maNCC={maNCC.Value}");
+        if (fromDate.HasValue) q.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+        if (toDate.HasValue) q.Add($"toDate={toDate.Value:yyyy-MM-dd}");
         return SendAsync<List<SoCongNoDto>>(HttpMethod.Get, "api/finance/debt-ledger?" + string.Join("&", q), ct: ct);
     }
 

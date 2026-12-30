@@ -960,13 +960,15 @@ public sealed class InMemoryFinanceService : IFinanceService
     public Task<IReadOnlyList<VietQRChuaDoiSoatDto>> GetUnreconciledVietQrAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<VietQRChuaDoiSoatDto>>(Array.Empty<VietQRChuaDoiSoatDto>());
 
-    public Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, CancellationToken ct = default)
+    public Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
     {
         lock (_store.SyncRoot)
         {
             IReadOnlyList<SoCongNoDto> list = _store.SoCongNos
                 .Where(s => !maKH.HasValue || s.MaKH == maKH.Value)
                 .Where(s => !maNCC.HasValue || s.MaNCC == maNCC.Value)
+                .Where(s => !fromDate.HasValue || s.NgayGhiNhan.Date >= fromDate.Value.Date)
+                .Where(s => !toDate.HasValue || s.NgayGhiNhan.Date <= toDate.Value.Date)
                 .OrderByDescending(s => s.NgayGhiNhan).ThenByDescending(s => s.MaSCN)
                 .Take(Math.Clamp(top, 1, 500))
                 .ToList();

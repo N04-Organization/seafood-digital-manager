@@ -115,12 +115,12 @@ public sealed class SpFinanceService : IFinanceService
     {
         await using var conn = _dbFactory.CreateConnection();
         var rows = await conn.QueryAsync<VietQRChuaDoiSoatDto>(new CommandDefinition(
-            "SELECT * FROM dbo.vw_VietQR_ChuaDoiSoat ORDER BY NgayThu DESC;",
+            "SELECT * FROM dbo.vw_VietQR_ChuaDoiSoat ORDER BY NgayThu ASC, MaPT ASC;",
             cancellationToken: ct));
         return rows.AsList();
     }
 
-    public async Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, CancellationToken ct = default)
+    public async Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
     {
         var limit = Math.Clamp(top, 1, 500);
         await using var conn = _dbFactory.CreateConnection();
@@ -136,12 +136,14 @@ public sealed class SpFinanceService : IFinanceService
             LEFT JOIN dbo.KhachHang  kh  ON scn.MaKH  = kh.MaKH
             LEFT JOIN dbo.NhaCungCap ncc ON scn.MaNCC = ncc.MaNCC
             LEFT JOIN dbo.NguoiDung  nd  ON scn.NguoiThucHien = nd.MaND
-            WHERE (@MaKH  IS NULL OR scn.MaKH  = @MaKH)
-              AND (@MaNCC IS NULL OR scn.MaNCC = @MaNCC)
+            WHERE (@MaKH     IS NULL OR scn.MaKH  = @MaKH)
+              AND (@MaNCC    IS NULL OR scn.MaNCC = @MaNCC)
+              AND (@FromDate IS NULL OR CAST(scn.NgayGhiNhan AS DATE) >= CAST(@FromDate AS DATE))
+              AND (@ToDate   IS NULL OR CAST(scn.NgayGhiNhan AS DATE) <= CAST(@ToDate   AS DATE))
             ORDER BY scn.MaSCN DESC;
             """;
         var rows = await conn.QueryAsync<SoCongNoDto>(new CommandDefinition(
-            sql, new { Top = limit, MaKH = maKH, MaNCC = maNCC }, cancellationToken: ct));
+            sql, new { Top = limit, MaKH = maKH, MaNCC = maNCC, FromDate = fromDate, ToDate = toDate }, cancellationToken: ct));
         return rows.AsList();
     }
 
