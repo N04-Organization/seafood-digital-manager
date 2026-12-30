@@ -374,13 +374,23 @@
                             </StackPanel>
                         </DockPanel>
 
-                        <UniformGrid Columns="4">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
                             <!-- KPI 1 -->
                             <Border x:Name="bd_Kpi1"
+                                    Grid.Column="0"
                                     Style="{StaticResource KpiCardHoverStyle}"
                                     Background="#EFF6FF"
-                                    Tag="#60A5FA"
-                                    Margin="0,0,10,0">
+                                    Tag="#60A5FA">
                                 <StackPanel>
                                     <TextBlock Text="Doanh thu hôm nay"
                                                FontSize="12"
@@ -391,6 +401,7 @@
                                                FontSize="19"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource PrimaryBlueBrush}"
+                                               Style="{StaticResource TabularTextStyle}"
                                                Margin="0,6,0,2" />
                                     <TextBlock x:Name="lbl_ChiTietDonHomNay"
                                                
@@ -401,10 +412,10 @@
 
                             <!-- KPI 2 -->
                             <Border x:Name="bd_Kpi2"
+                                    Grid.Column="2"
                                     Style="{StaticResource KpiCardHoverStyle}"
                                     Background="#F0FDF4"
-                                    Tag="#4ADE80"
-                                    Margin="0,0,10,0">
+                                    Tag="#4ADE80">
                                 <StackPanel>
                                     <TextBlock Text="Đơn sỉ đang giao"
                                                FontSize="12"
@@ -415,6 +426,7 @@
                                                FontSize="19"
                                                FontWeight="Bold"
                                                Foreground="#15803D"
+                                               Style="{StaticResource TabularTextStyle}"
                                                Margin="0,6,0,2" />
                                     <TextBlock 
                                                FontSize="11.5"
@@ -424,10 +436,10 @@
 
                             <!-- KPI 3 -->
                             <Border x:Name="bd_Kpi3"
+                                    Grid.Column="4"
                                     Style="{StaticResource KpiCardHoverStyle}"
                                     Background="#FEF2F2"
-                                    Tag="#F87171"
-                                    Margin="0,0,10,0">
+                                    Tag="#F87171">
                                 <StackPanel>
                                     <TextBlock Text="Cảnh báo tồn bể"
                                                FontSize="12"
@@ -438,6 +450,7 @@
                                                FontSize="19"
                                                FontWeight="Bold"
                                                Foreground="{StaticResource DangerRedBrush}"
+                                               Style="{StaticResource TabularTextStyle}"
                                                Margin="0,6,0,2" />
                                     <TextBlock 
                                                FontSize="11.5"
@@ -447,6 +460,7 @@
 
                             <!-- KPI 4 -->
                             <Border x:Name="bd_Kpi4"
+                                    Grid.Column="6"
                                     Style="{StaticResource KpiCardHoverStyle}"
                                     Background="#FFFBEB"
                                     Tag="#FBBF24">
@@ -460,36 +474,47 @@
                                                FontSize="19"
                                                FontWeight="Bold"
                                                Foreground="#D97706"
+                                               Style="{StaticResource TabularTextStyle}"
                                                Margin="0,6,0,2" />
                                     <TextBlock 
                                                FontSize="11.5"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Border>
-                        </UniformGrid>
+                        </Grid>
 
                         <!-- Thanh thao tác nhanh nghiệp vụ hằng ngày -->
-                        <UniformGrid Columns="4" Margin="0,12,0,0">
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
                             <Button x:Name="btn_NhanhPOS"
+                                    Grid.Column="0"
                                     Content="🛒 Bán hàng (POS)"
                                     Style="{StaticResource QuickActionBtnStyle}"
-                                    Margin="0,0,10,0"
                                     Click="btn_NhanhPOS_Click" />
                             <Button x:Name="btn_NhanhThuMua"
+                                    Grid.Column="2"
                                     Content="📥 Lập phiếu thu mua"
                                     Style="{StaticResource QuickActionBtnStyle}"
-                                    Margin="0,0,10,0"
                                     Click="btn_NhanhThuMua_Click" />
                             <Button x:Name="btn_NhanhNghiemThu"
+                                    Grid.Column="4"
                                     Content="📦 Nghiệm thu đơn sỉ"
                                     Style="{StaticResource QuickActionBtnStyle}"
-                                    Margin="0,0,10,0"
                                     Click="btn_NhanhNghiemThu_Click" />
                             <Button x:Name="btn_NhanhCongNo"
+                                    Grid.Column="6"
                                     Content="💰 Gạch nợ / Sổ quỹ"
                                     Style="{StaticResource QuickActionBtnStyle}"
                                     Click="btn_NhanhCongNo_Click" />
-                        </UniformGrid>
+                        </Grid>
                     </StackPanel>
                 </Border>
 

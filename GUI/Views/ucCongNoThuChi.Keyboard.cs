@@ -264,39 +264,30 @@ public partial class ucCongNoThuChi
         if (phim == Key.Space) return;
 
         DataGrid activeGrid = _cheDoThuKhach ? dg_KhachNo : dg_NccNo;
-        bool coForm = pnl_FormGachNo.Visibility == Visibility.Visible;
+        bool coDuLieu = grd_GachNoContent.Visibility == Visibility.Visible;
 
-        // Hàng chip chế độ + Làm mới
-        Control[] modeBar = [btn_ModeThuKH, btn_ModeChiNCC, btn_LamMoiGachNo];
-        int mIdx = Array.FindIndex(modeBar, c => c.IsKeyboardFocusWithin);
-        if (mIdx >= 0)
+        // Thanh công cụ chung toàn chiều ngang: [Thu KH] [Trả NCC] [Tìm kiếm] [Làm mới]
+        Control[] topBar = [btn_ModeThuKH, btn_ModeChiNCC, txt_TimDoiTacNo, btn_LamMoiGachNo];
+        int tIdx = Array.FindIndex(topBar, c => c.IsKeyboardFocusWithin);
+        if (tIdx >= 0)
         {
             if (phim == Key.Up) { tab_GachNo.Focus(); e.Handled = true; }
-            else if (phim == Key.Down) { FocusControl(txt_TimDoiTacNo); e.Handled = true; }
+            else if (phim == Key.Down)
+            {
+                if (coDuLieu && activeGrid.Items.Count > 0) FocusDataGridRow(activeGrid, Math.Max(0, activeGrid.SelectedIndex));
+                else if (bd_GachNoEmpty.Visibility == Visibility.Visible) FocusControl(btn_EmptyActionGachNo);
+                e.Handled = true;
+            }
             else if (phim is Key.Left or Key.Right)
             {
-                Control? ke = TimControlHopLe(modeBar, mIdx, phim == Key.Left ? -1 : 1);
-                if (ke is not null) { FocusControl(ke); e.Handled = true; }
-                else if (phim == Key.Right && coForm) { FocusControl(txt_SoTienGachNo); e.Handled = true; }
+                if (FocusControlNgang(topBar, tIdx, phim)) e.Handled = true;
             }
             return;
         }
 
-        // Ô tìm kiếm bên trái
-        if (txt_TimDoiTacNo.IsKeyboardFocusWithin)
+        if (btn_EmptyActionGachNo.IsKeyboardFocusWithin)
         {
             if (phim == Key.Up) { FocusControl(btn_ModeThuKH); e.Handled = true; }
-            else if (phim == Key.Down)
-            {
-                if (activeGrid.Items.Count > 0) FocusDataGridRow(activeGrid, Math.Max(0, activeGrid.SelectedIndex));
-                else if (coForm) FocusControl(txt_SoTienGachNo);
-                e.Handled = true;
-            }
-            else if (phim == Key.Right && txt_TimDoiTacNo.CaretIndex >= txt_TimDoiTacNo.Text.Length && coForm)
-            {
-                FocusControl(txt_SoTienGachNo);
-                e.Handled = true;
-            }
             return;
         }
 
@@ -315,7 +306,7 @@ public partial class ucCongNoThuChi
                 FocusDataGridRow(activeGrid, cur + 1);
                 e.Handled = true;
             }
-            else if (phim is Key.Right or Key.Enter && coForm)
+            else if (phim is Key.Right or Key.Enter && coDuLieu)
             {
                 FocusControl(txt_SoTienGachNo);
                 e.Handled = true;
@@ -437,8 +428,7 @@ public partial class ucCongNoThuChi
             else if (phim == Key.Down)
             {
                 if (filterRow[fIdx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: false);
-                if (dg_SoQuyNgay.Items.Count > 0) FocusDataGridRow(dg_SoQuyNgay, Math.Max(0, dg_SoQuyNgay.SelectedIndex));
-                else FocusControl(btn_LocTatCaPhieu);
+                FocusControl(btn_LocTatCaPhieu);
                 e.Handled = true;
             }
             else if (phim is Key.Left or Key.Right)
@@ -460,34 +450,12 @@ public partial class ucCongNoThuChi
             return;
         }
 
-        if (dg_SoQuyNgay.IsKeyboardFocusWithin)
-        {
-            int cur = dg_SoQuyNgay.SelectedIndex;
-            if (phim == Key.Up)
-            {
-                if (cur > 0) FocusDataGridRow(dg_SoQuyNgay, cur - 1);
-                else FocusControl(btn_KyHomNay);
-                e.Handled = true;
-            }
-            else if (phim == Key.Down && cur < dg_SoQuyNgay.Items.Count - 1)
-            {
-                FocusDataGridRow(dg_SoQuyNgay, cur + 1);
-                e.Handled = true;
-            }
-            else if (phim is Key.Right or Key.Enter)
-            {
-                if (dg_ChungTuQuy.Items.Count > 0) FocusDataGridRow(dg_ChungTuQuy, Math.Max(0, dg_ChungTuQuy.SelectedIndex));
-                else FocusControl(btn_LocTatCaPhieu);
-                e.Handled = true;
-            }
-            return;
-        }
-
+        // Cột Trái (68%): Thanh lọc chứng từ + Bảng Chứng từ
         Control[] voucherBar = [btn_LocTatCaPhieu, btn_LocPhieuThu, btn_LocPhieuChi, txt_TimChungTuQuy];
         int vIdx = Array.FindIndex(voucherBar, c => c.IsKeyboardFocusWithin);
         if (vIdx >= 0)
         {
-            if (phim == Key.Up) { FocusControl(dp_SoQuyTu); e.Handled = true; }
+            if (phim == Key.Up) { FocusControl(btn_KyHomNay); e.Handled = true; }
             else if (phim == Key.Down && dg_ChungTuQuy.Items.Count > 0)
             {
                 FocusDataGridRow(dg_ChungTuQuy, Math.Max(0, dg_ChungTuQuy.SelectedIndex));
@@ -502,7 +470,7 @@ public partial class ucCongNoThuChi
                 }
                 Control? ke = TimControlHopLe(voucherBar, vIdx, phim == Key.Left ? -1 : 1);
                 if (ke is not null) { FocusControl(ke); e.Handled = true; }
-                else if (phim == Key.Left && dg_SoQuyNgay.Items.Count > 0) { FocusDataGridRow(dg_SoQuyNgay, Math.Max(0, dg_SoQuyNgay.SelectedIndex)); e.Handled = true; }
+                else if (phim == Key.Right && dg_SoQuyNgay.Items.Count > 0) { FocusDataGridRow(dg_SoQuyNgay, Math.Max(0, dg_SoQuyNgay.SelectedIndex)); e.Handled = true; }
             }
             return;
         }
@@ -521,7 +489,7 @@ public partial class ucCongNoThuChi
                 FocusDataGridRow(dg_ChungTuQuy, cur + 1);
                 e.Handled = true;
             }
-            else if (phim == Key.Left && dg_SoQuyNgay.Items.Count > 0)
+            else if (phim == Key.Right && dg_SoQuyNgay.Items.Count > 0)
             {
                 FocusDataGridRow(dg_SoQuyNgay, Math.Max(0, dg_SoQuyNgay.SelectedIndex));
                 e.Handled = true;
@@ -534,6 +502,30 @@ public partial class ucCongNoThuChi
             else if (phim == Key.Delete && SessionContext.IsOwner && dg_ChungTuQuy.SelectedItem is ChungTuQuyRowVM delRow)
             {
                 _ = HuyChungTuQuyAsync(delRow);
+                e.Handled = true;
+            }
+            return;
+        }
+
+        // Cột Phải (32%): Bảng Sổ quỹ theo ngày
+        if (dg_SoQuyNgay.IsKeyboardFocusWithin)
+        {
+            int cur = dg_SoQuyNgay.SelectedIndex;
+            if (phim == Key.Up)
+            {
+                if (cur > 0) FocusDataGridRow(dg_SoQuyNgay, cur - 1);
+                else FocusControl(btn_LamMoiSoQuy);
+                e.Handled = true;
+            }
+            else if (phim == Key.Down && cur < dg_SoQuyNgay.Items.Count - 1)
+            {
+                FocusDataGridRow(dg_SoQuyNgay, cur + 1);
+                e.Handled = true;
+            }
+            else if (phim is Key.Left or Key.Enter)
+            {
+                if (dg_ChungTuQuy.Items.Count > 0) FocusDataGridRow(dg_ChungTuQuy, Math.Max(0, dg_ChungTuQuy.SelectedIndex));
+                else FocusControl(btn_LocTatCaPhieu);
                 e.Handled = true;
             }
         }
@@ -591,7 +583,7 @@ public partial class ucCongNoThuChi
     {
         if (phim == Key.Space) return;
 
-        Control[] bar = [btn_SoNoTatCa, btn_SoNoKH, btn_SoNoNCC, cbo_ChonDoiTuongSoNo, dp_SoNoTu, dp_SoNoDen, btn_XoaNgaySoNo, txt_TimSoCongNo, cbo_TopSoNo, btn_XuatCsvSoCongNo];
+        Control[] bar = [btn_SoNoTatCa, btn_SoNoKH, btn_SoNoNCC, cbo_ChonDoiTuongSoNo, dp_SoNoTu, dp_SoNoDen, btn_XoaNgaySoNo, txt_TimSoCongNo, btn_XuatCsvSoCongNo];
         int idx = Array.FindIndex(bar, c => c.IsKeyboardFocusWithin);
         if (idx >= 0)
         {
@@ -601,10 +593,11 @@ public partial class ucCongNoThuChi
                 tab_SoCaiCongNo.Focus();
                 e.Handled = true;
             }
-            else if (phim == Key.Down && dg_SoCongNo.Items.Count > 0)
+            else if (phim == Key.Down)
             {
                 if (bar[idx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: false);
-                FocusDataGridRow(dg_SoCongNo, Math.Max(0, dg_SoCongNo.SelectedIndex));
+                if (dg_SoCongNo.Items.Count > 0) FocusDataGridRow(dg_SoCongNo, Math.Max(0, dg_SoCongNo.SelectedIndex));
+                else FocusControl(cbo_TopSoNo);
                 e.Handled = true;
             }
             else if (phim is Key.Left or Key.Right)
@@ -631,6 +624,14 @@ public partial class ucCongNoThuChi
                     e.Handled = true;
                 }
             }
+            return;
+        }
+
+        if (cbo_TopSoNo.IsKeyboardFocusWithin)
+        {
+            if (phim == Key.Up) { FocusControl(btn_XuatCsvSoCongNo); e.Handled = true; }
+            else if (phim == Key.Down && dg_SoCongNo.Items.Count > 0) { FocusDataGridRow(dg_SoCongNo, Math.Max(0, dg_SoCongNo.SelectedIndex)); e.Handled = true; }
+            else if (phim == Key.Enter) { cbo_TopSoNo.IsDropDownOpen = true; e.Handled = true; }
             return;
         }
 

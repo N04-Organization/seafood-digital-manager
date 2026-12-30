@@ -19,7 +19,6 @@ public partial class ucCongNoThuChi : UserControl
 {
     private static readonly SolidColorBrush PrimaryBlueBrush = Freeze(0, 112, 244);
     private static readonly SolidColorBrush PrimaryBlueSoftBg = Freeze(239, 246, 255);
-    private static readonly SolidColorBrush BrandAccentBrush = Freeze(0, 168, 107);
     private static readonly SolidColorBrush GreenSoftBg = Freeze(240, 253, 244);
     private static readonly SolidColorBrush GreenBorderBrush = Freeze(187, 247, 208);
     private static readonly SolidColorBrush GreenStrongBrush = Freeze(21, 128, 61);
@@ -353,7 +352,6 @@ public partial class ucCongNoThuChi : UserControl
     {
         if (_cheDoThuKhach)
         {
-            bd_FormTopAccent.Background = PrimaryBlueBrush;
             bd_LoaiPhieuBadge.Background = PrimaryBlueSoftBg;
             lbl_LoaiPhieuBadge.Foreground = PrimaryBlueBrush;
             lbl_LoaiPhieuBadge.Text = "PHIẾU THU NỢ KHÁCH HÀNG";
@@ -369,7 +367,6 @@ public partial class ucCongNoThuChi : UserControl
         }
         else
         {
-            bd_FormTopAccent.Background = BrandAccentBrush;
             bd_LoaiPhieuBadge.Background = GreenSoftBg;
             lbl_LoaiPhieuBadge.Foreground = GreenStrongBrush;
             lbl_LoaiPhieuBadge.Text = "PHIẾU CHI TRẢ NỢ NHÀ CUNG CẤP";
@@ -407,13 +404,6 @@ public partial class ucCongNoThuChi : UserControl
                 .ToList();
 
             dg_KhachNo.ItemsSource = ds;
-            bd_TrongDoiTacNo.Visibility = ds.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            lbl_TrongDoiTacNo.Text = string.IsNullOrWhiteSpace(tuKhoa)
-                ? "Hiện không có khách hàng nào còn dư nợ phải thu."
-                : "Không tìm thấy khách hàng còn nợ phù hợp.";
-            lbl_TrongDoiTacNoPhu.Text = string.IsNullOrWhiteSpace(tuKhoa)
-                ? "Mọi hóa đơn bán hàng đã được thanh toán đầy đủ."
-                : "Thử xóa từ khóa tìm kiếm hoặc chuyển sang danh mục Nhà cung cấp.";
 
             if (_khDangChon is not null)
                 dg_KhachNo.SelectedItem = ds.FirstOrDefault(x => x.Goc.MaKH == _khDangChon.MaKH);
@@ -448,13 +438,6 @@ public partial class ucCongNoThuChi : UserControl
                 .ToList();
 
             dg_NccNo.ItemsSource = ds;
-            bd_TrongDoiTacNo.Visibility = ds.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            lbl_TrongDoiTacNo.Text = string.IsNullOrWhiteSpace(tuKhoa)
-                ? "Hiện không có nhà cung cấp nào còn dư nợ phải trả."
-                : "Không tìm thấy nhà cung cấp còn nợ phù hợp.";
-            lbl_TrongDoiTacNoPhu.Text = string.IsNullOrWhiteSpace(tuKhoa)
-                ? "Mọi phiếu thu mua của thương lái / hộ nuôi đã được thanh toán xong."
-                : "Thử xóa từ khóa tìm kiếm hoặc chuyển sang danh mục Khách hàng.";
 
             if (_nccDangChon is not null)
                 dg_NccNo.SelectedItem = ds.FirstOrDefault(x => x.Goc.MaNCC == _nccDangChon.MaNCC);
@@ -475,26 +458,38 @@ public partial class ucCongNoThuChi : UserControl
 
     private void HienThiFormTrong(bool khongCoTuKhoa)
     {
-        pnl_FormGachNo.Visibility = Visibility.Collapsed;
-        pnl_FormNoTrong.Visibility = Visibility.Visible;
+        grd_GachNoContent.Visibility = Visibility.Collapsed;
+        bd_GachNoEmpty.Visibility = Visibility.Visible;
 
-        if (_cheDoThuKhach)
+        if (khongCoTuKhoa)
         {
-            lbl_FormTrongTieuDe.Text = khongCoTuKhoa
-                ? "Không còn nợ phải thu"
-                : "Không tìm thấy khách hàng";
-            lbl_FormTrongMoTa.Text = khongCoTuKhoa
-                ? "Tất cả khách hàng đã thanh toán hết công nợ. Bạn có thể xem lại chứng từ ở Sổ quỹ."
-                : "Không có khách hàng còn nợ khớp với từ khóa đang tìm.";
+            bd_EmptyIconGachNo.Background = GreenSoftBg;
+            lbl_EmptyIconGachNo.Text = "✓";
+            lbl_EmptyIconGachNo.Foreground = GreenStrongBrush;
+            btn_EmptyActionGachNo.Content = "Xem Sổ quỹ & Chứng từ";
+
+            if (_cheDoThuKhach)
+            {
+                lbl_FormTrongTieuDe.Text = "Không còn nợ phải thu";
+                lbl_FormTrongMoTa.Text = "Tất cả khách hàng đã thanh toán hết công nợ. Bạn có thể xem lại chứng từ ở Sổ quỹ.";
+            }
+            else
+            {
+                lbl_FormTrongTieuDe.Text = "Không còn nợ phải trả";
+                lbl_FormTrongMoTa.Text = "Tất cả thương lái / hộ nuôi đều đã thanh toán hết công nợ.";
+            }
         }
         else
         {
-            lbl_FormTrongTieuDe.Text = khongCoTuKhoa
-                ? "Không còn nợ phải trả"
-                : "Không tìm thấy nhà cung cấp";
-            lbl_FormTrongMoTa.Text = khongCoTuKhoa
-                ? "Tất cả thương lái / hộ nuôi đều đã thanh toán hết công nợ."
-                : "Không có nhà cung cấp còn nợ khớp với từ khóa đang tìm.";
+            bd_EmptyIconGachNo.Background = PrimaryBlueSoftBg;
+            lbl_EmptyIconGachNo.Text = "!";
+            lbl_EmptyIconGachNo.Foreground = PrimaryBlueBrush;
+            btn_EmptyActionGachNo.Content = "Xóa từ khóa tìm kiếm";
+
+            lbl_FormTrongTieuDe.Text = _cheDoThuKhach
+                ? "Không tìm thấy khách hàng phù hợp"
+                : "Không tìm thấy nhà cung cấp phù hợp";
+            lbl_FormTrongMoTa.Text = $"Không có đối tác còn nợ khớp với từ khóa \"{txt_TimDoiTacNo.Text.Trim()}\".";
         }
     }
 
@@ -508,8 +503,8 @@ public partial class ucCongNoThuChi : UserControl
                 return;
             }
 
-            pnl_FormNoTrong.Visibility = Visibility.Collapsed;
-            pnl_FormGachNo.Visibility = Visibility.Visible;
+            bd_GachNoEmpty.Visibility = Visibility.Collapsed;
+            grd_GachNoContent.Visibility = Visibility.Visible;
             pnl_TienIchNcc.Visibility = Visibility.Collapsed;
 
             string nhom = _khDangChon.LoaiKhachHang == CustomerTypes.DaiLy
@@ -532,8 +527,8 @@ public partial class ucCongNoThuChi : UserControl
                 return;
             }
 
-            pnl_FormNoTrong.Visibility = Visibility.Collapsed;
-            pnl_FormGachNo.Visibility = Visibility.Visible;
+            bd_GachNoEmpty.Visibility = Visibility.Collapsed;
+            grd_GachNoContent.Visibility = Visibility.Visible;
 
             bool coStk = !string.IsNullOrWhiteSpace(_nccDangChon.SoTaiKhoan);
             bool coNganHang = !string.IsNullOrWhiteSpace(_nccDangChon.NganHang);
@@ -1034,20 +1029,18 @@ public partial class ucCongNoThuChi : UserControl
             // Danh sách sắp xếp mới nhất trước (MaSCN DESC)
             decimal dauKy = _dsSoCongNoHienThi[^1].DuNoTruoc;
             decimal cuoiKy = _dsSoCongNoHienThi[0].DuNoSau;
-            lbl_SoNoKpi1Nhan.Text = "Nợ đầu kỳ đang lọc";
+            lbl_SoNoKpi1Nhan.Text = "Đầu kỳ:";
             lbl_SoNoKpi1GiaTri.Text = $"{dauKy:N0} VNĐ";
-            lbl_SoNoKpi4Nhan.Text = "Dư nợ cuối kỳ";
+            pnl_SoNoKpi4.Visibility = Visibility.Visible;
+            lbl_SoNoKpi4Nhan.Text = "Cuối kỳ:";
             lbl_SoNoKpi4GiaTri.Text = $"{cuoiKy:N0} VNĐ";
             lbl_SoNoKpi4GiaTri.Foreground = cuoiKy > 0m ? AmberStrongBrush : GreenStrongBrush;
         }
         else
         {
-            decimal bienDongRong = tongTang - tongGiam;
-            lbl_SoNoKpi1Nhan.Text = "Số bút toán hiển thị";
+            lbl_SoNoKpi1Nhan.Text = "Số bút toán:";
             lbl_SoNoKpi1GiaTri.Text = $"{_dsSoCongNoHienThi.Count:N0} dòng";
-            lbl_SoNoKpi4Nhan.Text = "Biến động ròng (Tăng − Giảm)";
-            lbl_SoNoKpi4GiaTri.Text = bienDongRong > 0m ? $"+{bienDongRong:N0} VNĐ" : $"{bienDongRong:N0} VNĐ";
-            lbl_SoNoKpi4GiaTri.Foreground = bienDongRong > 0m ? RedStrongBrush : (bienDongRong < 0m ? GreenStrongBrush : DarkTextBrush);
+            pnl_SoNoKpi4.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -1094,7 +1087,19 @@ public partial class ucCongNoThuChi : UserControl
 
     private void btn_ModeThuKH_Click(object sender, RoutedEventArgs e) => ChuyenCheDoGachNo(laThuKhach: true);
     private void btn_ModeChiNCC_Click(object sender, RoutedEventArgs e) => ChuyenCheDoGachNo(laThuKhach: false);
-    private void btn_MoSoQuyTuTrong_Click(object sender, RoutedEventArgs e) => tab_CongNo.SelectedIndex = 1;
+
+    private void btn_EmptyActionGachNo_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(txt_TimDoiTacNo.Text))
+        {
+            txt_TimDoiTacNo.Text = string.Empty;
+            FocusControl(txt_TimDoiTacNo);
+        }
+        else
+        {
+            tab_CongNo.SelectedIndex = 1;
+        }
+    }
 
     private void txt_TimDoiTacNo_TextChanged(object sender, TextChangedEventArgs e)
     {

@@ -16,13 +16,10 @@ namespace GUI.Views;
 
 public partial class ucBaoCao : UserControl
 {
-    private static readonly SolidColorBrush GreenBgBrush = Freeze(240, 253, 244);
-    private static readonly SolidColorBrush GreenBorderBrush = Freeze(187, 247, 208);
     private static readonly SolidColorBrush GreenTitleBrush = Freeze(21, 128, 61);
     private static readonly SolidColorBrush GreenAccentBrush = Freeze(22, 163, 74);
 
     private static readonly SolidColorBrush RedBgBrush = Freeze(254, 242, 242);
-    private static readonly SolidColorBrush RedBorderBrush = Freeze(254, 202, 202);
     private static readonly SolidColorBrush RedTitleBrush = Freeze(220, 38, 38);
     private static readonly SolidColorBrush RedDescBrush = Freeze(153, 27, 27);
 
@@ -182,8 +179,7 @@ public partial class ucBaoCao : UserControl
         lbl_KpiBienLai.Text = $"Biên lãi: {bienLai:0.0}%";
 
         bool coLai = tongLN >= 0m;
-        bd_KpiLoiNhuan.Background = coLai ? GreenBgBrush : RedBgBrush;
-        bd_KpiLoiNhuan.BorderBrush = coLai ? GreenBorderBrush : RedBorderBrush;
+        bd_KpiLoiNhuan.Background = coLai ? Brushes.Transparent : RedBgBrush;
         lbl_KpiLoiNhuan.Foreground = coLai ? GreenAccentBrush : RedTitleBrush;
         lbl_KpiBienLai.Foreground = coLai ? GreenTitleBrush : RedDescBrush;
 

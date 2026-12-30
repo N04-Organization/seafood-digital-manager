@@ -64,50 +64,39 @@
                     ItemContainerStyle="{StaticResource CleanTabItemStyle}"
                     SelectionChanged="tab_CongNo_SelectionChanged">
 
-            <!-- ==================== TAB 1: GẠCH NỢ HAI CHIỀU (MASTER–DETAIL) ==================== -->
+            <!-- ==================== TAB 1: GẠCH NỢ HAI CHIỀU (MASTER–DETAIL THẲNG HÀNG) ==================== -->
             <TabItem x:Name="tab_GachNo" Header="Gạch nợ hai chiều">
                 <Grid Margin="18,14">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.38*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="1*" MinWidth="370" />
-                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="12" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
-                    <!-- CỘT TRÁI: DANH SÁCH ĐỐI TÁC CÒN NỢ -->
-                    <Grid Grid.Column="0">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="10" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="10" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
+                    <!-- Thanh công cụ chung toàn chiều ngang (2 khung bên dưới thẳng tắp đỉnh & đáy) -->
+                    <DockPanel Grid.Row="0" LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Button x:Name="btn_ModeThuKH"
+                                    Content="Thu nợ Khách hàng (0)"
+                                    Tag="Active"
+                                    Style="{StaticResource FilterChipButtonStyle}"
+                                    Margin="0,0,8,0"
+                                    Click="btn_ModeThuKH_Click" />
+                            <Button x:Name="btn_ModeChiNCC"
+                                    Content="Trả nợ NCC (0)"
+                                    Style="{StaticResource FilterChipButtonStyle}"
+                                    Click="btn_ModeChiNCC_Click" />
+                        </StackPanel>
 
-                        <!-- Chuyển chế độ Thu KH / Trả NCC kèm tổng dư nợ + Làm mới -->
-                        <DockPanel Grid.Row="0" LastChildFill="False">
-                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="btn_ModeThuKH"
-                                        Content="Thu nợ Khách hàng (0)"
-                                        Tag="Active"
-                                        Style="{StaticResource FilterChipButtonStyle}"
-                                        Margin="0,0,8,0"
-                                        Click="btn_ModeThuKH_Click" />
-                                <Button x:Name="btn_ModeChiNCC"
-                                        Content="Trả nợ Nhà cung cấp (0)"
-                                        Style="{StaticResource FilterChipButtonStyle}"
-                                        Click="btn_ModeChiNCC_Click" />
-                            </StackPanel>
+                        <Button x:Name="btn_LamMoiGachNo"
+                                DockPanel.Dock="Right"
+                                Content="Làm mới"
+                                Height="32"
+                                Margin="10,0,0,0"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Click="btn_LamMoiGachNo_Click" />
 
-                            <Button x:Name="btn_LamMoiGachNo"
-                                    DockPanel.Dock="Right"
-                                    Content="Làm mới"
-                                    Height="32"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    Click="btn_LamMoiGachNo_Click" />
-                        </DockPanel>
-
-                        <!-- Ô tìm kiếm -->
-                        <Border Grid.Row="2" Height="34" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
+                        <Border Height="32" MinWidth="220" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
                             <Grid VerticalAlignment="Center">
                                 <TextBlock x:Name="lbl_PlaceholderTimDoiTacNo"
                                            Text="Tìm khách hàng còn nợ theo tên, SĐT..."
@@ -124,346 +113,331 @@
                                          TextChanged="txt_TimDoiTacNo_TextChanged" />
                             </Grid>
                         </Border>
+                    </DockPanel>
 
-                        <!-- Danh sách Khách hàng / Nhà cung cấp -->
-                        <Border Grid.Row="4" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
-                            <Grid>
-                                <!-- Bảng Khách hàng còn nợ -->
-                                <DataGrid x:Name="dg_KhachNo"
-                                          Style="{StaticResource DashboardDataGridStyle}"
-                                          RowHeight="42"
-                                          RowStyle="{StaticResource CongNoRowHoverStyle}"
-                                          SelectionChanged="dg_KhachNo_SelectionChanged">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Khách hàng" Binding="{Binding TenKH}" Width="1.6*">
-                                            <DataGridTextColumn.ElementStyle>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                                    <Setter Property="ToolTip" Value="{Binding TenKH}" />
-                                                </Style>
-                                            </DataGridTextColumn.ElementStyle>
-                                        </DataGridTextColumn>
-                                        <DataGridTemplateColumn Header="Nhóm" Width="96" HeaderStyle="{StaticResource CenterHeaderStyle}">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <Border Background="#F1F5F9" CornerRadius="4" Padding="8,2" HorizontalAlignment="Center">
-                                                        <TextBlock Text="{Binding LoaiHienThi}" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" />
-                                                    </Border>
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Số điện thoại" Binding="{Binding SoDienThoai}" Width="112">
-                                            <DataGridTextColumn.ElementStyle>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
-                                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                                                </Style>
-                                            </DataGridTextColumn.ElementStyle>
-                                        </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Dư nợ phải thu (VNĐ)" Binding="{Binding DuNoPhaiThu, StringFormat={}{0:N0}}" MinWidth="150" Width="Auto" HeaderStyle="{StaticResource RightHeaderStyle}">
-                                            <DataGridTextColumn.ElementStyle>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
-                                                    <Setter Property="HorizontalAlignment" Value="Right" />
-                                                    <Setter Property="FontWeight" Value="Bold" />
-                                                    <Setter Property="Foreground" Value="#D97706" />
-                                                </Style>
-                                            </DataGridTextColumn.ElementStyle>
-                                        </DataGridTextColumn>
-                                    </DataGrid.Columns>
-                                </DataGrid>
-
-                                <!-- Bảng Nhà cung cấp còn nợ -->
-                                <DataGrid x:Name="dg_NccNo"
-                                          Visibility="Collapsed"
-                                          Style="{StaticResource DashboardDataGridStyle}"
-                                          RowHeight="42"
-                                          RowStyle="{StaticResource CongNoRowHoverStyle}"
-                                          SelectionChanged="dg_NccNo_SelectionChanged">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Nhà cung cấp" Binding="{Binding TenNCC}" Width="1.45*">
-                                            <DataGridTextColumn.ElementStyle>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                                    <Setter Property="ToolTip" Value="{Binding TenNCC}" />
-                                                </Style>
-                                            </DataGridTextColumn.ElementStyle>
-                                        </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Tài khoản ngân hàng" Binding="{Binding TaiKhoanHienThi}" Width="1.3*">
-                                            <DataGridTextColumn.ElementStyle>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                                    <Setter Property="ToolTip" Value="{Binding TaiKhoanHienThi}" />
-                                                </Style>
-                                            </DataGridTextColumn.ElementStyle>
-                                        </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Dư nợ phải trả (VNĐ)" Binding="{Binding DuNoPhaiTra, StringFormat={}{0:N0}}" MinWidth="150" Width="Auto" HeaderStyle="{StaticResource RightHeaderStyle}">
-                                            <DataGridTextColumn.ElementStyle>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
-                                                    <Setter Property="HorizontalAlignment" Value="Right" />
-                                                    <Setter Property="FontWeight" Value="Bold" />
-                                                    <Setter Property="Foreground" Value="#DC2626" />
-                                                </Style>
-                                            </DataGridTextColumn.ElementStyle>
-                                        </DataGridTextColumn>
-                                    </DataGrid.Columns>
-                                </DataGrid>
-
-                                <!-- Trạng thái trống danh sách -->
-                                <Border x:Name="bd_TrongDoiTacNo"
-                                        Background="#FAFCFF"
-                                        Visibility="Collapsed"
-                                        IsHitTestVisible="False">
-                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <TextBlock x:Name="lbl_TrongDoiTacNo"
-                                                   Text="Hiện không có khách hàng nào còn dư nợ phải thu."
-                                                   FontSize="13.5"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                                   HorizontalAlignment="Center" />
-                                        <TextBlock x:Name="lbl_TrongDoiTacNoPhu"
-                                                   Text="Mọi giao dịch công nợ đã được thanh toán đầy đủ."
-                                                   FontSize="12"
-                                                   Foreground="#94A3B8"
-                                                   Margin="0,4,0,0"
-                                                   HorizontalAlignment="Center" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </Border>
-                    </Grid>
-
-                    <!-- CỘT PHẢI: KHUNG LẬP PHIẾU DUY NHẤT -->
-                    <Border x:Name="bd_FormContainer"
-                            Grid.Column="2"
-                            Background="#FFFFFF"
-                            BorderBrush="{StaticResource BorderLightBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            ClipToBounds="True">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="3.5" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <!-- Vạch màu ngữ nghĩa mảnh trên đỉnh card (Xanh dương = Thu KH, Xanh lá = Trả NCC) -->
-                            <Border x:Name="bd_FormTopAccent" Grid.Row="0" Background="{StaticResource PrimaryBlueBrush}" />
-
-                            <!-- Empty state khi không có đối tác còn nợ (thay vì hiển thị form mờ chiếm chỗ) -->
-                            <StackPanel x:Name="pnl_FormNoTrong"
-                                        Grid.Row="1"
-                                        Visibility="Collapsed"
-                                        VerticalAlignment="Center"
-                                        HorizontalAlignment="Center"
-                                        Margin="28">
-                                <Border Width="44" Height="44" CornerRadius="22" Background="#F0FDF4" HorizontalAlignment="Center" Margin="0,0,0,12">
-                                    <TextBlock Text="✓" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SuccessStrongBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <!-- Nội dung chính: 1 Empty State duy nhất khi trống | 2 cột thẳng hàng khi có dữ liệu -->
+                    <Grid Grid.Row="2">
+                        <!-- Trạng thái trống duy nhất toàn khung (không lặp 2 hộp trống cạnh nhau) -->
+                        <Border x:Name="bd_GachNoEmpty"
+                                Background="#FFFFFF"
+                                BorderBrush="{StaticResource BorderLightBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Visibility="Collapsed">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Margin="24">
+                                <Border x:Name="bd_EmptyIconGachNo" Width="46" Height="46" CornerRadius="23" Background="#F0FDF4" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                    <TextBlock x:Name="lbl_EmptyIconGachNo" Text="✓" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SuccessStrongBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <TextBlock x:Name="lbl_FormTrongTieuDe"
-                                           Text="Không có công nợ cần xử lý"
-                                           FontSize="15"
+                                           Text="Không còn nợ phải thu"
+                                           FontSize="15.5"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource TextPrimaryBrush}"
                                            HorizontalAlignment="Center" />
                                 <TextBlock x:Name="lbl_FormTrongMoTa"
-                                           Text="Tất cả đối tác trong danh mục này đều đã thanh toán hết dư nợ."
+                                           Text="Tất cả khách hàng đã thanh toán hết công nợ. Bạn có thể xem lại chứng từ ở Sổ quỹ."
                                            FontSize="12.5"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            TextWrapping="Wrap"
                                            TextAlignment="Center"
                                            Margin="0,6,0,16" />
-                                <Button x:Name="btn_MoSoQuyTuTrong"
+                                <Button x:Name="btn_EmptyActionGachNo"
                                         Content="Xem Sổ quỹ &amp; Chứng từ"
                                         Height="32"
                                         HorizontalAlignment="Center"
                                         Style="{StaticResource SecondaryButtonStyle}"
-                                        Click="btn_MoSoQuyTuTrong_Click" />
+                                        Click="btn_EmptyActionGachNo_Click" />
                             </StackPanel>
+                        </Border>
 
-                            <!-- Form lập phiếu khi đã chọn đối tác -->
-                            <ScrollViewer x:Name="pnl_FormGachNo"
-                                          Grid.Row="1"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel Margin="18,16">
-                                    <!-- Nhãn loại phiếu + Tên đối tác -->
-                                    <Border x:Name="bd_LoaiPhieuBadge"
-                                            Background="#EFF6FF"
-                                            CornerRadius="4"
-                                            Padding="8,3"
-                                            HorizontalAlignment="Left"
-                                            Margin="0,0,0,8">
-                                        <TextBlock x:Name="lbl_LoaiPhieuBadge"
-                                                   Text="PHIẾU THU NỢ KHÁCH HÀNG"
-                                                   FontSize="11"
-                                                   FontWeight="Bold"
-                                                   Foreground="{StaticResource PrimaryBlueBrush}" />
-                                    </Border>
+                        <!-- Bố cục 2 cột thẳng hàng khi có đối tác còn nợ -->
+                        <Grid x:Name="grd_GachNoContent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.45*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="1*" MinWidth="370" />
+                            </Grid.ColumnDefinitions>
 
-                                    <TextBlock x:Name="lbl_TenDoiTacChon"
-                                               Text="Chưa chọn đối tác"
-                                               FontSize="16"
-                                               FontWeight="Bold"
-                                               Foreground="#0F172A"
-                                               TextWrapping="Wrap" />
+                            <!-- CỘT TRÁI: DANH SÁCH ĐỐI TÁC CÒN NỢ -->
+                            <Border Grid.Column="0" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                                <Grid>
+                                    <!-- Bảng Khách hàng còn nợ -->
+                                    <DataGrid x:Name="dg_KhachNo"
+                                              Style="{StaticResource DashboardDataGridStyle}"
+                                              RowHeight="42"
+                                              RowStyle="{StaticResource CongNoRowHoverStyle}"
+                                              SelectionChanged="dg_KhachNo_SelectionChanged">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Khách hàng" Binding="{Binding TenKH}" Width="1.6*">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                        <Setter Property="ToolTip" Value="{Binding TenKH}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTemplateColumn Header="Nhóm" Width="96" HeaderStyle="{StaticResource CenterHeaderStyle}">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="#F1F5F9" CornerRadius="4" Padding="8,2" HorizontalAlignment="Center">
+                                                            <TextBlock Text="{Binding LoaiHienThi}" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="Số điện thoại" Binding="{Binding SoDienThoai}" Width="112">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
+                                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTextColumn Header="Dư nợ phải thu (VNĐ)" Binding="{Binding DuNoPhaiThu, StringFormat={}{0:N0}}" MinWidth="150" Width="Auto" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
+                                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                        <Setter Property="Foreground" Value="#D97706" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
 
-                                    <TextBlock x:Name="lbl_ThongTinPhuDoiTac"
-                                               Text="—"
-                                               FontSize="12"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
-                                               TextWrapping="Wrap"
-                                               Margin="0,3,0,0" />
+                                    <!-- Bảng Nhà cung cấp còn nợ -->
+                                    <DataGrid x:Name="dg_NccNo"
+                                              Visibility="Collapsed"
+                                              Style="{StaticResource DashboardDataGridStyle}"
+                                              RowHeight="42"
+                                              RowStyle="{StaticResource CongNoRowHoverStyle}"
+                                              SelectionChanged="dg_NccNo_SelectionChanged">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Nhà cung cấp" Binding="{Binding TenNCC}" Width="1.45*">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                        <Setter Property="ToolTip" Value="{Binding TenNCC}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTextColumn Header="Tài khoản ngân hàng" Binding="{Binding TaiKhoanHienThi}" Width="1.3*">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                        <Setter Property="ToolTip" Value="{Binding TaiKhoanHienThi}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTextColumn Header="Dư nợ phải trả (VNĐ)" Binding="{Binding DuNoPhaiTra, StringFormat={}{0:N0}}" MinWidth="150" Width="Auto" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
+                                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                        <Setter Property="Foreground" Value="#DC2626" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
+                            </Border>
 
-                                    <!-- Tiện ích chuyển khoản nhanh cho NCC (chỉ hiện khi Trả nợ NCC có STK) -->
-                                    <StackPanel x:Name="pnl_TienIchNcc"
-                                                Orientation="Horizontal"
-                                                Visibility="Collapsed"
-                                                Margin="0,8,0,0">
-                                        <Button x:Name="btn_CopyStkNcc"
-                                                Content="Sao chép STK"
-                                                Style="{StaticResource RowActionButtonStyle}"
-                                                Margin="0,0,6,0"
-                                                Click="btn_CopyStkNcc_Click" />
-                                        <Button x:Name="btn_QrTraNcc"
-                                                Content="Mã QR chuyển khoản"
-                                                Style="{StaticResource RowActionButtonStyle}"
-                                                Click="btn_QrTraNcc_Click" />
-                                    </StackPanel>
-
-                                    <!-- Hộp hiển thị Dư nợ hiện tại -->
-                                    <Border Background="#F8FAFC"
-                                            BorderBrush="{StaticResource BorderLightBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Padding="12,10"
-                                            Margin="0,14,0,14">
-                                        <DockPanel>
-                                            <TextBlock x:Name="lbl_DuNoHienTai"
-                                                       DockPanel.Dock="Right"
-                                                       Text="0 VNĐ"
-                                                       FontSize="16"
+                            <!-- CỘT PHẢI: KHUNG LẬP PHIẾU DUY NHẤT (bo góc phẳng, đồng bộ viền) -->
+                            <Border Grid.Column="2"
+                                    Background="#FFFFFF"
+                                    BorderBrush="{StaticResource BorderLightBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8">
+                                <ScrollViewer x:Name="pnl_FormGachNo"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Margin="18,16">
+                                        <!-- Nhãn loại phiếu + Tên đối tác -->
+                                        <Border x:Name="bd_LoaiPhieuBadge"
+                                                Background="#EFF6FF"
+                                                CornerRadius="4"
+                                                Padding="8,3"
+                                                HorizontalAlignment="Left"
+                                                Margin="0,0,0,8">
+                                            <TextBlock x:Name="lbl_LoaiPhieuBadge"
+                                                       Text="PHIẾU THU NỢ KHÁCH HÀNG"
+                                                       FontSize="11"
                                                        FontWeight="Bold"
-                                                       Foreground="#D97706"
-                                                       Style="{StaticResource TabularTextStyle}"
-                                                       VerticalAlignment="Center" />
-                                            <TextBlock x:Name="lbl_NhanDuNoHienTai"
-                                                       Text="Dư nợ phải thu hiện tại"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                                       VerticalAlignment="Center" />
-                                        </DockPanel>
-                                    </Border>
+                                                       Foreground="{StaticResource PrimaryBlueBrush}" />
+                                        </Border>
 
-                                    <!-- Nhập số tiền (auto-format dấu phẩy hàng nghìn realtime) -->
-                                    <TextBlock x:Name="lbl_NhanSoTien" Text="Số tiền thu (VNĐ) *" Style="{StaticResource FormLabelStyle}" />
-                                    <TextBox x:Name="txt_SoTienGachNo"
-                                             Style="{StaticResource CleanFormTextBoxStyle}"
-                                             Height="38"
-                                             FontSize="15.5"
-                                             FontWeight="Bold"
-                                             HorizontalContentAlignment="Right"
-                                             MaxLength="20"
-                                             PreviewTextInput="SoTien_PreviewTextInput"
-                                             TextChanged="txt_SoTienGachNo_TextChanged" />
+                                        <TextBlock x:Name="lbl_TenDoiTacChon"
+                                                   Text="Chưa chọn đối tác"
+                                                   FontSize="16"
+                                                   FontWeight="Bold"
+                                                   Foreground="#0F172A"
+                                                   TextWrapping="Wrap" />
 
-                                    <!-- Chip chọn nhanh tỷ lệ + Xem trước dư nợ còn lại -->
-                                    <DockPanel Margin="0,8,0,14">
-                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                                            <Button x:Name="btn_Chon25"
-                                                    Content="25%"
-                                                    Height="26"
-                                                    Padding="9,0"
-                                                    FontSize="11.5"
-                                                    Margin="0,0,5,0"
-                                                    Style="{StaticResource FilterChipButtonStyle}"
-                                                    Click="btn_Chon25_Click" />
-                                            <Button x:Name="btn_Chon50"
-                                                    Content="50%"
-                                                    Height="26"
-                                                    Padding="9,0"
-                                                    FontSize="11.5"
-                                                    Margin="0,0,5,0"
-                                                    Style="{StaticResource FilterChipButtonStyle}"
-                                                    Click="btn_Chon50_Click" />
-                                            <Button x:Name="btn_ChonHet"
-                                                    Content="Thu hết"
-                                                    Height="26"
-                                                    Padding="10,0"
-                                                    FontSize="11.5"
-                                                    Style="{StaticResource FilterChipButtonStyle}"
-                                                    Click="btn_ChonHet_Click" />
+                                        <TextBlock x:Name="lbl_ThongTinPhuDoiTac"
+                                                   Text="—"
+                                                   FontSize="12"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,3,0,0" />
+
+                                        <!-- Tiện ích chuyển khoản nhanh cho NCC (chỉ hiện khi Trả nợ NCC có STK) -->
+                                        <StackPanel x:Name="pnl_TienIchNcc"
+                                                    Orientation="Horizontal"
+                                                    Visibility="Collapsed"
+                                                    Margin="0,8,0,0">
+                                            <Button x:Name="btn_CopyStkNcc"
+                                                    Content="Sao chép STK"
+                                                    Style="{StaticResource RowActionButtonStyle}"
+                                                    Margin="0,0,6,0"
+                                                    Click="btn_CopyStkNcc_Click" />
+                                            <Button x:Name="btn_QrTraNcc"
+                                                    Content="Mã QR chuyển khoản"
+                                                    Style="{StaticResource RowActionButtonStyle}"
+                                                    Click="btn_QrTraNcc_Click" />
                                         </StackPanel>
 
-                                        <TextBlock x:Name="lbl_DuNoConLai"
-                                                   DockPanel.Dock="Right"
-                                                   Text="Còn lại: 0 VNĐ"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="{StaticResource SuccessStrongBrush}"
-                                                   Style="{StaticResource TabularTextStyle}"
-                                                   VerticalAlignment="Center" />
-                                    </DockPanel>
+                                        <!-- Hộp hiển thị Dư nợ hiện tại -->
+                                        <Border Background="#F8FAFC"
+                                                BorderBrush="{StaticResource BorderLightBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="12,10"
+                                                Margin="0,14,0,14">
+                                            <DockPanel>
+                                                <TextBlock x:Name="lbl_DuNoHienTai"
+                                                           DockPanel.Dock="Right"
+                                                           Text="0 VNĐ"
+                                                           FontSize="16"
+                                                           FontWeight="Bold"
+                                                           Foreground="#D97706"
+                                                           Style="{StaticResource TabularTextStyle}"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock x:Name="lbl_NhanDuNoHienTai"
+                                                           Text="Dư nợ phải thu hiện tại"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                                           VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Border>
 
-                                    <!-- Hình thức thanh toán (2 chip chọn trực tiếp 1 click) -->
-                                    <TextBlock x:Name="lbl_NhanHinhThuc" Text="Hình thức thu *" Style="{StaticResource FormLabelStyle}" />
-                                    <UniformGrid Columns="2" Margin="0,0,0,14">
-                                        <Button x:Name="btn_HtttTienMat"
-                                                Content="Tiền mặt"
-                                                Tag="Active"
-                                                Height="34"
-                                                Margin="0,0,6,0"
-                                                Style="{StaticResource FilterChipButtonStyle}"
-                                                Click="btn_HtttTienMat_Click" />
-                                        <Button x:Name="btn_HtttChuyenKhoan"
-                                                Content="VietQR (Chuyển khoản)"
-                                                Height="34"
-                                                Style="{StaticResource FilterChipButtonStyle}"
-                                                Click="btn_HtttChuyenKhoan_Click" />
-                                    </UniformGrid>
+                                        <!-- Nhập số tiền (auto-format dấu phẩy hàng nghìn realtime) -->
+                                        <TextBlock x:Name="lbl_NhanSoTien" Text="Số tiền thu (VNĐ) *" Style="{StaticResource FormLabelStyle}" />
+                                        <TextBox x:Name="txt_SoTienGachNo"
+                                                 Style="{StaticResource CleanFormTextBoxStyle}"
+                                                 Height="38"
+                                                 FontSize="15.5"
+                                                 FontWeight="Bold"
+                                                 HorizontalContentAlignment="Right"
+                                                 MaxLength="20"
+                                                 PreviewTextInput="SoTien_PreviewTextInput"
+                                                 TextChanged="txt_SoTienGachNo_TextChanged" />
 
-                                    <!-- Ghi chú -->
-                                    <TextBlock x:Name="lbl_NhanGhiChu" Text="Ghi chú phiếu thu" Style="{StaticResource FormLabelStyle}" />
-                                    <TextBox x:Name="txt_GhiChuGachNo"
-                                             Style="{StaticResource CleanFormTextBoxStyle}"
-                                             MaxLength="280"
-                                             Margin="0,0,0,12" />
+                                        <!-- Chip chọn nhanh tỷ lệ + Xem trước dư nợ còn lại -->
+                                        <DockPanel Margin="0,8,0,14">
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                                <Button x:Name="btn_Chon25"
+                                                        Content="25%"
+                                                        Height="26"
+                                                        Padding="9,0"
+                                                        FontSize="11.5"
+                                                        Margin="0,0,5,0"
+                                                        Style="{StaticResource FilterChipButtonStyle}"
+                                                        Click="btn_Chon25_Click" />
+                                                <Button x:Name="btn_Chon50"
+                                                        Content="50%"
+                                                        Height="26"
+                                                        Padding="9,0"
+                                                        FontSize="11.5"
+                                                        Margin="0,0,5,0"
+                                                        Style="{StaticResource FilterChipButtonStyle}"
+                                                        Click="btn_Chon50_Click" />
+                                                <Button x:Name="btn_ChonHet"
+                                                        Content="Thu hết"
+                                                        Height="26"
+                                                        Padding="10,0"
+                                                        FontSize="11.5"
+                                                        Style="{StaticResource FilterChipButtonStyle}"
+                                                        Click="btn_ChonHet_Click" />
+                                            </StackPanel>
 
-                                    <!-- Tùy chọn in ngay để rút gọn bước xác nhận -->
-                                    <CheckBox x:Name="chk_InNgaySauLuu"
-                                              Content="In phiếu ngay sau khi lập thành công"
-                                              FontSize="12"
-                                              Foreground="{StaticResource TextSecondaryBrush}"
-                                              VerticalContentAlignment="Center"
-                                              Margin="0,0,0,16" />
+                                            <TextBlock x:Name="lbl_DuNoConLai"
+                                                       DockPanel.Dock="Right"
+                                                       Text="Còn lại: 0 VNĐ"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource SuccessStrongBrush}"
+                                                       Style="{StaticResource TabularTextStyle}"
+                                                       VerticalAlignment="Center" />
+                                        </DockPanel>
 
-                                    <!-- Nút hành động chính -->
-                                    <DockPanel LastChildFill="False">
-                                        <Button x:Name="btn_XemQrThuNo"
-                                                DockPanel.Dock="Left"
-                                                Content="Hiện mã VietQR"
-                                                Height="36"
-                                                Visibility="Collapsed"
-                                                Style="{StaticResource SecondaryButtonStyle}"
-                                                Click="btn_XemQrThuNo_Click" />
-                                        <Button x:Name="btn_LapPhieuGachNo"
-                                                DockPanel.Dock="Right"
-                                                Content="Lập phiếu thu nợ"
-                                                Height="36"
-                                                Padding="20,0"
-                                                Style="{StaticResource PrimaryButtonStyle}"
-                                                Click="btn_LapPhieuGachNo_Click" />
-                                    </DockPanel>
-                                </StackPanel>
-                            </ScrollViewer>
+                                        <!-- Hình thức thanh toán (2 chip chọn trực tiếp 1 click) -->
+                                        <TextBlock x:Name="lbl_NhanHinhThuc" Text="Hình thức thu *" Style="{StaticResource FormLabelStyle}" />
+                                        <Grid Margin="0,0,0,14">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="btn_HtttTienMat"
+                                                    Grid.Column="0"
+                                                    Content="Tiền mặt"
+                                                    Tag="Active"
+                                                    Height="34"
+                                                    Style="{StaticResource FilterChipButtonStyle}"
+                                                    Click="btn_HtttTienMat_Click" />
+                                            <Button x:Name="btn_HtttChuyenKhoan"
+                                                    Grid.Column="2"
+                                                    Content="VietQR (Chuyển khoản)"
+                                                    Height="34"
+                                                    Style="{StaticResource FilterChipButtonStyle}"
+                                                    Click="btn_HtttChuyenKhoan_Click" />
+                                        </Grid>
+
+                                        <!-- Ghi chú -->
+                                        <TextBlock x:Name="lbl_NhanGhiChu" Text="Ghi chú phiếu thu" Style="{StaticResource FormLabelStyle}" />
+                                        <TextBox x:Name="txt_GhiChuGachNo"
+                                                 Style="{StaticResource CleanFormTextBoxStyle}"
+                                                 MaxLength="280"
+                                                 Margin="0,0,0,12" />
+
+                                        <!-- Tùy chọn in ngay để rút gọn bước xác nhận -->
+                                        <CheckBox x:Name="chk_InNgaySauLuu"
+                                                  Content="In phiếu ngay sau khi lập thành công"
+                                                  FontSize="12"
+                                                  Foreground="{StaticResource TextSecondaryBrush}"
+                                                  VerticalContentAlignment="Center"
+                                                  Margin="0,0,0,16" />
+
+                                        <!-- Nút hành động chính -->
+                                        <DockPanel LastChildFill="False">
+                                            <Button x:Name="btn_XemQrThuNo"
+                                                    DockPanel.Dock="Left"
+                                                    Content="Hiện mã VietQR"
+                                                    Height="36"
+                                                    Visibility="Collapsed"
+                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                    Click="btn_XemQrThuNo_Click" />
+                                            <Button x:Name="btn_LapPhieuGachNo"
+                                                    DockPanel.Dock="Right"
+                                                    Content="Lập phiếu thu nợ"
+                                                    Height="36"
+                                                    Padding="20,0"
+                                                    Style="{StaticResource PrimaryButtonStyle}"
+                                                    Click="btn_LapPhieuGachNo_Click" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
                         </Grid>
-                    </Border>
+                    </Grid>
                 </Grid>
             </TabItem>
 
-            <!-- ==================== TAB 2: SỔ QUỸ & PHIẾU THU/CHI (MASTER–DETAIL TRÁI/PHẢI) ==================== -->
+            <!-- ==================== TAB 2: SỔ QUỸ & PHIẾU THU/CHI (CHỨNG TỪ TRÁI 68% | NGÀY PHẢI 32%) ==================== -->
             <TabItem x:Name="tab_SoQuy" Header="Sổ quỹ &amp; Thu/Chi">
                 <Grid Margin="18,14">
                     <Grid.RowDefinitions>
@@ -474,7 +448,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <!-- Thanh chọn kỳ tự động tải (giống ucBaoCao, bỏ nút Tải sổ quỹ thừa) -->
+                    <!-- Thanh chọn kỳ tự động tải (đồng bộ viền DatePicker phẳng #E2E8F0) -->
                     <DockPanel Grid.Row="0" LastChildFill="False">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="btn_KyHomNay" Content="Hôm nay" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,6,0" Click="btn_KyHomNay_Click" />
@@ -482,13 +456,15 @@
                             <Button x:Name="btn_KyThangNay" Content="Tháng này" Tag="Active" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,6,0" Click="btn_KyThangNay_Click" />
                             <Button x:Name="btn_KyTatCa" Content="Tất cả" Style="{StaticResource FilterChipButtonStyle}" Margin="0,0,12,0" Click="btn_KyTatCa_Click" />
 
-                            <DatePicker x:Name="dp_SoQuyTu" Width="118" Height="32" Language="vi-VN" VerticalContentAlignment="Center" Margin="0,0,6,0"
+                            <DatePicker x:Name="dp_SoQuyTu" Width="118" Height="32" Language="vi-VN" VerticalContentAlignment="Center"
+                                        Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" Margin="0,0,6,0"
                                         ToolTip="Từ ngày (gõ nhanh 8 số ddMMyyyy)"
                                         DateValidationError="DatePicker_DateValidationError"
                                         SelectedDateChanged="DatePicker_SoQuy_SelectedDateChanged"
                                         PreviewKeyDown="DatePicker_PreviewKeyDown" />
                             <TextBlock Text="–" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
                             <DatePicker x:Name="dp_SoQuyDen" Width="118" Height="32" Language="vi-VN" VerticalContentAlignment="Center"
+                                        Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}"
                                         ToolTip="Đến ngày (gõ nhanh 8 số ddMMyyyy)"
                                         DateValidationError="DatePicker_DateValidationError"
                                         SelectedDateChanged="DatePicker_SoQuy_SelectedDateChanged"
@@ -504,135 +480,61 @@
                         </StackPanel>
                     </DockPanel>
 
-                    <!-- 4 thẻ KPI nền trắng chuẩn Enterprise (vạch nhấn mảnh bên trái, không nền pastel rực) -->
-                    <UniformGrid Grid.Row="2" Columns="4">
-                        <Border Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" Margin="0,0,10,0" ClipToBounds="True">
-                            <Grid>
-                                <Border Width="3.5" Background="{StaticResource PrimaryBlueBrush}" HorizontalAlignment="Left" />
-                                <StackPanel Margin="14,10,12,10">
-                                    <TextBlock Text="Thu tiền mặt" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock x:Name="lbl_TongThuTM" Text="0 VNĐ" FontSize="17.5" FontWeight="Bold" Foreground="#0F172A" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
-                                    <TextBlock x:Name="lbl_PhuThuTM" Text="Tạm giữ chờ duyệt: 0 VNĐ" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Style="{StaticResource TabularTextStyle}" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                    <!-- Thanh Tổng hợp liền khối (1 khung trắng bo góc, 4 cột Grid đều tuyệt đối từng pixel) -->
+                    <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="1" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="1" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="1" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                        <Border Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" Margin="0,0,10,0" ClipToBounds="True">
-                            <Grid>
-                                <Border Width="3.5" Background="{StaticResource DangerStrongBrush}" HorizontalAlignment="Left" />
-                                <StackPanel Margin="14,10,12,10">
-                                    <TextBlock Text="Chi tiền mặt" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock x:Name="lbl_TongChiTM" Text="0 VNĐ" FontSize="17.5" FontWeight="Bold" Foreground="#DC2626" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
-                                    <TextBlock x:Name="lbl_PhuChiCK" Text="Chi chuyển khoản: 0 VNĐ" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Style="{StaticResource TabularTextStyle}" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                            <StackPanel Grid.Column="0" Margin="16,10">
+                                <TextBlock Text="Thu tiền mặt" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="lbl_TongThuTM" Text="0 VNĐ" FontSize="17" FontWeight="Bold" Foreground="{StaticResource PrimaryBlueBrush}" Style="{StaticResource TabularTextStyle}" Margin="0,2,0,2" />
+                                <TextBlock x:Name="lbl_PhuThuTM" Text="Tiền mặt đã ghi nhận chính thức" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Style="{StaticResource TabularTextStyle}" />
+                            </StackPanel>
 
-                        <Border Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" Margin="0,0,10,0" ClipToBounds="True">
-                            <Grid>
-                                <Border Width="3.5" Background="{StaticResource SuccessStrongBrush}" HorizontalAlignment="Left" />
-                                <StackPanel Margin="14,10,12,10">
-                                    <TextBlock Text="Thu VietQR (Chuyển khoản)" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock x:Name="lbl_TongThuQR" Text="0 VNĐ" FontSize="17.5" FontWeight="Bold" Foreground="#15803D" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
-                                    <TextBlock x:Name="lbl_PhuVietQR" Text="Đã khớp sao kê toàn bộ" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Style="{StaticResource TabularTextStyle}" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                            <Border Grid.Column="1" Background="{StaticResource BorderLightBrush}" Margin="0,10" />
 
-                        <Border Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
-                            <Grid>
-                                <Border Width="3.5" Background="#0F172A" HorizontalAlignment="Left" />
-                                <StackPanel Margin="14,10,12,10">
-                                    <TextBlock Text="Chênh lệch thực tế trong két" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock x:Name="lbl_TongChenhLechKet" Text="0 VNĐ" FontSize="17.5" FontWeight="Bold" Foreground="#0F172A" Style="{StaticResource TabularTextStyle}" Margin="0,3,0,2" />
-                                    <TextBlock Text="Thu TM − Chi TM + TM tạm giữ" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </UniformGrid>
+                            <StackPanel Grid.Column="2" Margin="16,10">
+                                <TextBlock Text="Chi tiền mặt" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="lbl_TongChiTM" Text="0 VNĐ" FontSize="17" FontWeight="Bold" Foreground="#DC2626" Style="{StaticResource TabularTextStyle}" Margin="0,2,0,2" />
+                                <TextBlock x:Name="lbl_PhuChiCK" Text="Chi chuyển khoản: 0 VNĐ" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Style="{StaticResource TabularTextStyle}" />
+                            </StackPanel>
 
-                    <!-- Master–Detail 2 cột Trái (Sổ quỹ theo ngày) | Phải (Chứng từ chi tiết) -->
+                            <Border Grid.Column="3" Background="{StaticResource BorderLightBrush}" Margin="0,10" />
+
+                            <StackPanel Grid.Column="4" Margin="16,10">
+                                <TextBlock Text="Thu VietQR (Chuyển khoản)" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="lbl_TongThuQR" Text="0 VNĐ" FontSize="17" FontWeight="Bold" Foreground="#15803D" Style="{StaticResource TabularTextStyle}" Margin="0,2,0,2" />
+                                <TextBlock x:Name="lbl_PhuVietQR" Text="Đã khớp sao kê ngân hàng" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Style="{StaticResource TabularTextStyle}" />
+                            </StackPanel>
+
+                            <Border Grid.Column="5" Background="{StaticResource BorderLightBrush}" Margin="0,10" />
+
+                            <StackPanel Grid.Column="6" Margin="16,10">
+                                <TextBlock Text="Chênh lệch thực tế trong két" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="lbl_TongChenhLechKet" Text="0 VNĐ" FontSize="17" FontWeight="Bold" Foreground="#0F172A" Style="{StaticResource TabularTextStyle}" Margin="0,2,0,2" />
+                                <TextBlock Text="Thu TM − Chi TM + TM tạm giữ" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Master–Detail 2 cột: Trái 68% (Chứng từ chính) | Phải 32% (Sổ quỹ theo ngày gọn) -->
                     <Grid Grid.Row="4">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="0.82*" MinWidth="360" />
+                            <ColumnDefinition Width="2.1*" />
                             <ColumnDefinition Width="14" />
-                            <ColumnDefinition Width="1.28*" />
+                            <ColumnDefinition Width="1*" MinWidth="345" MaxWidth="440" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- CỘT TRÁI: SỔ QUỸ THEO NGÀY (Click ngày lọc chứng từ bên phải) -->
+                        <!-- CỘT TRÁI (68%): CHI TIẾT CHỨNG TỪ THU / CHI -->
                         <Grid Grid.Column="0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="8" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <DockPanel Grid.Row="0" MinHeight="30">
-                                <TextBlock DockPanel.Dock="Right" Text="Đơn vị: VNĐ" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" />
-                                <TextBlock Text="Sổ quỹ theo ngày" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" />
-                            </DockPanel>
-
-                            <Border Grid.Row="2" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
-                                <Grid>
-                                    <DataGrid x:Name="dg_SoQuyNgay"
-                                              Style="{StaticResource DashboardDataGridStyle}"
-                                              RowHeight="40"
-                                              RowStyle="{StaticResource CongNoRowHoverStyle}"
-                                              SelectionChanged="dg_SoQuyNgay_SelectionChanged">
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Ngày" Binding="{Binding NgayHienThi}" Width="92" HeaderStyle="{StaticResource CenterHeaderStyle}">
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
-                                                        <Setter Property="HorizontalAlignment" Value="Center" />
-                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                        <Setter Property="ToolTip" Value="{Binding ToolTipChiTiet}" />
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-                                            <DataGridTextColumn Header="Thu TM" Binding="{Binding ThuTMHienThi}" Width="*" HeaderStyle="{StaticResource RightHeaderStyle}">
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
-                                                        <Setter Property="HorizontalAlignment" Value="Right" />
-                                                        <Setter Property="Foreground" Value="{Binding MauThuTM}" />
-                                                        <Setter Property="ToolTip" Value="{Binding ToolTipChiTiet}" />
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-                                            <DataGridTextColumn Header="Chi TM" Binding="{Binding ChiTMHienThi}" Width="*" HeaderStyle="{StaticResource RightHeaderStyle}">
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
-                                                        <Setter Property="HorizontalAlignment" Value="Right" />
-                                                        <Setter Property="Foreground" Value="{Binding MauChiTM}" />
-                                                        <Setter Property="ToolTip" Value="{Binding ToolTipChiTiet}" />
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-                                            <DataGridTextColumn Header="Thực tế két" Binding="{Binding ThucTeKetHienThi}" Width="1.15*" HeaderStyle="{StaticResource RightHeaderStyle}">
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
-                                                        <Setter Property="HorizontalAlignment" Value="Right" />
-                                                        <Setter Property="FontWeight" Value="Bold" />
-                                                        <Setter Property="Foreground" Value="{Binding MauThucTeKet}" />
-                                                        <Setter Property="ToolTip" Value="{Binding ToolTipChiTiet}" />
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-
-                                    <Border x:Name="bd_TrongSoQuyNgay" Background="#FAFCFF" Visibility="Collapsed" IsHitTestVisible="False">
-                                        <TextBlock Text="Chưa có phát sinh sổ quỹ trong kỳ."
-                                                   FontSize="13"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center" />
-                                    </Border>
-                                </Grid>
-                            </Border>
-                        </Grid>
-
-                        <!-- CỘT PHẢI: CHI TIẾT CHỨNG TỪ THU / CHI -->
-                        <Grid Grid.Column="2">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="8" />
@@ -753,6 +655,78 @@
 
                                     <Border x:Name="bd_TrongChungTuQuy" Background="#FAFCFF" Visibility="Collapsed" IsHitTestVisible="False">
                                         <TextBlock Text="Không có phiếu thu / chi nào phù hợp."
+                                                   FontSize="13"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- CỘT PHẢI (32%): SỔ QUỸ THEO NGÀY (Panel lọc & tổng hợp gọn) -->
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="8" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Height="30">
+                                <TextBlock DockPanel.Dock="Right" Text="Đơn vị: VNĐ" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+                                <TextBlock Text="Sổ quỹ theo ngày" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <Border Grid.Row="2" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                                <Grid>
+                                    <DataGrid x:Name="dg_SoQuyNgay"
+                                              Style="{StaticResource DashboardDataGridStyle}"
+                                              RowHeight="40"
+                                              RowStyle="{StaticResource CongNoRowHoverStyle}"
+                                              SelectionChanged="dg_SoQuyNgay_SelectionChanged">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Ngày" Binding="{Binding NgayHienThi}" Width="88" HeaderStyle="{StaticResource CenterHeaderStyle}">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
+                                                        <Setter Property="HorizontalAlignment" Value="Center" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                        <Setter Property="ToolTip" Value="{Binding ToolTipChiTiet}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTextColumn Header="Thu TM" Binding="{Binding ThuTMHienThi}" Width="*" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
+                                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                                        <Setter Property="Foreground" Value="{Binding MauThuTM}" />
+                                                        <Setter Property="ToolTip" Value="{Binding ToolTipChiTiet}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTextColumn Header="Chi TM" Binding="{Binding ChiTMHienThi}" Width="*" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
+                                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                                        <Setter Property="Foreground" Value="{Binding MauChiTM}" />
+                                                        <Setter Property="ToolTip" Value="{Binding ToolTipChiTiet}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTextColumn Header="Thực tế két" Binding="{Binding ThucTeKetHienThi}" Width="1.15*" HeaderStyle="{StaticResource RightHeaderStyle}">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TabularTextStyle}">
+                                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                        <Setter Property="Foreground" Value="{Binding MauThucTeKet}" />
+                                                        <Setter Property="ToolTip" Value="{Binding ToolTipChiTiet}" />
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <Border x:Name="bd_TrongSoQuyNgay" Background="#FAFCFF" Visibility="Collapsed" IsHitTestVisible="False">
+                                        <TextBlock Text="Chưa có phát sinh sổ quỹ trong kỳ."
                                                    FontSize="13"
                                                    Foreground="{StaticResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Center"
@@ -976,20 +950,15 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <!-- Thanh lọc tự động (Chip loại + Đối tượng gõ tìm + Từ/Đến ngày + Tìm kiếm + Xuất CSV) -->
+                    <!-- Thanh lọc tự động (thoáng ở mọi độ phân giải, dời chọn số dòng xuống dòng tóm tắt) -->
                     <DockPanel Grid.Row="0" LastChildFill="True">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                            <ComboBox x:Name="cbo_TopSoNo" Width="88" Height="32" VerticalContentAlignment="Center" Margin="0,0,8,0" SelectionChanged="cbo_TopSoNo_SelectionChanged">
-                                <ComboBoxItem Content="100 dòng" Tag="100" IsSelected="True" />
-                                <ComboBoxItem Content="250 dòng" Tag="250" />
-                                <ComboBoxItem Content="500 dòng" Tag="500" />
-                            </ComboBox>
-                            <Button x:Name="btn_XuatCsvSoCongNo"
-                                    Content="Xuất CSV đối soát"
-                                    Height="32"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    Click="btn_XuatCsvSoCongNo_Click" />
-                        </StackPanel>
+                        <Button x:Name="btn_XuatCsvSoCongNo"
+                                DockPanel.Dock="Right"
+                                Content="Xuất CSV"
+                                Height="32"
+                                Margin="8,0,0,0"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Click="btn_XuatCsvSoCongNo_Click" />
 
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
                             <Button x:Name="btn_SoNoTatCa" Content="Tất cả" Tag="Active" Height="32" Margin="0,0,4,0" Style="{StaticResource FilterChipButtonStyle}" Click="btn_SoNoTatCa_Click" />
@@ -997,7 +966,7 @@
                             <Button x:Name="btn_SoNoNCC" Content="NCC" Height="32" Margin="0,0,10,0" Style="{StaticResource FilterChipButtonStyle}" Click="btn_SoNoNCC_Click" />
 
                             <ComboBox x:Name="cbo_ChonDoiTuongSoNo"
-                                      Width="205"
+                                      Width="195"
                                       Height="32"
                                       IsEditable="True"
                                       IsTextSearchEnabled="True"
@@ -1007,13 +976,15 @@
                                       Margin="0,0,10,0"
                                       SelectionChanged="cbo_ChonDoiTuongSoNo_SelectionChanged" />
 
-                            <DatePicker x:Name="dp_SoNoTu" Width="112" Height="32" Language="vi-VN" VerticalContentAlignment="Center" Margin="0,0,4,0"
+                            <DatePicker x:Name="dp_SoNoTu" Width="110" Height="32" Language="vi-VN" VerticalContentAlignment="Center"
+                                        Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" Margin="0,0,4,0"
                                         ToolTip="Từ ngày (bỏ trống = tất cả, gõ nhanh 8 số ddMMyyyy)"
                                         DateValidationError="DatePicker_DateValidationError"
                                         SelectedDateChanged="DatePicker_SoNo_SelectedDateChanged"
                                         PreviewKeyDown="DatePicker_PreviewKeyDown" />
                             <TextBlock Text="–" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,4,0" />
-                            <DatePicker x:Name="dp_SoNoDen" Width="112" Height="32" Language="vi-VN" VerticalContentAlignment="Center" Margin="0,0,4,0"
+                            <DatePicker x:Name="dp_SoNoDen" Width="110" Height="32" Language="vi-VN" VerticalContentAlignment="Center"
+                                        Background="#FFFFFF" BorderBrush="{StaticResource BorderLightBrush}" Margin="0,0,4,0"
                                         ToolTip="Đến ngày (bỏ trống = tất cả, gõ nhanh 8 số ddMMyyyy)"
                                         DateValidationError="DatePicker_DateValidationError"
                                         SelectedDateChanged="DatePicker_SoNo_SelectedDateChanged"
@@ -1029,10 +1000,10 @@
                                     Click="btn_XoaNgaySoNo_Click" />
                         </StackPanel>
 
-                        <Border Height="32" MinWidth="150" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
+                        <Border Height="32" MinWidth="160" Style="{StaticResource FocusInputBorderStyle}" Padding="10,0">
                             <Grid VerticalAlignment="Center">
                                 <TextBlock x:Name="lbl_PlaceholderTimSoCongNo"
-                                           Text="Tìm chứng từ, ghi chú..."
+                                           Text="Tìm chứng từ, đối tác, ghi chú..."
                                            Foreground="#94A3B8"
                                            FontSize="12"
                                            IsHitTestVisible="False"
@@ -1048,33 +1019,40 @@
                         </Border>
                     </DockPanel>
 
-                    <!-- Dải tổng hợp 4 chỉ số kỳ lọc -->
-                    <UniformGrid Grid.Row="2" Columns="4">
-                        <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,8,0">
-                            <StackPanel>
-                                <TextBlock x:Name="lbl_SoNoKpi1Nhan" Text="Số bút toán hiển thị" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
-                                <TextBlock x:Name="lbl_SoNoKpi1GiaTri" Text="0 dòng" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Style="{StaticResource TabularTextStyle}" Margin="0,2,0,0" />
+                    <!-- Dòng tóm tắt mảnh liền mạch (38px) + chọn số dòng góc phải -->
+                    <Border Grid.Row="2" Background="#F8FAFC" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="6" Padding="14,5">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="lbl_SoNoKpi1Nhan" Text="Số bút toán:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock x:Name="lbl_SoNoKpi1GiaTri" Text="0 dòng" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" Style="{StaticResource TabularTextStyle}" VerticalAlignment="Center" />
+
+                                <Border Width="1" Height="14" Background="#CBD5E1" Margin="14,0" VerticalAlignment="Center" />
+
+                                <TextBlock Text="Tăng (+):" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock x:Name="lbl_SoNoKpi2GiaTri" Text="0 VNĐ" FontSize="12.5" FontWeight="Bold" Foreground="#DC2626" Style="{StaticResource TabularTextStyle}" VerticalAlignment="Center" />
+
+                                <Border Width="1" Height="14" Background="#CBD5E1" Margin="14,0" VerticalAlignment="Center" />
+
+                                <TextBlock Text="Giảm (−):" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock x:Name="lbl_SoNoKpi3GiaTri" Text="0 VNĐ" FontSize="12.5" FontWeight="Bold" Foreground="#15803D" Style="{StaticResource TabularTextStyle}" VerticalAlignment="Center" />
+
+                                <StackPanel x:Name="pnl_SoNoKpi4" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="1" Height="14" Background="#CBD5E1" Margin="14,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="lbl_SoNoKpi4Nhan" Text="Cuối kỳ:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                    <TextBlock x:Name="lbl_SoNoKpi4GiaTri" Text="0 VNĐ" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" Style="{StaticResource TabularTextStyle}" VerticalAlignment="Center" />
+                                </StackPanel>
                             </StackPanel>
-                        </Border>
-                        <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,8,0">
-                            <StackPanel>
-                                <TextBlock Text="Tổng phát sinh tăng (+)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
-                                <TextBlock x:Name="lbl_SoNoKpi2GiaTri" Text="0 VNĐ" FontSize="15" FontWeight="Bold" Foreground="#DC2626" Style="{StaticResource TabularTextStyle}" Margin="0,2,0,0" />
+
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Hiển thị:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <ComboBox x:Name="cbo_TopSoNo" Width="88" Height="26" FontSize="12" VerticalContentAlignment="Center" SelectionChanged="cbo_TopSoNo_SelectionChanged">
+                                    <ComboBoxItem Content="100 dòng" Tag="100" IsSelected="True" />
+                                    <ComboBoxItem Content="250 dòng" Tag="250" />
+                                    <ComboBoxItem Content="500 dòng" Tag="500" />
+                                </ComboBox>
                             </StackPanel>
-                        </Border>
-                        <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,8,0">
-                            <StackPanel>
-                                <TextBlock Text="Tổng phát sinh giảm (−)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
-                                <TextBlock x:Name="lbl_SoNoKpi3GiaTri" Text="0 VNĐ" FontSize="15" FontWeight="Bold" Foreground="#15803D" Style="{StaticResource TabularTextStyle}" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="6" Padding="12,8">
-                            <StackPanel>
-                                <TextBlock x:Name="lbl_SoNoKpi4Nhan" Text="Biến động ròng trong kỳ" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
-                                <TextBlock x:Name="lbl_SoNoKpi4GiaTri" Text="0 VNĐ" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Style="{StaticResource TabularTextStyle}" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
+                        </DockPanel>
+                    </Border>
 
                     <!-- Bảng Sổ cái 7–8 cột thoáng đẹp (ô 0 → '—', tự ẩn cột Đối tượng khi lọc 1 người) -->
                     <Border Grid.Row="4" BorderBrush="{StaticResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
