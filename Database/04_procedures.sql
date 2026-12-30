@@ -201,31 +201,37 @@ BEGIN
 END;
 GO
 
--- SP 7: Thêm/Sửa Nhóm hàng & Ngưỡng giá sỉ (Chỉ Chủ sở hữu)
+-- SP 7: Thêm/Sửa Nhóm hàng & Ngưỡng giảm giá (%) theo kg (Chỉ Chủ sở hữu)
 CREATE OR ALTER PROCEDURE dbo.usp_LuuNhomHang_ChuSoHuu
-    @MaNhom        INT = NULL,
-    @TenNhom       NVARCHAR(100),
-    @NguongKgGiaSi DECIMAL(10,3) = NULL,
-    @MoTa          NVARCHAR(255) = NULL,
-    @TrangThai     BIT = 1,
-    @MaChuSoHuu    INT,
-    @MaNhom_Out    INT OUTPUT
+    @MaNhom          INT = NULL,
+    @TenNhom         NVARCHAR(100),
+    @NguongKgGiaSi   DECIMAL(10,3) = NULL,
+    @MoTa            NVARCHAR(255) = NULL,
+    @TrangThai       BIT = 1,
+    @MaChuSoHuu      INT,
+    @MaNhom_Out      INT OUTPUT,
+    @PhanTramGiamGia DECIMAL(5,2) = 0
 AS
 BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (SELECT 1 FROM dbo.NguoiDung WHERE MaND = @MaChuSoHuu AND VaiTro = 'ChuSoHuu' AND TrangThai = 1)
         THROW 50003, N'Chỉ Chủ sở hữu mới có quyền quản lý nhóm hàng.', 1;
 
+    IF @PhanTramGiamGia < 0 OR @PhanTramGiamGia > 100
+        THROW 50120, N'Phần trăm giảm giá phải nằm trong khoảng từ 0% đến 100%.', 1;
+
+    SET @PhanTramGiamGia = ROUND(@PhanTramGiamGia, 2);
+
     IF @MaNhom IS NULL
     BEGIN
-        INSERT INTO dbo.NhomHang (TenNhom, NguongKgGiaSi, MoTa, TrangThai)
-        VALUES (@TenNhom, @NguongKgGiaSi, @MoTa, @TrangThai);
+        INSERT INTO dbo.NhomHang (TenNhom, NguongKgGiaSi, PhanTramGiamGia, MoTa, TrangThai)
+        VALUES (@TenNhom, @NguongKgGiaSi, @PhanTramGiamGia, @MoTa, @TrangThai);
         SET @MaNhom_Out = SCOPE_IDENTITY();
     END
     ELSE
     BEGIN
         UPDATE dbo.NhomHang
-        SET TenNhom = @TenNhom, NguongKgGiaSi = @NguongKgGiaSi, MoTa = @MoTa, TrangThai = @TrangThai
+        SET TenNhom = @TenNhom, NguongKgGiaSi = @NguongKgGiaSi, PhanTramGiamGia = @PhanTramGiamGia, MoTa = @MoTa, TrangThai = @TrangThai
         WHERE MaNhom = @MaNhom;
         IF @@ROWCOUNT = 0 THROW 50004, N'Nhóm hàng không tồn tại.', 1;
         SET @MaNhom_Out = @MaNhom;
@@ -831,7 +837,9 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        IF NOT EXISTS (SELECT 1 FROM dbo.NguoiDung WHERE MaND = @MaNV AND TrangThai = 1)
+        DECLARE @VaiTro VARCHAR(20);
+        SELECT @VaiTro = VaiTro FROM dbo.NguoiDung WHERE MaND = @MaNV AND TrangThai = 1;
+        IF @VaiTro IS NULL
             THROW 50043, N'Tài khoản người lập hóa đơn không hợp lệ hoặc đã bị khóa.', 1;
 
         DECLARE @LoaiKH VARCHAR(20);
@@ -848,13 +856,23 @@ BEGIN
         IF @TrangThai = 1 AND NULLIF(LTRIM(RTRIM(@NguoiGiaoHang)), N'') IS NULL
             THROW 50046, N'Đơn xuất đi giao bắt buộc nhập tên Người giao hàng để kiểm soát nghiệm thu.', 1;
 
-        -- Tính giá niêm yết hoàn toàn từ máy chủ (Khóa 100% sửa giá thủ công)
+        IF EXISTS (SELECT 1 FROM @ChiTiet WHERE PhanTramGiamGia IS NOT NULL AND (PhanTramGiamGia < 0 OR PhanTramGiamGia > 100))
+            THROW 50120, N'Phần trăm giảm giá từng dòng phải nằm trong khoảng từ 0% đến 100%.', 1;
+
+        IF @LoaiDon = 'BanSi' AND EXISTS (SELECT 1 FROM @ChiTiet WHERE ISNULL(PhanTramGiamGia, 0) > 0)
+            THROW 50121, N'Đơn bán sỉ đã áp dụng giá sỉ riêng, không hỗ trợ giảm giá % từng dòng.', 1;
+
+        -- Tính giá niêm yết & giảm giá % trên thành tiền từng dòng hoàn toàn từ máy chủ
         DECLARE @DonGiaTinh TABLE (
-            MaMH          INT PRIMARY KEY,
-            SoLuong       DECIMAL(10,3),
-            DonGiaBan     DECIMAL(18,0),
-            LoaiGiaApDung VARCHAR(10),
-            ThanhTien     DECIMAL(18,0)
+            MaMH            INT PRIMARY KEY,
+            SoLuong         DECIMAL(10,3),
+            DonGiaBan       DECIMAL(18,0),
+            LoaiGiaApDung   VARCHAR(10),
+            PhanTramTuDong  DECIMAL(5,2),
+            PhanTramGiamGia DECIMAL(5,2),
+            PhanTramGuiLen  DECIMAL(5,2) NULL,
+            ThanhTienGoc    DECIMAL(18,0),
+            ThanhTien       DECIMAL(18,0)
         );
 
         ;WITH TongKgTheoNhom AS (
@@ -862,32 +880,55 @@ BEGIN
             FROM @ChiTiet ct
             INNER JOIN dbo.MatHang mh ON ct.MaMH = mh.MaMH
             GROUP BY mh.MaNhom
-        )
-        INSERT INTO @DonGiaTinh (MaMH, SoLuong, DonGiaBan, LoaiGiaApDung, ThanhTien)
-        SELECT
-            ct.MaMH,
-            ct.SoLuong,
-            CASE
-                WHEN @LoaiKH IN ('DaiLy', 'NhaHang')
-                  OR (nh.NguongKgGiaSi IS NOT NULL AND tn.TongKgNhom >= nh.NguongKgGiaSi)
-                THEN mh.GiaBanSi ELSE mh.GiaBanLe
-            END,
-            CASE
-                WHEN @LoaiKH IN ('DaiLy', 'NhaHang')
-                  OR (nh.NguongKgGiaSi IS NOT NULL AND tn.TongKgNhom >= nh.NguongKgGiaSi)
-                THEN 'GiaSi' ELSE 'GiaLe'
-            END,
-            CAST(ROUND(ct.SoLuong * (
+        ),
+        DongTinh AS (
+            SELECT
+                ct.MaMH,
+                ct.SoLuong,
+                CASE WHEN @LoaiKH IN ('DaiLy', 'NhaHang') THEN mh.GiaBanSi ELSE mh.GiaBanLe END AS DonGiaBan,
+                CASE WHEN @LoaiKH IN ('DaiLy', 'NhaHang') THEN 'GiaSi' ELSE 'GiaLe' END AS LoaiGiaApDung,
                 CASE
-                    WHEN @LoaiKH IN ('DaiLy', 'NhaHang')
-                      OR (nh.NguongKgGiaSi IS NOT NULL AND tn.TongKgNhom >= nh.NguongKgGiaSi)
-                    THEN mh.GiaBanSi ELSE mh.GiaBanLe
-                END
-            ), 0) AS DECIMAL(18,0))
-        FROM @ChiTiet ct
-        INNER JOIN dbo.MatHang mh  ON ct.MaMH = mh.MaMH
-        INNER JOIN dbo.NhomHang nh ON mh.MaNhom = nh.MaNhom
-        INNER JOIN TongKgTheoNhom tn ON mh.MaNhom = tn.MaNhom;
+                    WHEN @LoaiKH = 'KhachLe'
+                     AND nh.NguongKgGiaSi IS NOT NULL
+                     AND tn.TongKgNhom >= nh.NguongKgGiaSi
+                     AND nh.PhanTramGiamGia > 0
+                    THEN ROUND(nh.PhanTramGiamGia, 2)
+                    ELSE CAST(0 AS DECIMAL(5,2))
+                END AS PhanTramTuDong,
+                ct.PhanTramGiamGia AS PhanTramGuiLen
+            FROM @ChiTiet ct
+            INNER JOIN dbo.MatHang mh ON ct.MaMH = mh.MaMH
+            INNER JOIN dbo.NhomHang nh ON mh.MaNhom = nh.MaNhom
+            INNER JOIN TongKgTheoNhom tn ON mh.MaNhom = tn.MaNhom
+        )
+        INSERT INTO @DonGiaTinh (MaMH, SoLuong, DonGiaBan, LoaiGiaApDung, PhanTramTuDong, PhanTramGiamGia, PhanTramGuiLen, ThanhTienGoc, ThanhTien)
+        SELECT
+            d.MaMH,
+            d.SoLuong,
+            d.DonGiaBan,
+            d.LoaiGiaApDung,
+            d.PhanTramTuDong,
+            CASE
+                WHEN @LoaiDon = 'BanSi' THEN CAST(0 AS DECIMAL(5,2))
+                WHEN d.PhanTramGuiLen IS NOT NULL THEN ROUND(d.PhanTramGuiLen, 2)
+                ELSE d.PhanTramTuDong
+            END AS PhanTramGiamGia,
+            d.PhanTramGuiLen,
+            CAST(ROUND(d.SoLuong * d.DonGiaBan, 0) AS DECIMAL(18,0)) AS ThanhTienGoc,
+            CAST(ROUND(d.SoLuong * d.DonGiaBan, 0) AS DECIMAL(18,0))
+                - CAST(ROUND(CAST(ROUND(d.SoLuong * d.DonGiaBan, 0) AS DECIMAL(18,0))
+                    * (CASE
+                        WHEN @LoaiDon = 'BanSi' THEN CAST(0 AS DECIMAL(5,2))
+                        WHEN d.PhanTramGuiLen IS NOT NULL THEN ROUND(d.PhanTramGuiLen, 2)
+                        ELSE d.PhanTramTuDong
+                    END) / 100.0, 0) AS DECIMAL(18,0)) AS ThanhTien
+        FROM DongTinh d;
+
+        IF @VaiTro <> 'ChuSoHuu' AND EXISTS (
+            SELECT 1 FROM @DonGiaTinh
+            WHERE PhanTramGuiLen IS NOT NULL AND ROUND(PhanTramGuiLen, 2) <> PhanTramTuDong
+        )
+            THROW 50057, N'Chỉ Chủ sở hữu mới có quyền chỉnh sửa tay phần trăm giảm giá.', 1;
 
         IF (SELECT COUNT(*) FROM @DonGiaTinh) < (SELECT COUNT(*) FROM @ChiTiet)
             THROW 50047, N'Một hoặc nhiều mặt hàng không tồn tại trong hệ thống.', 1;
@@ -910,9 +951,14 @@ BEGIN
             IF @LoaiKH = 'KhachLe' AND @DaThanhToan < @TongTien
                 THROW 50050, N'Khách lẻ bắt buộc thanh toán đủ 100%, không được phép ghi nợ.', 1;
 
-            IF (ISNULL(@HinhThucTT, '') = 'GhiNo' AND @DaThanhToan <> 0)
-               OR (ISNULL(@HinhThucTT, '') IN ('TienMat', 'VietQR') AND @DaThanhToan = 0)
-               OR ISNULL(@HinhThucTT, '') NOT IN ('TienMat', 'VietQR', 'GhiNo')
+            IF @TongTien = 0
+            BEGIN
+                SET @DaThanhToan = 0;
+                SET @HinhThucTT  = NULL;
+            END
+            ELSE IF (ISNULL(@HinhThucTT, '') = 'GhiNo' AND @DaThanhToan <> 0)
+                 OR (ISNULL(@HinhThucTT, '') IN ('TienMat', 'VietQR') AND @DaThanhToan = 0)
+                 OR ISNULL(@HinhThucTT, '') NOT IN ('TienMat', 'VietQR', 'GhiNo')
                 THROW 50051, N'Hình thức thanh toán không khớp với số tiền thanh toán ngay.', 1;
         END
 
@@ -965,8 +1011,8 @@ BEGIN
 
         SET @MaHD_Out = SCOPE_IDENTITY();
 
-        INSERT INTO dbo.ChiTietHoaDon (MaHD, MaMH, SoLuongXuat, SoLuongThucNhan, DonGiaBan, LoaiGiaApDung, GiaVonLucBan)
-        SELECT @MaHD_Out, dg.MaMH, dg.SoLuong, dg.SoLuong, dg.DonGiaBan, dg.LoaiGiaApDung, lk.GV_LucBan
+        INSERT INTO dbo.ChiTietHoaDon (MaHD, MaMH, SoLuongXuat, SoLuongThucNhan, DonGiaBan, LoaiGiaApDung, PhanTramGiamGia, GiaVonLucBan)
+        SELECT @MaHD_Out, dg.MaMH, dg.SoLuong, dg.SoLuong, dg.DonGiaBan, dg.LoaiGiaApDung, dg.PhanTramGiamGia, lk.GV_LucBan
         FROM @DonGiaTinh dg
         INNER JOIN @LogKho lk ON dg.MaMH = lk.MaMH;
 

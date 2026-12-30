@@ -10,11 +10,12 @@ CREATE TYPE dbo.UDT_ChiTietThuMua AS TABLE (
 );
 GO
 
--- Khóa cứng giá bán phía máy chủ: Client chỉ truyền MaMH và SoLuong
+-- Khóa cứng giá bán phía máy chủ: Client truyền MaMH, SoLuong và tùy chọn PhanTramGiamGia (NULL = tự động theo nhóm hàng)
 IF TYPE_ID(N'dbo.UDT_ChiTietBanHang') IS NULL
 CREATE TYPE dbo.UDT_ChiTietBanHang AS TABLE (
-    MaMH    INT           NOT NULL,
-    SoLuong DECIMAL(10,3) NOT NULL
+    MaMH            INT           NOT NULL,
+    SoLuong         DECIMAL(10,3) NOT NULL,
+    PhanTramGiamGia DECIMAL(5,2)  NULL
 );
 GO
 

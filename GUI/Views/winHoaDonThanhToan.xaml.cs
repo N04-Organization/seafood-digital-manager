@@ -24,7 +24,6 @@ public partial class winHoaDonThanhToan : Window
         _laChuyenKhoan = chungTu.PhuongThucTT.Contains("VietQR", StringComparison.OrdinalIgnoreCase);
 
         NapThongTinHoaDon();
-        TaoMaQRThanhToan();
         PreviewKeyDown += WinHoaDonThanhToan_PreviewKeyDown;
     }
 
@@ -65,9 +64,27 @@ public partial class winHoaDonThanhToan : Window
 
         ic_ChiTietIn.ItemsSource = _chungTu.DanhSachDong;
 
+        decimal tongGiam = _chungTu.DanhSachDong.Count > 0
+            ? _chungTu.DanhSachDong.Sum(d => d.TienGiamGia)
+            : _chungTu.TongGiamGia;
+
+        if (tongGiam > 0m)
+        {
+            List<decimal> mucGiam = _chungTu.DanhSachDong
+                .Select(d => d.PhanTramGiamGia)
+                .Distinct()
+                .ToList();
+            bool dongMucGiam = mucGiam.Count == 1 && mucGiam[0] > 0m;
+            lbl_NhanGiamGiaIn.Text = dongMucGiam ? $"Giảm giá ({mucGiam[0]:0.##}%):" : "Giảm giá:";
+            lbl_TongGiamGiaIn.Text = $"-{tongGiam:N0} VNĐ";
+            pnl_DongGiamGiaIn.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            pnl_DongGiamGiaIn.Visibility = Visibility.Collapsed;
+        }
+
         lbl_TongThanhToan.Text = $"{_chungTu.TongTien:N0} VNĐ";
-        lbl_PhuongThuc.Text = _chungTu.PhuongThucTT;
-        lbl_SoTienPhuongThuc.Text = $"{_chungTu.TongTien:N0} VNĐ";
 
         string maSoThue = string.IsNullOrWhiteSpace(_chungTu.MaSoThue)
             ? VietQRBLL.MaSoThueMacDinh
@@ -81,17 +98,37 @@ public partial class winHoaDonThanhToan : Window
             lbl_GhiChuPhieu.Visibility = Visibility.Visible;
         }
 
-        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu);
-        lbl_MaSoHoaDon.Text = _chungTu.MaChungTu;
-        lbl_NoiDungCKQr.Text = noiDungCK;
-        pnl_KhoiVietQr.Visibility = (_laChuyenKhoan || cfg.InKemMaVietQR) ? Visibility.Visible : Visibility.Collapsed;
-
+        bool mienThanhToan = _chungTu.TongTien == 0m;
         bool laDonXuatGiao = _chungTu.MaChungTu.StartsWith("HBS", StringComparison.OrdinalIgnoreCase)
             || _chungTu.TrangThai.Contains("Đang giao", StringComparison.OrdinalIgnoreCase)
             || _chungTu.PhuongThucTT.Contains("Ghi nợ", StringComparison.OrdinalIgnoreCase)
             || _chungTu.PhuongThucTT.Contains("Xuất đi giao", StringComparison.OrdinalIgnoreCase);
+        bool laTienMat = !mienThanhToan && !_laChuyenKhoan && !laDonXuatGiao;
+        bool hienVietQr = !mienThanhToan && (_laChuyenKhoan || (laDonXuatGiao && cfg.InKemMaVietQR));
 
-        if (_laChuyenKhoan)
+        lbl_PhuongThuc.Text = mienThanhToan
+            ? "Miễn thanh toán (Giảm 100%)"
+            : (laTienMat
+                ? "Thanh toán bằng tiền mặt"
+                : (_laChuyenKhoan
+                    ? "Thanh toán chuyển khoản (VietQR)"
+                    : _chungTu.PhuongThucTT));
+
+        string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu);
+        lbl_MaSoHoaDon.Text = _chungTu.MaChungTu;
+        lbl_NoiDungCKQr.Text = noiDungCK;
+        bd_DuongKeVietQr.Visibility = hienVietQr ? Visibility.Visible : Visibility.Collapsed;
+        pnl_KhoiVietQr.Visibility = hienVietQr ? Visibility.Visible : Visibility.Collapsed;
+        Title = hienVietQr ? "Hóa đơn thanh toán & mã QR" : "Hóa đơn thanh toán";
+        if (hienVietQr)
+            TaoMaQRThanhToan();
+
+        if (mienThanhToan)
+        {
+            pnl_TienMat.Visibility = Visibility.Collapsed;
+            pnl_ChuyenKhoan.Visibility = Visibility.Collapsed;
+        }
+        else if (_laChuyenKhoan)
         {
             pnl_TienMat.Visibility = Visibility.Collapsed;
             pnl_ChuyenKhoan.Visibility = Visibility.Visible;
@@ -126,11 +163,13 @@ public partial class winHoaDonThanhToan : Window
             btn_XacNhanThanhToan.Visibility = Visibility.Visible;
             btn_Dong.Visibility = Visibility.Collapsed;
 
-            btn_XacNhanThanhToan.Content = laDonXuatGiao
-                ? "Xác nhận xuất giao"
-                : (_laChuyenKhoan
-                    ? "Xác nhận đã nhận tiền"
-                    : "Hoàn tất thanh toán");
+            btn_XacNhanThanhToan.Content = mienThanhToan
+                ? "Xác nhận hoàn tất"
+                : (laDonXuatGiao
+                    ? "Xác nhận xuất giao"
+                    : (_laChuyenKhoan
+                        ? "Xác nhận đã nhận tiền"
+                        : "Hoàn tất thanh toán"));
         }
         else
         {
@@ -184,7 +223,7 @@ public partial class winHoaDonThanhToan : Window
         decimal tienThua = Math.Max(0m, tienKhachDua - _chungTu.TongTien);
         _chungTu.TienKhachDua = tienKhachDua;
         _chungTu.TienThua = tienThua;
-        lbl_TienThua.Text = $"{tienThua:N0}";
+        lbl_TienThua.Text = $"{tienThua:N0} VNĐ";
     }
 
     private void btn_InChungTu_Click(object sender, RoutedEventArgs e)

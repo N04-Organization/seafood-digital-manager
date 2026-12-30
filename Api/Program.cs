@@ -103,8 +103,8 @@ if (parentPidIndex >= 0 && parentPidIndex + 1 < args.Length && int.TryParse(args
     });
 }
 
-// DI Registration: mặc định chạy In-Memory Test Mode (ngắt SQL Server hoàn toàn, dùng dữ liệu mẫu trên RAM)
-bool useInMemoryTestMode = builder.Configuration.GetValue<bool?>("UseInMemoryTestMode") ?? true;
+// DI Registration: mặc định kết nối SQL Server thật; bật UseInMemoryTestMode để test trên RAM
+bool useInMemoryTestMode = builder.Configuration.GetValue<bool>("UseInMemoryTestMode");
 if (useInMemoryTestMode)
 {
     builder.Services.AddSingleton<InMemoryTestStore>();
@@ -146,13 +146,33 @@ app.UseCors("LanAndWeb");
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new
+app.MapGet("/health", async (IServiceProvider sp, CancellationToken ct) =>
 {
-    status = "ok",
-    mode = useInMemoryTestMode ? "IN_MEMORY_RAM" : "SQL_SERVER",
-    databaseConnected = !useInMemoryTestMode,
-    serverTime = DateTime.Now
-}));
+    bool dbConnected = false;
+    if (!useInMemoryTestMode)
+    {
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(3));
+            await using var conn = sp.GetRequiredService<IDbConnectionFactory>().CreateConnection();
+            await conn.OpenAsync(timeoutCts.Token);
+            dbConnected = true;
+        }
+        catch
+        {
+            dbConnected = false;
+        }
+    }
+
+    return Results.Ok(new
+    {
+        status = dbConnected || useInMemoryTestMode ? "ok" : "degraded",
+        mode = useInMemoryTestMode ? "IN_MEMORY_RAM" : "SQL_SERVER",
+        databaseConnected = dbConnected,
+        serverTime = DateTime.Now
+    });
+});
 app.MapControllers();
 
 app.Run();

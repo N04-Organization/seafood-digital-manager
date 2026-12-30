@@ -48,6 +48,7 @@ public partial class ucCongNoThuChi : UserControl
 
     private KhachHangDto? _khDangChon;
     private NhaCungCapDto? _nccDangChon;
+    private DateTime? _ngayDangXemChungTu;
     private bool _dangTuCapNhat;
     private bool _dangChuyenTabTuCode;
     private bool _dangNapBoLocSoNo;
@@ -352,6 +353,7 @@ public partial class ucCongNoThuChi : UserControl
         _dsPhieuChi = tChi.Result;
 
         dg_SoQuyNgay.ItemsSource = dsQuy;
+        lbl_TieuDeSoQuyNgay.Text = dsQuy.Count > 0 ? $"Tổng hợp theo ngày ({dsQuy.Count} dòng)" : "Tổng hợp theo ngày";
         bd_TrongSoQuyNgay.Visibility = dsQuy.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (dsQuy.Count > 0) dg_SoQuyNgay.SelectedIndex = 0;
 
@@ -369,14 +371,93 @@ public partial class ucCongNoThuChi : UserControl
         decimal ketHomNay = homNay?.ChenhLechTienMatThucTeTrongKet ?? 0m;
         lbl_KpiTonKet.Text = $"Két hôm nay: {ketHomNay:N0} VNĐ";
 
-        HienThiDanhSachChungTuQuy();
+        if (ovl_ChiTietChungTuQuy.Visibility == Visibility.Visible && _ngayDangXemChungTu.HasValue)
+        {
+            SoQuyNgayDto? dongMoi = dsQuy.FirstOrDefault(x => x.Ngay.Date == _ngayDangXemChungTu.Value.Date);
+            if (dongMoi is not null)
+            {
+                lbl_TomTatPopupChungTu.Text = $"Thu tiền mặt: {dongMoi.ThuTienMatChinhThuc:N0} VNĐ  •  Chi tiền mặt: {dongMoi.ChiTienMatChinhThuc:N0} VNĐ  •  Thu VietQR: {dongMoi.ThuVietQRChinhThuc:N0} VNĐ";
+            }
+            HienThiDanhSachChungTuQuy();
+        }
     }
+
+    private void dg_SoQuyNgay_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        DependencyObject? cur = e.OriginalSource as DependencyObject;
+        while (cur is not null && cur is not DataGridRow)
+            cur = VisualTreeHelper.GetParent(cur);
+
+        if (cur is DataGridRow { Item: SoQuyNgayDto ngayRow })
+        {
+            MoPopupChungTuTheoNgay(ngayRow);
+        }
+    }
+
+    private void MoPopupChungTuTheoNgay(SoQuyNgayDto ngayRow)
+    {
+        _ngayDangXemChungTu = ngayRow.Ngay.Date;
+        lbl_TieuDePopupChungTu.Text = $"Chi tiết chứng từ ngày {ngayRow.Ngay:dd/MM/yyyy}";
+        lbl_TomTatPopupChungTu.Text = $"Thu tiền mặt: {ngayRow.ThuTienMatChinhThuc:N0} VNĐ  •  Chi tiền mặt: {ngayRow.ChiTienMatChinhThuc:N0} VNĐ  •  Thu VietQR: {ngayRow.ThuVietQRChinhThuc:N0} VNĐ";
+
+        if (!string.IsNullOrEmpty(txt_TimChungTuQuy.Text))
+            txt_TimChungTuQuy.Text = string.Empty;
+
+        int soThu = _dsPhieuThu.Count(x => x.NgayThu.Date == _ngayDangXemChungTu.Value.Date);
+        int soChi = _dsPhieuChi.Count(x => x.NgayChi.Date == _ngayDangXemChungTu.Value.Date);
+        if (soThu == 0 && soChi > 0)
+            rdo_XemPhieuChi.IsChecked = true;
+        else
+            rdo_XemPhieuThu.IsChecked = true;
+
+        ovl_ChiTietChungTuQuy.Visibility = Visibility.Visible;
+        HienThiDanhSachChungTuQuy();
+
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (dg_ChungTuQuy.Items.Count > 0)
+                FocusDataGridRow(dg_ChungTuQuy, 0);
+            else
+                FocusControl(txt_TimChungTuQuy);
+        });
+    }
+
+    private void DongPopupChungTuQuy()
+    {
+        if (ovl_ChiTietChungTuQuy.Visibility != Visibility.Visible) return;
+        ovl_ChiTietChungTuQuy.Visibility = Visibility.Collapsed;
+        _ngayDangXemChungTu = null;
+
+        if (tab_CongNo.SelectedItem == tab_SoQuy && dg_SoQuyNgay.Items.Count > 0)
+        {
+            int idx = Math.Max(0, dg_SoQuyNgay.SelectedIndex);
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusDataGridRow(dg_SoQuyNgay, idx));
+        }
+    }
+
+    private void btn_DongPopupChungTu_Click(object sender, RoutedEventArgs e) => DongPopupChungTuQuy();
+
+    private void ovl_ChiTietChungTuQuy_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DongPopupChungTuQuy();
+
+    private void pnl_PopupChungTuQuy_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
     private void HienThiDanhSachChungTuQuy()
     {
+        IEnumerable<PhieuThuDto> dsThuLoc = _ngayDangXemChungTu.HasValue
+            ? _dsPhieuThu.Where(x => x.NgayThu.Date == _ngayDangXemChungTu.Value.Date)
+            : _dsPhieuThu;
+        IEnumerable<PhieuChiDto> dsChiLoc = _ngayDangXemChungTu.HasValue
+            ? _dsPhieuChi.Where(x => x.NgayChi.Date == _ngayDangXemChungTu.Value.Date)
+            : _dsPhieuChi;
+
+        int soThu = dsThuLoc.Count();
+        int soChi = dsChiLoc.Count();
+        rdo_XemPhieuThu.Content = $"Phiếu Thu (KH) ({soThu})";
+        rdo_XemPhieuChi.Content = $"Phiếu Chi (NCC) ({soChi})";
+
         IEnumerable<ChungTuQuyRowVM> source = rdo_XemPhieuThu.IsChecked == true
-            ? _dsPhieuThu.Select(x => new ChungTuQuyRowVM(x))
-            : _dsPhieuChi.Select(x => new ChungTuQuyRowVM(x));
+            ? dsThuLoc.Select(x => new ChungTuQuyRowVM(x))
+            : dsChiLoc.Select(x => new ChungTuQuyRowVM(x));
 
         string tuKhoa = txt_TimChungTuQuy.Text.Trim();
         if (!string.IsNullOrWhiteSpace(tuKhoa))
@@ -394,6 +475,9 @@ public partial class ucCongNoThuChi : UserControl
         bd_TrongChungTuQuy.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         btn_InChungTuQuy.IsEnabled = list.Count > 0;
         btn_HuyChungTuQuy.IsEnabled = list.Count > 0;
+        lbl_DemChungTuQuy.Text = list.Count > 0
+            ? $"Hiển thị {list.Count} bản ghi  •  Nhấp đúp hoặc nhấn Enter để in phiếu  •  Nhấn Esc để đóng"
+            : "Không có bản ghi nào phù hợp  •  Nhấn Esc để đóng";
         if (list.Count > 0) dg_ChungTuQuy.SelectedIndex = 0;
     }
 
@@ -1188,6 +1272,8 @@ public partial class ucCongNoThuChi : UserControl
     private async void tab_CongNo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded || _dangChuyenTabTuCode || _dangTaiDuLieu || !ReferenceEquals(e.Source, tab_CongNo)) return;
+        if (ovl_ChiTietChungTuQuy.Visibility == Visibility.Visible)
+            DongPopupChungTuQuy();
         try
         {
             if (tab_CongNo.SelectedIndex == 1) await TaiSoQuyAsync();
@@ -1421,6 +1507,20 @@ public partial class ucCongNoThuChi : UserControl
     private void UcCongNoThuChi_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         Key phim = GiaiMaPhim(e);
+
+        // 0. Pop-up Chi tiết chứng từ đang mở: Esc để đóng, phím điều hướng giữ trong Pop-up
+        if (ovl_ChiTietChungTuQuy.Visibility == Visibility.Visible)
+        {
+            if (phim == Key.Escape)
+            {
+                DongPopupChungTuQuy();
+                e.Handled = true;
+                return;
+            }
+            if (phim is Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.Delete)
+                XuLyPhimPopupChungTuQuy(e, phim);
+            return;
+        }
 
         // 1. ComboBox đang mở dropdown: xoay vòng Lên/Xuống, Enter chọn, Trái/Phải nhảy sang ô kế
         ComboBox? openCombo = cbo_HinhThucThuNo.IsDropDownOpen ? cbo_HinhThucThuNo
@@ -1839,7 +1939,6 @@ public partial class ucCongNoThuChi : UserControl
             {
                 if (filterRow[fIdx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: false);
                 if (dg_SoQuyNgay.Items.Count > 0) FocusDataGridRow(dg_SoQuyNgay, Math.Max(0, dg_SoQuyNgay.SelectedIndex));
-                else FocusControl(rdo_XemPhieuThu);
                 e.Handled = true;
             }
             else if (phim is Key.Left or Key.Right)
@@ -1870,26 +1969,26 @@ public partial class ucCongNoThuChi : UserControl
                 else FocusControl(dp_SoQuyTu);
                 e.Handled = true;
             }
-            else if (phim == Key.Down)
+            else if (phim == Key.Down && cur < dg_SoQuyNgay.Items.Count - 1)
             {
-                if (cur < dg_SoQuyNgay.Items.Count - 1) FocusDataGridRow(dg_SoQuyNgay, cur + 1);
-                else FocusControl(rdo_XemPhieuThu);
+                FocusDataGridRow(dg_SoQuyNgay, cur + 1);
                 e.Handled = true;
             }
-            return;
+            else if (phim == Key.Enter && dg_SoQuyNgay.SelectedItem is SoQuyNgayDto ngayRow)
+            {
+                MoPopupChungTuTheoNgay(ngayRow);
+                e.Handled = true;
+            }
         }
+    }
 
-        Control[] midBar = [rdo_XemPhieuThu, rdo_XemPhieuChi, txt_TimChungTuQuy, btn_InChungTuQuy, btn_HuyChungTuQuy];
+    private void XuLyPhimPopupChungTuQuy(KeyEventArgs e, Key phim)
+    {
+        Control[] midBar = [rdo_XemPhieuThu, rdo_XemPhieuChi, txt_TimChungTuQuy, btn_InChungTuQuy, btn_HuyChungTuQuy, btn_DongPopupChungTu];
         int mIdx = Array.FindIndex(midBar, c => c.IsKeyboardFocusWithin);
         if (mIdx >= 0)
         {
-            if (phim == Key.Up)
-            {
-                if (dg_SoQuyNgay.Items.Count > 0) FocusDataGridRow(dg_SoQuyNgay, dg_SoQuyNgay.Items.Count - 1);
-                else FocusControl(dp_SoQuyTu);
-                e.Handled = true;
-            }
-            else if (phim == Key.Down && dg_ChungTuQuy.Items.Count > 0)
+            if (phim == Key.Down && dg_ChungTuQuy.Items.Count > 0)
             {
                 FocusDataGridRow(dg_ChungTuQuy, Math.Max(0, dg_ChungTuQuy.SelectedIndex));
                 e.Handled = true;

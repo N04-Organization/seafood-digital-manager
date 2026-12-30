@@ -10,16 +10,20 @@ public class NhomHangDTO
     public string MaNhom { get; set; } = string.Empty;
     public string TenNhom { get; set; } = string.Empty;
     public decimal? NguongKgGiaSi { get; set; }
+    public decimal PhanTramGiamGia { get; set; }
     public string MoTa { get; set; } = string.Empty;
     public int SoLuongSKU { get; set; }
 
     public string NguongSiHienThi => NguongKgGiaSi.HasValue
         ? $"≥ {NguongKgGiaSi.Value:0.#} kg"
-        : "Không áp sỉ lẻ";
+        : "Không áp";
 
-    public string TenKemNguong => NguongKgGiaSi.HasValue
-        ? $"{TenNhom} (Sỉ ≥ {NguongKgGiaSi.Value:0.#} kg)"
-        : $"{TenNhom} (Không nhảy sỉ)";
+    public string GiamGiaHienThi => PhanTramGiamGia > 0m ? $"-{PhanTramGiamGia:0.##}%" : "0%";
+    public bool CoGiamGia => PhanTramGiamGia > 0m;
+
+    public string TenKemNguong => NguongKgGiaSi.HasValue && PhanTramGiamGia > 0m
+        ? $"{TenNhom} (≥ {NguongKgGiaSi.Value:0.#} kg: -{PhanTramGiamGia:0.##}%)"
+        : TenNhom;
 }
 
 public class KhoBeDTO
@@ -47,6 +51,7 @@ public class MatHangDTO
     public string MaNhom { get; set; } = string.Empty;
     public string TenNhom { get; set; } = string.Empty;
     public decimal? NguongKgGiaSi { get; set; }
+    public decimal PhanTramGiamGiaNhom { get; set; }
     public int? MaBeId { get; set; }
     public string? MaKhoBe { get; set; }
     public string TenKhoBe { get; set; } = "Chưa gán";
@@ -90,6 +95,7 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
     public string MaNhom { get; init; } = string.Empty;
     public string TenNhom { get; init; } = string.Empty;
     public decimal? NguongKgGiaSi { get; init; }
+    public decimal PhanTramGiamGiaNhom { get; init; }
     public decimal GiaNhapGanNhat { get; init; }
 
     public decimal GiaBanLeCu
@@ -170,9 +176,9 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
     public string MucCanhBaoBienLaiSi => BienLaiSiPhanTram <= 0m ? "Do" : (BienLaiSiPhanTram < 10m ? "Cam" : "Xanh");
 
     public string LoiNhuanLeTooltip => $"Lãi gộp lẻ: {GiaBanLeMoi - GiaNhapGanNhat:+#,##0;-#,##0;0} VNĐ/kg";
-    public string NhomVaNguongHienThi => NguongKgGiaSi.HasValue
-        ? $"{TenNhom} (≥ {NguongKgGiaSi.Value:0.#}kg)"
-        : $"{TenNhom} (Sỉ ĐL)";
+    public string NhomVaNguongHienThi => NguongKgGiaSi.HasValue && PhanTramGiamGiaNhom > 0m
+        ? $"{TenNhom} (≥ {NguongKgGiaSi.Value:0.#}kg: -{PhanTramGiamGiaNhom:0.##}%)"
+        : TenNhom;
 
     private void ThongBaoBienLaiLe()
     {

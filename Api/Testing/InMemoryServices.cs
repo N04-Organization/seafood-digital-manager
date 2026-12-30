@@ -186,7 +186,10 @@ public sealed class InMemoryCatalogService : ICatalogService
             throw new BusinessException("INVALID_CATEGORY_NAME", "Tên nhóm hàng không được để trống.", 400);
 
         if (request.NguongKgGiaSi is <= 0)
-            throw new BusinessException("INVALID_WHOLESALE_THRESHOLD", "Ngưỡng kg giá sỉ phải lớn hơn 0 (hoặc để trống).", 400);
+            throw new BusinessException("INVALID_WHOLESALE_THRESHOLD", "Ngưỡng giảm (kg) phải lớn hơn 0 (hoặc để trống).", 400);
+
+        if (request.PhanTramGiamGia < 0m || request.PhanTramGiamGia > 100m)
+            throw new BusinessException("INVALID_DISCOUNT_PERCENT", "Phần trăm giảm giá của nhóm hàng phải nằm trong khoảng từ 0% đến 100%.", 400);
 
         lock (_store.SyncRoot)
         {
@@ -194,6 +197,7 @@ public sealed class InMemoryCatalogService : ICatalogService
 
             string tenNhom = request.TenNhom.Trim();
             string? moTa = string.IsNullOrWhiteSpace(request.MoTa) ? null : request.MoTa.Trim();
+            decimal phanTramGiamGia = Math.Round(request.PhanTramGiamGia, 2, MidpointRounding.AwayFromZero);
 
             if (_store.NhomHangs.Any(n => n.MaNhom != request.MaNhom && string.Equals(n.TenNhom, tenNhom, StringComparison.OrdinalIgnoreCase)))
                 throw new BusinessException("DUPLICATE_DATA", "Tên nhóm hàng đã tồn tại.", 409);
@@ -206,6 +210,7 @@ public sealed class InMemoryCatalogService : ICatalogService
                     MaNhom = id,
                     TenNhom = tenNhom,
                     NguongKgGiaSi = request.NguongKgGiaSi,
+                    PhanTramGiamGia = phanTramGiamGia,
                     MoTa = moTa,
                     TrangThai = request.TrangThai
                 });
@@ -217,6 +222,7 @@ public sealed class InMemoryCatalogService : ICatalogService
 
             existing.TenNhom = tenNhom;
             existing.NguongKgGiaSi = request.NguongKgGiaSi;
+            existing.PhanTramGiamGia = phanTramGiamGia;
             existing.MoTa = moTa;
             existing.TrangThai = request.TrangThai;
 
@@ -250,6 +256,7 @@ public sealed class InMemoryCatalogService : ICatalogService
                         MaNhom = m.MaNhom,
                         TenNhom = nhom?.TenNhom ?? m.TenNhom,
                         NguongKgGiaSi = nhom?.NguongKgGiaSi,
+                        PhanTramGiamGia = nhom?.PhanTramGiamGia ?? 0m,
                         MaBe = m.MaBe,
                         TenBe = m.TenBe,
                         SoLuongTon = m.SoLuongTon,
@@ -531,6 +538,7 @@ public sealed class InMemoryOrderService : IOrderService
                 SoLuongHoan = i.SoLuongHoan,
                 DonGiaBan = i.DonGiaBan,
                 LoaiGiaApDung = i.LoaiGiaApDung,
+                PhanTramGiamGia = i.PhanTramGiamGia,
                 GiaVonLucBan = includeCostPrice ? i.GiaVonLucBan : null,
                 ThanhTienThucTe = i.ThanhTienThucTe
             }).ToList();
@@ -547,6 +555,9 @@ public sealed class InMemoryOrderService : IOrderService
         if (request.ChiTiet.Any(x => x.SoLuong <= 0))
             throw new BusinessException("BUSINESS_RULE_50041", "Trọng lượng bán phải lớn hơn 0.", 400);
 
+        if (request.ChiTiet.Any(x => x.PhanTramGiamGia is < 0m or > 100m))
+            throw new BusinessException("INVALID_DISCOUNT_PERCENT", "Phần trăm giảm giá từng dòng phải nằm trong khoảng từ 0% đến 100%.", 400);
+
         if (request.ChiTiet.Select(x => x.MaMH).Distinct().Count() != request.ChiTiet.Count)
             throw new BusinessException("BUSINESS_RULE_50042", "Giỏ hàng có mã mặt hàng bị trùng dòng.", 400);
 
@@ -554,6 +565,7 @@ public sealed class InMemoryOrderService : IOrderService
         {
             var user = _store.Users.FirstOrDefault(u => u.MaND == maNV && u.TrangThai)
                 ?? throw new BusinessException("BUSINESS_RULE_50043", "Tài khoản người lập hóa đơn không hợp lệ hoặc đã bị khóa.", 400);
+            bool isOwner = string.Equals(user.VaiTro, UserRoles.ChuSoHuu, StringComparison.Ordinal);
 
             var kh = _store.KhachHangs.FirstOrDefault(k => k.MaKH == request.MaKH && k.TrangThai)
                 ?? throw new BusinessException("RESOURCE_NOT_FOUND", "Khách hàng không tồn tại hoặc đã bị vô hiệu hóa.", 404);
@@ -580,20 +592,48 @@ public sealed class InMemoryOrderService : IOrderService
                 .GroupBy(i => products[i.MaMH].MaNhom)
                 .ToDictionary(g => g.Key, g => g.Sum(x => x.SoLuong));
 
-            var priced = new List<(MatHangAdminDto Prod, decimal Sl, decimal Gia, string LoaiGia, decimal ThanhTien)>();
+            var priced = new List<(MatHangAdminDto Prod, decimal Sl, decimal Gia, string LoaiGia, decimal PhanTramGiamGia, decimal ThanhTien)>();
             foreach (var item in request.ChiTiet.OrderBy(x => x.MaMH))
             {
                 var prod = products[item.MaMH];
                 var nhom = _store.NhomHangs.First(n => n.MaNhom == prod.MaNhom);
-                bool apGiaSi = laKhachSi || (nhom.NguongKgGiaSi.HasValue && tongKgTheoNhom[prod.MaNhom] >= nhom.NguongKgGiaSi.Value);
+                bool apGiaSi = laKhachSi;
                 decimal donGia = apGiaSi ? prod.GiaBanSi : prod.GiaBanLe;
                 string loaiGia = apGiaSi ? "GiaSi" : "GiaLe";
 
                 if (donGia <= 0)
                     throw new BusinessException("BUSINESS_RULE_50048", "Có mặt hàng chưa được thiết lập đơn giá bán (> 0).", 400);
 
-                decimal thanhTien = Math.Round(item.SoLuong * donGia, 0, MidpointRounding.AwayFromZero);
-                priced.Add((prod, item.SoLuong, donGia, loaiGia, thanhTien));
+                decimal phanTramTuDong = (!laKhachSi
+                    && nhom.NguongKgGiaSi.HasValue
+                    && tongKgTheoNhom[prod.MaNhom] >= nhom.NguongKgGiaSi.Value
+                    && nhom.PhanTramGiamGia > 0m)
+                    ? Math.Round(nhom.PhanTramGiamGia, 2, MidpointRounding.AwayFromZero)
+                    : 0m;
+
+                decimal phanTramGiam;
+                if (laKhachSi)
+                {
+                    if (item.PhanTramGiamGia is > 0m)
+                        throw new BusinessException("DISCOUNT_NOT_ALLOWED_WHOLESALE", "Đơn bán sỉ đã áp dụng giá sỉ riêng, không hỗ trợ giảm giá % từng dòng.", 400);
+                    phanTramGiam = 0m;
+                }
+                else if (item.PhanTramGiamGia.HasValue)
+                {
+                    decimal reqPct = Math.Round(item.PhanTramGiamGia.Value, 2, MidpointRounding.AwayFromZero);
+                    if (!isOwner && reqPct != phanTramTuDong)
+                        throw new BusinessException("FORBIDDEN_DISCOUNT_OVERRIDE", "Chỉ Chủ sở hữu mới có quyền chỉnh sửa tay phần trăm giảm giá.", 403);
+                    phanTramGiam = reqPct;
+                }
+                else
+                {
+                    phanTramGiam = phanTramTuDong;
+                }
+
+                decimal thanhTienGoc = Math.Round(item.SoLuong * donGia, 0, MidpointRounding.AwayFromZero);
+                decimal tienGiam = Math.Round(thanhTienGoc * phanTramGiam / 100m, 0, MidpointRounding.AwayFromZero);
+                decimal thanhTien = thanhTienGoc - tienGiam;
+                priced.Add((prod, item.SoLuong, donGia, loaiGia, phanTramGiam, thanhTien));
             }
 
             decimal tongTien = priced.Sum(x => x.ThanhTien);
@@ -608,11 +648,19 @@ public sealed class InMemoryOrderService : IOrderService
                 if (kh.LoaiKhachHang == CustomerTypes.KhachLe && daThanhToan < tongTien)
                     throw new BusinessException("BUSINESS_RULE_50050", "Khách lẻ bắt buộc thanh toán đủ 100%, không được phép ghi nợ.", 400);
 
-                string httt = hinhThucTT ?? string.Empty;
-                bool hopLe = (httt == PaymentMethods.GhiNo && daThanhToan == 0)
-                    || ((httt is PaymentMethods.TienMat or PaymentMethods.VietQR) && daThanhToan > 0);
-                if (!hopLe)
-                    throw new BusinessException("BUSINESS_RULE_50051", "Hình thức thanh toán không khớp với số tiền thanh toán ngay.", 400);
+                if (tongTien == 0m)
+                {
+                    daThanhToan = 0m;
+                    hinhThucTT = null;
+                }
+                else
+                {
+                    string httt = hinhThucTT ?? string.Empty;
+                    bool hopLe = (httt == PaymentMethods.GhiNo && daThanhToan == 0)
+                        || ((httt is PaymentMethods.TienMat or PaymentMethods.VietQR) && daThanhToan > 0);
+                    if (!hopLe)
+                        throw new BusinessException("BUSINESS_RULE_50051", "Hình thức thanh toán không khớp với số tiền thanh toán ngay.", 400);
+                }
             }
 
             foreach (var line in priced)
@@ -668,6 +716,7 @@ public sealed class InMemoryOrderService : IOrderService
                     SoLuongHoan = 0m,
                     DonGiaBan = line.Gia,
                     LoaiGiaApDung = line.LoaiGia,
+                    PhanTramGiamGia = line.PhanTramGiamGia,
                     GiaVonLucBan = line.Prod.GiaVonBinhQuan,
                     ThanhTienThucTe = line.ThanhTien
                 });

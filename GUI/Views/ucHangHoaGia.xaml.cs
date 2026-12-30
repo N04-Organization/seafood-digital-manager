@@ -115,7 +115,7 @@ public partial class ucHangHoaGia : UserControl
                 Control[] row = openCombo == cbo_LocNhomBangGia
                     ? [txt_TimBangGia, cbo_LocNhomBangGia, txt_GhiChuBangGia, btn_DatLaiBangGia, btn_LuuBangGiaNgay]
                     : openCombo == cbo_LoaiKhoBe
-                        ? [txt_MaNhom, txt_TenNhom, txt_NguongKgGiaSi, txt_MaKhoBe, txt_TenKhoBe, cbo_LoaiKhoBe, txt_SucChuaKg]
+                        ? [txt_MaNhom, txt_TenNhom, txt_NguongKgGiaSi, txt_PhanTramGiamNhom, txt_MaKhoBe, txt_TenKhoBe, cbo_LoaiKhoBe, txt_SucChuaKg]
                         : [txt_TimMatHang, cbo_LocNhomHang, cbo_LocKhoBe, cbo_LocTrangThai, btn_LamMoiLoc];
                 int idx = Array.IndexOf(row, openCombo);
                 int step = phim == Key.Left ? -1 : 1;
@@ -150,6 +150,7 @@ public partial class ucHangHoaGia : UserControl
             activeInlineTb != txt_MaNhom &&
             activeInlineTb != txt_TenNhom &&
             activeInlineTb != txt_NguongKgGiaSi &&
+            activeInlineTb != txt_PhanTramGiamNhom &&
             activeInlineTb != txt_MaKhoBe &&
             activeInlineTb != txt_TenKhoBe &&
             activeInlineTb != txt_SucChuaKg)
@@ -373,11 +374,11 @@ public partial class ucHangHoaGia : UserControl
         // 4. Điều hướng trong Tab 3 (Nhóm hàng & Kho bể)
         else if (tab_Chinh.SelectedItem == tab_NhomKho)
         {
-            Control[] inputRow = [txt_MaNhom, txt_TenNhom, txt_NguongKgGiaSi, txt_MaKhoBe, txt_TenKhoBe, cbo_LoaiKhoBe, txt_SucChuaKg];
+            Control[] inputRow = [txt_MaNhom, txt_TenNhom, txt_NguongKgGiaSi, txt_PhanTramGiamNhom, txt_MaKhoBe, txt_TenKhoBe, cbo_LoaiKhoBe, txt_SucChuaKg];
             int inIdx = Array.FindIndex(inputRow, c => c.IsKeyboardFocusWithin);
             if (inIdx >= 0)
             {
-                bool benTrai = inIdx <= 2;
+                bool benTrai = inIdx <= 3;
                 if (phim == Key.Up)
                 {
                     tab_NhomKho.Focus();
@@ -716,6 +717,7 @@ public partial class ucHangHoaGia : UserControl
                 MaNhom = m.MaNhom,
                 TenNhom = m.TenNhom,
                 NguongKgGiaSi = m.NguongKgGiaSi,
+                PhanTramGiamGiaNhom = m.PhanTramGiamGiaNhom,
                 GiaNhapGanNhat = m.GiaNhapGanNhat,
                 GiaBanLeCu = m.GiaBanLe,
                 GiaBanLeMoi = m.GiaBanLe,
@@ -1227,6 +1229,9 @@ public partial class ucHangHoaGia : UserControl
             txt_MaNhom.Text = nhom.MaNhom;
             txt_TenNhom.Text = nhom.TenNhom;
             txt_NguongKgGiaSi.Text = nhom.NguongKgGiaSi?.ToString("0.###", CultureInfo.InvariantCulture) ?? string.Empty;
+            txt_PhanTramGiamNhom.Text = nhom.PhanTramGiamGia > 0m
+                ? nhom.PhanTramGiamGia.ToString("0.##", CultureInfo.InvariantCulture)
+                : string.Empty;
         }
     }
 
@@ -1241,15 +1246,29 @@ public partial class ucHangHoaGia : UserControl
 
         if (!TryParseNguongSi(txt_NguongKgGiaSi.Text, out decimal? nguongSi))
         {
-            MessageBox.Show("Ngưỡng kg giá sỉ phải là số dương (hoặc để trống nếu không tự nhảy giá sỉ cho khách lẻ).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Ngưỡng giảm (kg) phải là số dương (hoặc để trống nếu không áp dụng).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!TinhGiaPOSBLL.TryParsePhanTramGiamGia(txt_PhanTramGiamNhom.Text, out decimal phanTramGiam))
+        {
+            MessageBox.Show("Phần trăm giảm giá phải nằm trong khoảng từ 0% đến 100% (tối đa 2 số thập phân).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (phanTramGiam > 0m && !nguongSi.HasValue)
+        {
+            MessageBox.Show("Vui lòng nhập Ngưỡng giảm (kg) lớn hơn 0 khi cấu hình % giảm giá tự động.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_NguongKgGiaSi.Focus();
             return;
         }
 
         try
         {
-            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(null, ten, nguongSi, null, true));
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(null, ten, nguongSi, null, true, phanTramGiam));
             txt_TenNhom.Clear();
             txt_NguongKgGiaSi.Clear();
+            txt_PhanTramGiamNhom.Clear();
             await DongBoLaiTuApiAsync();
         }
         catch (Exception ex)
@@ -1275,13 +1294,26 @@ public partial class ucHangHoaGia : UserControl
 
         if (!TryParseNguongSi(txt_NguongKgGiaSi.Text, out decimal? nguongSi))
         {
-            MessageBox.Show("Ngưỡng kg giá sỉ phải là số dương (hoặc để trống).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Ngưỡng giảm (kg) phải là số dương (hoặc để trống).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!TinhGiaPOSBLL.TryParsePhanTramGiamGia(txt_PhanTramGiamNhom.Text, out decimal phanTramGiam))
+        {
+            MessageBox.Show("Phần trăm giảm giá phải nằm trong khoảng từ 0% đến 100% (tối đa 2 số thập phân).", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (phanTramGiam > 0m && !nguongSi.HasValue)
+        {
+            MessageBox.Show("Vui lòng nhập Ngưỡng giảm (kg) lớn hơn 0 khi cấu hình % giảm giá tự động.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_NguongKgGiaSi.Focus();
             return;
         }
 
         try
         {
-            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(nhomChon.MaNhomId, ten, nguongSi, nhomChon.MoTa, true));
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(nhomChon.MaNhomId, ten, nguongSi, nhomChon.MoTa, true, phanTramGiam));
             await DongBoLaiTuApiAsync();
         }
         catch (Exception ex)

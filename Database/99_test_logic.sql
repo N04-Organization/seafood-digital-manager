@@ -253,41 +253,70 @@ BEGIN CATCH
 END CATCH
 
 /* ============================================================================
-   NHÓM 4: BÁN LẺ POS & TỰ ĐỘNG GIÁ SỈ THEO NGƯỠNG NHÓM HÀNG
+   NHÓM 4: BÁN LẺ POS & TỰ ĐỘNG GIẢM GIÁ % TRÊN THÀNH TIỀN THEO NGƯỠNG NHÓM HÀNG
 ============================================================================ */
 
--- TC09: Khách lẻ mua 3kg Y1 + 2.5kg Y2 = 5.5kg nhóm Cua Thịt (>= 5kg) -> server tự áp GiaSi!
--- Kỳ vọng: 3*430k + 2.5*340k = 2,140,000; LoaiDon = 'BanLe'; cả 2 dòng LoaiGiaApDung = 'GiaSi'
+-- TC09: Khách lẻ mua 3kg Y1 + 2.5kg Y2 = 5.5kg nhóm Cua Thịt (>= 5kg) -> giữ nguyên GiaLe & tự động giảm 10% thành tiền từng dòng!
+-- Kỳ vọng: Y1 = 1,470,000 - 147,000 = 1,323,000; Y2 = 975,000 - 97,500 = 877,500; Tổng = 2,200,500; cả 2 dòng LoaiGiaApDung = 'GiaLe', PhanTramGiamGia = 10
 DECLARE @MaHD_Le BIGINT, @SoHD_Le VARCHAR(30);
 BEGIN TRY
+    UPDATE dbo.NhomHang SET PhanTramGiamGia = 10 WHERE MaNhom = @MaNhom_Thit;
+
     DECLARE @ctBanLe dbo.UDT_ChiTietBanHang;
-    INSERT INTO @ctBanLe VALUES (@MaMH_ThitY1, 3.000), (@MaMH_ThitY2, 2.500);
+    INSERT INTO @ctBanLe (MaMH, SoLuong) VALUES (@MaMH_ThitY1, 3.000), (@MaMH_ThitY2, 2.500);
 
     EXEC dbo.usp_LapHoaDonBanHang
         @MaKH = @MaKH_VangLai, @MaNV = @MaNV_BanHang,
-        @GiaoNgayTaiQuay = 1, @DaThanhToan = 2140000, @HinhThucTT = 'TienMat',
-        @GhiChu = N'Test khách lẻ đạt ngưỡng sỉ nhóm Cua Thịt',
+        @GiaoNgayTaiQuay = 1, @DaThanhToan = 2200500, @HinhThucTT = 'TienMat',
+        @GhiChu = N'Test khách lẻ đạt ngưỡng giảm 10% nhóm Cua Thịt',
         @ChiTiet = @ctBanLe, @MaHD_Out = @MaHD_Le OUTPUT, @SoHoaDon_Out = @SoHD_Le OUTPUT;
 
-    DECLARE @TongHDLe DECIMAL(18,0), @SoDongGiaSi INT;
+    DECLARE @TongHDLe DECIMAL(18,0), @SoDongGiaLeGiam10 INT;
     SELECT @TongHDLe = TongTien FROM dbo.HoaDon WHERE MaHD = @MaHD_Le;
-    SELECT @SoDongGiaSi = COUNT(*) FROM dbo.ChiTietHoaDon WHERE MaHD = @MaHD_Le AND LoaiGiaApDung = 'GiaSi';
+    SELECT @SoDongGiaLeGiam10 = COUNT(*) FROM dbo.ChiTietHoaDon
+    WHERE MaHD = @MaHD_Le AND LoaiGiaApDung = 'GiaLe' AND PhanTramGiamGia = 10;
+
+    -- Nhân viên cố tình gửi % ghi đè khác mức tự động -> bị chặn 50057
+    DECLARE @ErrStaffGiam INT = 0, @idGiamTmp BIGINT, @soGiamTmp VARCHAR(30);
+    DECLARE @ctStaffOverride dbo.UDT_ChiTietBanHang;
+    INSERT INTO @ctStaffOverride (MaMH, SoLuong, PhanTramGiamGia) VALUES (@MaMH_ThitY1, 1.000, 20.00);
+    BEGIN TRY
+        EXEC dbo.usp_LapHoaDonBanHang
+            @MaKH = @MaKH_VangLai, @MaNV = @MaNV_BanHang, @GiaoNgayTaiQuay = 1,
+            @DaThanhToan = 392000, @HinhThucTT = 'TienMat', @ChiTiet = @ctStaffOverride,
+            @MaHD_Out = @idGiamTmp OUTPUT, @SoHoaDon_Out = @soGiamTmp OUTPUT;
+    END TRY BEGIN CATCH SET @ErrStaffGiam = ERROR_NUMBER(); END CATCH
+
+    -- Đơn sỉ truyền % giảm > 0 -> bị chặn 50121
+    DECLARE @ErrSiGiam INT = 0;
+    DECLARE @ctSiGiam dbo.UDT_ChiTietBanHang;
+    INSERT INTO @ctSiGiam (MaMH, SoLuong, PhanTramGiamGia) VALUES (@MaMH_ThitY1, 1.000, 5.00);
+    BEGIN TRY
+        EXEC dbo.usp_LapHoaDonBanHang
+            @MaKH = @MaKH_DaiLy, @MaNV = @MaAdmin, @GiaoNgayTaiQuay = 1,
+            @DaThanhToan = 0, @HinhThucTT = 'GhiNo', @ChiTiet = @ctSiGiam,
+            @MaHD_Out = @idGiamTmp OUTPUT, @SoHoaDon_Out = @soGiamTmp OUTPUT;
+    END TRY BEGIN CATCH SET @ErrSiGiam = ERROR_NUMBER(); END CATCH
+
+    UPDATE dbo.NhomHang SET PhanTramGiamGia = 0 WHERE MaNhom = @MaNhom_Thit;
 
     INSERT INTO #TestResults (MaTest, NhomTest, MoTa, KetQua, ChiTiet)
-    VALUES ('TC09', N'Bán lẻ POS', N'Khách lẻ đạt ngưỡng 5kg nhóm Cua Thịt tự động áp GiaSi',
-            CASE WHEN @TongHDLe = 2140000 AND @SoDongGiaSi = 2 THEN 'PASS' ELSE 'FAIL' END,
-            N'SoHD=' + @SoHD_Le + N', TongTien=' + CAST(@TongHDLe AS NVARCHAR(20)) + N', DongGiaSi=' + CAST(@SoDongGiaSi AS NVARCHAR(5)));
+    VALUES ('TC09', N'Bán lẻ POS', N'Khách lẻ đạt 5kg giữ GiaLe, tự giảm 10%; chặn NV sửa tay (50057) & sỉ (50121)',
+            CASE WHEN @TongHDLe = 2200500 AND @SoDongGiaLeGiam10 = 2 AND @ErrStaffGiam = 50057 AND @ErrSiGiam = 50121 THEN 'PASS' ELSE 'FAIL' END,
+            N'SoHD=' + @SoHD_Le + N', TongTien=' + CAST(@TongHDLe AS NVARCHAR(20)) + N', DongGiaLe10=' + CAST(@SoDongGiaLeGiam10 AS NVARCHAR(5))
+            + N', ErrStaff=' + CAST(@ErrStaffGiam AS NVARCHAR(10)) + N', ErrSi=' + CAST(@ErrSiGiam AS NVARCHAR(10)));
 END TRY
 BEGIN CATCH
+    UPDATE dbo.NhomHang SET PhanTramGiamGia = 0 WHERE MaNhom = @MaNhom_Thit;
     INSERT INTO #TestResults (MaTest, NhomTest, MoTa, KetQua, ChiTiet)
-    VALUES ('TC09', N'Bán lẻ POS', N'Khách lẻ đạt ngưỡng 5kg nhóm Cua Thịt tự động áp GiaSi', 'FAIL', ERROR_MESSAGE());
+    VALUES ('TC09', N'Bán lẻ POS', N'Khách lẻ đạt 5kg giữ GiaLe, tự giảm 10%; chặn NV sửa tay (50057) & sỉ (50121)', 'FAIL', ERROR_MESSAGE());
 END CATCH
 
 -- TC10: Khách lẻ thanh toán thiếu -> bị chặn 50050
 SET @ErrNum = 0;
 BEGIN TRY
     DECLARE @ctLeNo dbo.UDT_ChiTietBanHang, @idTmp BIGINT, @soTmp VARCHAR(30);
-    INSERT INTO @ctLeNo VALUES (@MaMH_ThitY1, 1.000);
+    INSERT INTO @ctLeNo (MaMH, SoLuong) VALUES (@MaMH_ThitY1, 1.000);
     EXEC dbo.usp_LapHoaDonBanHang
         @MaKH = @MaKH_LeQuen, @MaNV = @MaNV_BanHang, @GiaoNgayTaiQuay = 1,
         @DaThanhToan = 100000, @HinhThucTT = 'TienMat', @ChiTiet = @ctLeNo,
@@ -301,7 +330,7 @@ VALUES ('TC10', N'Bán lẻ POS', N'Chặn Khách lẻ ghi nợ / trả thiếu 
 SET @ErrNum = 0;
 BEGIN TRY
     DECLARE @ctQuaTon dbo.UDT_ChiTietBanHang;
-    INSERT INTO @ctQuaTon VALUES (@MaMH_ThitY1, 9999.000);
+    INSERT INTO @ctQuaTon (MaMH, SoLuong) VALUES (@MaMH_ThitY1, 9999.000);
     EXEC dbo.usp_LapHoaDonBanHang
         @MaKH = @MaKH_DaiLy, @MaNV = @MaNV_BanHang, @GiaoNgayTaiQuay = 1,
         @DaThanhToan = 0, @HinhThucTT = 'GhiNo', @ChiTiet = @ctQuaTon,
@@ -320,7 +349,7 @@ VALUES ('TC11', N'Bán lẻ POS', N'Chặn xuất bán vượt tồn kho hiện 
 DECLARE @MaHD_Si BIGINT, @SoHD_Si VARCHAR(30), @MaCT_Y1 BIGINT, @MaCT_TL BIGINT;
 BEGIN TRY
     DECLARE @ctSi dbo.UDT_ChiTietBanHang;
-    INSERT INTO @ctSi VALUES (@MaMH_ThitY1, 10.000), (@MaMH_TLThit, 3.000);
+    INSERT INTO @ctSi (MaMH, SoLuong) VALUES (@MaMH_ThitY1, 10.000), (@MaMH_TLThit, 3.000);
 
     EXEC dbo.usp_LapHoaDonBanHang
         @MaKH = @MaKH_NhaHang, @MaNV = @MaNV_BanHang,

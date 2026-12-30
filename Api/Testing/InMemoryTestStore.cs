@@ -114,13 +114,13 @@ public sealed class InMemoryTestStore
             new KhoBeDto { MaBe = NextKhoBeId(), TenBe = "Bể 4 - Hàng thanh lý / Cua ngộp", MoTa = "Ưu tiên xuất nhanh trong ngày", TrangThai = true }
         });
 
-        // 3. Nhóm hàng mẫu (có ngưỡng kg nhảy giá sỉ)
+        // 3. Nhóm hàng mẫu (có ngưỡng kg giảm giá % cho khách lẻ, mặc định 0%)
         NhomHangs.AddRange(new[]
         {
-            new NhomHangDto { MaNhom = NextNhomHangId(), TenNhom = "Cua biển Cà Mau", NguongKgGiaSi = 5m, MoTa = "Mua từ 5kg trở lên tự nhảy giá sỉ", TrangThai = true },
-            new NhomHangDto { MaNhom = NextNhomHangId(), TenNhom = "Ghẹ xanh sống", NguongKgGiaSi = 5m, MoTa = "Mua từ 5kg trở lên tự nhảy giá sỉ", TrangThai = true },
-            new NhomHangDto { MaNhom = NextNhomHangId(), TenNhom = "Tôm hùm bông", NguongKgGiaSi = 3m, MoTa = "Mua từ 3kg trở lên tự nhảy giá sỉ", TrangThai = true },
-            new NhomHangDto { MaNhom = NextNhomHangId(), TenNhom = "Hàng thanh lý", NguongKgGiaSi = null, MoTa = "Không áp ngưỡng tự động nhảy giá sỉ", TrangThai = true }
+            new NhomHangDto { MaNhom = NextNhomHangId(), TenNhom = "Cua biển Cà Mau", NguongKgGiaSi = 5m, PhanTramGiamGia = 0m, MoTa = "Đạt ngưỡng 5kg áp dụng % giảm giá theo cấu hình nhóm", TrangThai = true },
+            new NhomHangDto { MaNhom = NextNhomHangId(), TenNhom = "Ghẹ xanh sống", NguongKgGiaSi = 5m, PhanTramGiamGia = 0m, MoTa = "Đạt ngưỡng 5kg áp dụng % giảm giá theo cấu hình nhóm", TrangThai = true },
+            new NhomHangDto { MaNhom = NextNhomHangId(), TenNhom = "Tôm hùm bông", NguongKgGiaSi = 3m, PhanTramGiamGia = 0m, MoTa = "Đạt ngưỡng 3kg áp dụng % giảm giá theo cấu hình nhóm", TrangThai = true },
+            new NhomHangDto { MaNhom = NextNhomHangId(), TenNhom = "Hàng thanh lý", NguongKgGiaSi = null, PhanTramGiamGia = 0m, MoTa = "Không áp giảm tự động theo ngưỡng kg", TrangThai = true }
         });
 
         // 4. Mặt hàng mẫu (đủ hàng tồn cao, hàng dưới ngưỡng cảnh báo, hàng thanh lý)

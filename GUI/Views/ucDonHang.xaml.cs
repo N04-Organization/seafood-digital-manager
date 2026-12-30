@@ -1460,10 +1460,11 @@ public sealed class ChiTietHoaDonRowView
     public decimal SoLuongThucNhan { get; }
     public decimal SoLuongHoan { get; }
     public decimal DonGiaBan { get; }
+    public decimal PhanTramGiamGia { get; }
     public decimal? GiaVonLucBan { get; }
     public decimal ThanhTienThucTe { get; }
     public decimal? LaiGop => GiaVonLucBan.HasValue
-        ? Math.Round((DonGiaBan - GiaVonLucBan.Value) * SoLuongThucNhan, 0, MidpointRounding.AwayFromZero)
+        ? ThanhTienThucTe - Math.Round(GiaVonLucBan.Value * SoLuongThucNhan, 0, MidpointRounding.AwayFromZero)
         : null;
 
     public bool CoHangHoan => SoLuongHoan > 0m;
@@ -1471,6 +1472,7 @@ public sealed class ChiTietHoaDonRowView
     public string SlThucNhanHienThi => $"{SoLuongThucNhan:0.###} kg";
     public string SlHoanHienThi => SoLuongHoan > 0m ? $"{SoLuongHoan:0.###} kg" : "—";
     public string DonGiaHienThi => $"{DonGiaBan:N0} VNĐ";
+    public string GiamGiaHienThi => PhanTramGiamGia > 0m ? $"-{PhanTramGiamGia:0.##}%" : "—";
     public string GiaVonHienThi => GiaVonLucBan.HasValue ? $"{GiaVonLucBan.Value:N0} VNĐ" : "—";
     public string LaiGopHienThi => LaiGop.HasValue ? $"{LaiGop.Value:N0} VNĐ" : "—";
     public string ThanhTienHienThi => $"{ThanhTienThucTe:N0} VNĐ";
@@ -1483,6 +1485,7 @@ public sealed class ChiTietHoaDonRowView
         SoLuongThucNhan = dto.SoLuongThucNhan;
         SoLuongHoan = dto.SoLuongHoan;
         DonGiaBan = dto.DonGiaBan;
+        PhanTramGiamGia = dto.PhanTramGiamGia;
         GiaVonLucBan = dto.GiaVonLucBan;
         ThanhTienThucTe = dto.ThanhTienThucTe;
     }
@@ -1499,6 +1502,7 @@ public sealed class NghiemThuLineItem : INotifyPropertyChanged
     public string TenMH { get; }
     public decimal SoLuongXuat { get; }
     public decimal DonGiaBan { get; }
+    public decimal PhanTramGiamGia { get; }
 
     public decimal SoLuongThucNhan
     {
@@ -1517,7 +1521,7 @@ public sealed class NghiemThuLineItem : INotifyPropertyChanged
     }
 
     public decimal SoLuongHoan => Math.Max(0m, Math.Round(SoLuongXuat - _soLuongThucNhan, 3));
-    public decimal ThanhTienThucTe => Math.Round(_soLuongThucNhan * DonGiaBan, 0, MidpointRounding.AwayFromZero);
+    public decimal ThanhTienThucTe => TinhGiaPOSBLL.TinhTienDong(_soLuongThucNhan, DonGiaBan, PhanTramGiamGia).ThanhTien;
     public bool CoHoan => SoLuongHoan > 0m;
 
     public string SlXuatHienThi => $"{SoLuongXuat:0.###} kg";
@@ -1534,6 +1538,7 @@ public sealed class NghiemThuLineItem : INotifyPropertyChanged
         SoLuongXuat = dto.SoLuongXuat;
         _soLuongThucNhan = dto.SoLuongXuat;
         DonGiaBan = dto.DonGiaBan;
+        PhanTramGiamGia = dto.PhanTramGiamGia;
     }
 
     private void OnPropertyChanged(string propName) =>

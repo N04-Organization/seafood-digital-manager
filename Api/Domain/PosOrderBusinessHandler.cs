@@ -19,6 +19,7 @@ public static class PosOrderBusinessHandler
         public string TenMH { get; set; } = string.Empty;
         public int MaNhom { get; set; }
         public decimal? NguongKgGiaSi { get; set; }
+        public decimal PhanTramGiamGiaNhom { get; set; }
         public decimal SoLuongTon { get; set; }
         public decimal GiaBanSi { get; set; }
         public decimal GiaBanLe { get; set; }
@@ -31,6 +32,7 @@ public static class PosOrderBusinessHandler
         decimal SoLuong,
         decimal DonGiaBan,
         string LoaiGiaApDung,
+        decimal PhanTramGiamGia,
         decimal ThanhTien);
 
     public static async Task<CreatedVoucherResponse> CreateOrderAsync(
@@ -49,6 +51,11 @@ public static class PosOrderBusinessHandler
             throw new BusinessException("BUSINESS_RULE_50041", "Trọng lượng bán phải lớn hơn 0.", 400);
         }
 
+        if (request.ChiTiet.Any(x => x.PhanTramGiamGia is < 0m or > 100m))
+        {
+            throw new BusinessException("INVALID_DISCOUNT_PERCENT", "Phần trăm giảm giá từng dòng phải nằm trong khoảng từ 0% đến 100%.", 400);
+        }
+
         if (request.ChiTiet.Select(x => x.MaMH).Distinct().Count() != request.ChiTiet.Count)
         {
             throw new BusinessException("BUSINESS_RULE_50042", "Giỏ hàng có mã mặt hàng bị trùng dòng.", 400);
@@ -59,9 +66,18 @@ public static class PosOrderBusinessHandler
 
         try
         {
-            await VoucherAndLedgerHelper.EnsureUserActiveAsync(
-                conn, tx, maNV,
-                "Tài khoản người lập hóa đơn không hợp lệ hoặc đã bị khóa.", ct);
+            string? vaiTro = await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
+                "SELECT VaiTro FROM dbo.NguoiDung WHERE MaND = @MaND AND TrangThai = 1;",
+                new { MaND = maNV },
+                transaction: tx,
+                cancellationToken: ct));
+
+            if (string.IsNullOrEmpty(vaiTro))
+            {
+                throw new BusinessException("BUSINESS_RULE_50043", "Tài khoản người lập hóa đơn không hợp lệ hoặc đã bị khóa.", 400);
+            }
+
+            bool isOwner = string.Equals(vaiTro, UserRoles.ChuSoHuu, StringComparison.Ordinal);
 
             string? loaiKH = await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
                 "SELECT LoaiKhachHang FROM dbo.KhachHang WHERE MaKH = @MaKH AND TrangThai = 1;",
@@ -99,7 +115,7 @@ public static class PosOrderBusinessHandler
             int[] maMHs = request.ChiTiet.Select(x => x.MaMH).OrderBy(id => id).ToArray();
 
             const string loadProductsSql = """
-                SELECT mh.MaMH, mh.TenMH, mh.MaNhom, nh.NguongKgGiaSi,
+                SELECT mh.MaMH, mh.TenMH, mh.MaNhom, nh.NguongKgGiaSi, nh.PhanTramGiamGia AS PhanTramGiamGiaNhom,
                        mh.SoLuongTon, mh.GiaBanSi, mh.GiaBanLe, mh.GiaVonBinhQuan, mh.TrangThai
                 FROM dbo.MatHang mh WITH (UPDLOCK, HOLDLOCK)
                 INNER JOIN dbo.NhomHang nh ON mh.MaNhom = nh.MaNhom
@@ -116,7 +132,7 @@ public static class PosOrderBusinessHandler
                 throw new BusinessException("RESOURCE_NOT_FOUND", "Một hoặc nhiều mặt hàng không tồn tại trong hệ thống.", 404);
             }
 
-            // 2. Tính giá niêm yết hoàn toàn trên Backend (tự động nhảy giá sỉ theo đối tác hoặc ngưỡng tổng kg theo NhomHang)
+            // 2. Tính giá niêm yết & giảm giá % trên thành tiền từng dòng hoàn toàn trên Backend
             var tongKgTheoNhom = request.ChiTiet
                 .GroupBy(item => productMap[item.MaMH].MaNhom)
                 .ToDictionary(g => g.Key, g => g.Sum(x => x.SoLuong));
@@ -125,8 +141,7 @@ public static class PosOrderBusinessHandler
             foreach (HoaDonItemRequest item in request.ChiTiet.OrderBy(x => x.MaMH))
             {
                 ProductPricingRow prod = productMap[item.MaMH];
-                bool apDungGiaSi = laKhachSi
-                    || (prod.NguongKgGiaSi.HasValue && tongKgTheoNhom[prod.MaNhom] >= prod.NguongKgGiaSi.Value);
+                bool apDungGiaSi = laKhachSi;
 
                 decimal donGiaBan = apDungGiaSi ? prod.GiaBanSi : prod.GiaBanLe;
                 string loaiGiaApDung = apDungGiaSi ? "GiaSi" : "GiaLe";
@@ -139,8 +154,48 @@ public static class PosOrderBusinessHandler
                         400);
                 }
 
-                decimal thanhTien = Math.Round(item.SoLuong * donGiaBan, 0, MidpointRounding.AwayFromZero);
-                pricedLines.Add(new PricedLine(prod, item.SoLuong, donGiaBan, loaiGiaApDung, thanhTien));
+                decimal phanTramTuDong = (!laKhachSi
+                    && prod.NguongKgGiaSi.HasValue
+                    && tongKgTheoNhom[prod.MaNhom] >= prod.NguongKgGiaSi.Value
+                    && prod.PhanTramGiamGiaNhom > 0m)
+                    ? Math.Round(prod.PhanTramGiamGiaNhom, 2, MidpointRounding.AwayFromZero)
+                    : 0m;
+
+                decimal phanTramGiam;
+                if (laKhachSi)
+                {
+                    if (item.PhanTramGiamGia is > 0m)
+                    {
+                        throw new BusinessException(
+                            "DISCOUNT_NOT_ALLOWED_WHOLESALE",
+                            "Đơn bán sỉ đã áp dụng giá sỉ riêng, không hỗ trợ giảm giá % từng dòng.",
+                            400);
+                    }
+
+                    phanTramGiam = 0m;
+                }
+                else if (item.PhanTramGiamGia.HasValue)
+                {
+                    decimal reqPct = Math.Round(item.PhanTramGiamGia.Value, 2, MidpointRounding.AwayFromZero);
+                    if (!isOwner && reqPct != phanTramTuDong)
+                    {
+                        throw new BusinessException(
+                            "FORBIDDEN_DISCOUNT_OVERRIDE",
+                            "Chỉ Chủ sở hữu mới có quyền chỉnh sửa tay phần trăm giảm giá.",
+                            403);
+                    }
+
+                    phanTramGiam = reqPct;
+                }
+                else
+                {
+                    phanTramGiam = phanTramTuDong;
+                }
+
+                decimal thanhTienGoc = Math.Round(item.SoLuong * donGiaBan, 0, MidpointRounding.AwayFromZero);
+                decimal tienGiam = Math.Round(thanhTienGoc * phanTramGiam / 100m, 0, MidpointRounding.AwayFromZero);
+                decimal thanhTien = thanhTienGoc - tienGiam;
+                pricedLines.Add(new PricedLine(prod, item.SoLuong, donGiaBan, loaiGiaApDung, phanTramGiam, thanhTien));
             }
 
             decimal tongTien = pricedLines.Sum(x => x.ThanhTien);
@@ -169,17 +224,25 @@ public static class PosOrderBusinessHandler
                         400);
                 }
 
-                string httt = hinhThucTT ?? string.Empty;
-                bool hopLe =
-                    (httt == "GhiNo" && daThanhToan == 0)
-                    || ((httt is "TienMat" or "VietQR") && daThanhToan > 0);
-
-                if (!hopLe)
+                if (tongTien == 0m)
                 {
-                    throw new BusinessException(
-                        "BUSINESS_RULE_50051",
-                        "Hình thức thanh toán không khớp với số tiền thanh toán ngay.",
-                        400);
+                    daThanhToan = 0m;
+                    hinhThucTT = null;
+                }
+                else
+                {
+                    string httt = hinhThucTT ?? string.Empty;
+                    bool hopLe =
+                        (httt == "GhiNo" && daThanhToan == 0)
+                        || ((httt is "TienMat" or "VietQR") && daThanhToan > 0);
+
+                    if (!hopLe)
+                    {
+                        throw new BusinessException(
+                            "BUSINESS_RULE_50051",
+                            "Hình thức thanh toán không khớp với số tiền thanh toán ngay.",
+                            400);
+                    }
                 }
             }
 
@@ -293,10 +356,10 @@ public static class PosOrderBusinessHandler
 
             const string insertChiTietSql = """
                 INSERT INTO dbo.ChiTietHoaDon (
-                    MaHD, MaMH, SoLuongXuat, SoLuongThucNhan, DonGiaBan, LoaiGiaApDung, GiaVonLucBan
+                    MaHD, MaMH, SoLuongXuat, SoLuongThucNhan, DonGiaBan, LoaiGiaApDung, PhanTramGiamGia, GiaVonLucBan
                 )
                 VALUES (
-                    @MaHD, @MaMH, @SoLuongXuat, @SoLuongThucNhan, @DonGiaBan, @LoaiGiaApDung, @GiaVonLucBan
+                    @MaHD, @MaMH, @SoLuongXuat, @SoLuongThucNhan, @DonGiaBan, @LoaiGiaApDung, @PhanTramGiamGia, @GiaVonLucBan
                 );
                 """;
 
@@ -312,6 +375,7 @@ public static class PosOrderBusinessHandler
                         SoLuongThucNhan = line.SoLuong,
                         line.DonGiaBan,
                         line.LoaiGiaApDung,
+                        line.PhanTramGiamGia,
                         GiaVonLucBan = line.Product.GiaVonBinhQuan
                     },
                     transaction: tx,

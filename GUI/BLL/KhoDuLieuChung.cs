@@ -165,6 +165,7 @@ public static class KhoDuLieuChung
                 MaNhom = $"NH-{p.MaNhom:D2}",
                 TenNhom = p.TenNhom,
                 NguongKgGiaSi = p.NguongKgGiaSi,
+                PhanTramGiamGiaNhom = p.PhanTramGiamGia,
                 MaBeId = p.MaBe,
                 MaKhoBe = p.MaBe.HasValue ? $"BE-{p.MaBe.Value:D2}" : null,
                 TenKhoBe = p.TenBe ?? "Chưa gán",
@@ -234,6 +235,7 @@ public static class KhoDuLieuChung
             MaNhom = $"NH-{n.MaNhom:D2}",
             TenNhom = n.TenNhom,
             NguongKgGiaSi = n.NguongKgGiaSi,
+            PhanTramGiamGia = n.PhanTramGiamGia,
             MoTa = n.MoTa ?? string.Empty
         }).ToList();
 
@@ -267,6 +269,7 @@ public static class KhoDuLieuChung
                     MaNhom = m.MaNhom,
                     TenNhom = m.TenNhom,
                     NguongKgGiaSi = m.NguongKgGiaSi,
+                    PhanTramGiamGiaNhom = m.PhanTramGiamGiaNhom,
                     GiaThuMua = m.GiaNhapGanNhat,
                     GiaBanLe = m.GiaBanLe,
                     GiaBanSi = m.GiaBanSi,
