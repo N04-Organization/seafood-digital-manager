@@ -62,8 +62,9 @@ public sealed class FinanceController : ControllerBase
     [Authorize(Roles = UserRoles.ChuSoHuu)]
     [HttpGet("debt-ledger")]
     public async Task<ActionResult<IReadOnlyList<SoCongNoDto>>> GetDebtLedger(
-        [FromQuery] int? maKH, [FromQuery] int? maNCC, [FromQuery] int top = 100, CancellationToken ct = default)
-        => Ok(await _finance.GetDebtLedgerAsync(maKH, maNCC, top, ct));
+        [FromQuery] int? maKH, [FromQuery] int? maNCC, [FromQuery] int top = 100,
+        [FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null, CancellationToken ct = default)
+        => Ok(await _finance.GetDebtLedgerAsync(maKH, maNCC, top, fromDate, toDate, ct));
 
     [Authorize(Roles = UserRoles.ChuSoHuu)]
     [HttpGet("reports/gross-profit")]

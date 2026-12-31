@@ -47,6 +47,23 @@ public partial class MainWindow : Window
 
         ApDungPhanQuyen(SessionContext.VaiTro, SessionContext.HoTen);
         CapNhatCanhBaoTuKhoChung();
+        bd_CanhBaoRamTop.Visibility = SessionContext.IsInMemoryMode ? Visibility.Visible : Visibility.Collapsed;
+        Loaded += async (_, _) => await KiemTraCheDoRamNenAsync();
+    }
+
+    private async Task KiemTraCheDoRamNenAsync()
+    {
+        try
+        {
+            var (ok, data, _, _) = await ApiClient.Instance.CheckHealthDetailedAsync();
+            bool isRam = ok && string.Equals(data?.Mode, "IN_MEMORY_RAM", StringComparison.OrdinalIgnoreCase);
+            SessionContext.IsInMemoryMode = isRam;
+            bd_CanhBaoRamTop.Visibility = isRam ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch
+        {
+            // Bỏ qua nếu kiểm tra nền lỗi tạm thời
+        }
     }
 
     private UserControl TaoManHinhTongQuan()
@@ -67,17 +84,11 @@ public partial class MainWindow : Window
                     }
                     break;
                 case "DonHang_NghiemThu" when btn_NavDonHang.Visibility == Visibility.Visible:
+                case "DonHang_DuyetHoan" when btn_NavDonHang.Visibility == Visibility.Visible:
                     if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh1)
                     {
                         ChuyenManHinh(dh1, btn_NavDonHang);
                         dh1.MoTab(1);
-                    }
-                    break;
-                case "DonHang_DuyetHoan" when btn_NavDonHang.Visibility == Visibility.Visible:
-                    if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh2)
-                    {
-                        ChuyenManHinh(dh2, btn_NavDonHang);
-                        dh2.MoTab(2);
                     }
                     break;
                 case "POS" when btn_MoBanHangPOS.Visibility == Visibility.Visible:
@@ -97,13 +108,20 @@ public partial class MainWindow : Window
     private UserControl TaoManHinhDoiTac()
     {
         ucDoiTac dt = new();
-        dt.YeuCauMoCongNo += (tabIndex, maKH, maNCC) =>
+        dt.YeuCauMoCongNo += async (tabIndex, maKH, maNCC) =>
         {
             if (btn_NavCongNo.Visibility != Visibility.Visible) return;
             if (LayManHinh(_dsManHinh[btn_NavCongNo]) is ucCongNoThuChi cn)
             {
                 ChuyenManHinh(cn, btn_NavCongNo);
-                cn.MoTabVaChonDoiTuong(tabIndex, maKH, maNCC);
+                try
+                {
+                    await cn.MoTabVaChonDoiTuongAsync(tabIndex, maKH, maNCC);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Không thể mở công nợ đối tượng", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
         };
         return dt;
@@ -214,7 +232,10 @@ public partial class MainWindow : Window
             Dispatcher.Invoke(CapNhatCanhBaoTuKhoChung);
             return;
         }
-        CapNhatCanhBaoTon(KhoDuLieuChung.TinhTongSoCanhBao());
+        int soTon = KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Count;
+        int soDangGiao = KhoDuLieuChung.SoDonSiDangGiao;
+        int soHoan = SessionContext.IsOwner ? KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Count : 0;
+        CapNhatCanhBaoTon(soTon + soDangGiao + soHoan);
     }
 
     public void ChuyenManHinh(UserControl viewMoi, Button? btnActive)
@@ -391,12 +412,68 @@ public partial class MainWindow : Window
     {
         int soTon = KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Count;
         int soDangGiao = KhoDuLieuChung.SoDonSiDangGiao;
-        int soHoan = KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Count;
-        MessageBox.Show(
-            $"• Mặt hàng chạm ngưỡng tồn tối thiểu: {soTon}\n• Đơn sỉ đang giao chờ nghiệm thu: {soDangGiao}\n• Hóa đơn sỉ chờ duyệt hoàn hàng: {soHoan}",
-            "Cảnh báo vận hành",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+        int soHoan = SessionContext.IsOwner ? KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Count : 0;
+
+        mnu_CanhBao.Items.Clear();
+
+        if (soTon == 0 && soDangGiao == 0 && soHoan == 0)
+        {
+            mnu_CanhBao.Items.Add(new MenuItem
+            {
+                Header = "✓ Không có cảnh báo vận hành",
+                IsEnabled = false
+            });
+        }
+        else
+        {
+            if (soTon > 0 && btn_NavHangHoa.Visibility == Visibility.Visible)
+            {
+                MenuItem itemTon = new() { Header = $"📦 Mặt hàng sắp hết tồn ({soTon})  →" };
+                itemTon.Click += (_, _) =>
+                {
+                    pnl_NavBar.Visibility = Visibility.Visible;
+                    cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
+                    ChuyenManHinh(LayManHinh(_dsManHinh[btn_NavHangHoa]), btn_NavHangHoa);
+                };
+                mnu_CanhBao.Items.Add(itemTon);
+            }
+
+            if (soDangGiao > 0 && btn_NavDonHang.Visibility == Visibility.Visible)
+            {
+                MenuItem itemGiao = new() { Header = $"🚚 Đơn sỉ chờ nghiệm thu ({soDangGiao})  →" };
+                itemGiao.Click += (_, _) =>
+                {
+                    pnl_NavBar.Visibility = Visibility.Visible;
+                    cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
+                    if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh)
+                    {
+                        ChuyenManHinh(dh, btn_NavDonHang);
+                        dh.MoTab(1);
+                    }
+                };
+                mnu_CanhBao.Items.Add(itemGiao);
+            }
+
+            if (soHoan > 0 && SessionContext.IsOwner && btn_NavDonHang.Visibility == Visibility.Visible)
+            {
+                MenuItem itemHoan = new() { Header = $"↩ Đơn sỉ chờ duyệt hoàn ({soHoan})  →" };
+                itemHoan.Click += (_, _) =>
+                {
+                    pnl_NavBar.Visibility = Visibility.Visible;
+                    cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
+                    if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh)
+                    {
+                        ChuyenManHinh(dh, btn_NavDonHang);
+                        dh.MoTab(1);
+                    }
+                };
+                mnu_CanhBao.Items.Add(itemHoan);
+            }
+        }
+
+        mnu_CanhBao.PlacementTarget = btn_CanhBaoTon;
+        mnu_CanhBao.Placement = PlacementMode.Bottom;
+        mnu_CanhBao.IsOpen = true;
     }
 
     private void btn_HoTro_Click(object sender, RoutedEventArgs e)

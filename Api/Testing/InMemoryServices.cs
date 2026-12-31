@@ -82,10 +82,21 @@ public sealed class InMemoryAuthService : IAuthService
         }
     }
 
+    public Task<bool> IsUserActiveAsync(int maND, CancellationToken ct = default)
+    {
+        lock (_store.SyncRoot)
+        {
+            var user = _store.Users.FirstOrDefault(u => u.MaND == maND);
+            return Task.FromResult(user is not null && user.TrangThai);
+        }
+    }
+
     private (string Token, DateTime ExpiresAtUtc) GenerateJwtToken(InMemoryTestStore.UserRecord user)
     {
         var jwtSection = _config.GetSection("Jwt");
-        var key = jwtSection["Key"] ?? throw new InvalidOperationException("Thiếu cấu hình Jwt:Key.");
+        var key = Environment.GetEnvironmentVariable("SEAFOOD_JWT_KEY");
+        if (string.IsNullOrWhiteSpace(key))
+            key = jwtSection["Key"] ?? throw new InvalidOperationException("Thiếu cấu hình Jwt:Key.");
         var issuer = jwtSection["Issuer"] ?? "SeafoodDigitalManager.Api";
         var audience = jwtSection["Audience"] ?? "SeafoodDigitalManager.Clients";
         var expireMinutes = int.TryParse(jwtSection["ExpireMinutes"], out var mins) ? mins : 480;
@@ -1009,13 +1020,15 @@ public sealed class InMemoryFinanceService : IFinanceService
     public Task<IReadOnlyList<VietQRChuaDoiSoatDto>> GetUnreconciledVietQrAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<VietQRChuaDoiSoatDto>>(Array.Empty<VietQRChuaDoiSoatDto>());
 
-    public Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, CancellationToken ct = default)
+    public Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
     {
         lock (_store.SyncRoot)
         {
             IReadOnlyList<SoCongNoDto> list = _store.SoCongNos
                 .Where(s => !maKH.HasValue || s.MaKH == maKH.Value)
                 .Where(s => !maNCC.HasValue || s.MaNCC == maNCC.Value)
+                .Where(s => !fromDate.HasValue || s.NgayGhiNhan.Date >= fromDate.Value.Date)
+                .Where(s => !toDate.HasValue || s.NgayGhiNhan.Date <= toDate.Value.Date)
                 .OrderByDescending(s => s.NgayGhiNhan).ThenByDescending(s => s.MaSCN)
                 .Take(Math.Clamp(top, 1, 500))
                 .ToList();

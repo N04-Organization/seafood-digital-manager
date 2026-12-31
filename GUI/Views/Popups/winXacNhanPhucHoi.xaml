@@ -7,7 +7,8 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="{StaticResource SurfaceWhiteBrush}"
-        FontFamily="{StaticResource AppFontFamily}">
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="12.5">
     <StackPanel Margin="22">
         <Border Background="#FEF2F2"
                 BorderBrush="#FECACA"
@@ -105,7 +106,7 @@
                  TextChanged="Input_Changed" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="Hủy bỏ"
+            <Button Content="Hủy"
                     IsCancel="True"
                     Style="{StaticResource SecondaryButtonStyle}"
                     Margin="0,0,8,0"

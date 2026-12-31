@@ -8,7 +8,8 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="{StaticResource WorkspaceBgBrush}"
-        FontFamily="{StaticResource AppFontFamily}">
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="12.5">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -191,7 +192,7 @@
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="btn_InHoaDon"
-                    Content="🖨 In hóa đơn / Xuất PDF"
+                    Content="In hóa đơn / Xuất PDF"
                     Style="{StaticResource PrimaryButtonStyle}"
                     Margin="0,0,10,0"
                     Click="btn_InHoaDon_Click" />

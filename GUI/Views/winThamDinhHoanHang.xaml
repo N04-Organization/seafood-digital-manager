@@ -1,99 +1,163 @@
 <Window x:Class="GUI.Views.winThamDinhHoanHang"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Thẩm định hoàn hàng sỉ (3 hướng)"
-        Width="520"
+        Title="Thẩm định hoàn hàng sỉ theo từng mặt hàng"
+        Width="780"
+        MaxHeight="720"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
+        ResizeMode="CanResizeWithGrip"
         Background="{StaticResource SurfaceWhiteBrush}"
-        FontFamily="{StaticResource AppFontFamily}">
-    <StackPanel Margin="20">
-        <TextBlock Text="Thẩm định phiếu hoàn hàng sỉ"
-                   FontSize="17"
-                   FontWeight="Bold"
-                   Foreground="{StaticResource TextPrimaryBrush}" />
-        <TextBlock x:Name="lbl_ThongTinHoaDon"
-                   FontSize="13"
-                   Foreground="{StaticResource PrimaryBlueBrush}"
-                   FontWeight="SemiBold"
-                   Margin="0,4,0,12" />
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="12.5">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <Border Background="#F8FAFC"
+        <!-- Tiêu đề -->
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Thẩm định phiếu hoàn hàng sỉ"
+                       FontSize="17"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock x:Name="lbl_ThongTinHoaDon"
+                       FontSize="13"
+                       Foreground="{StaticResource PrimaryBlueBrush}"
+                       FontWeight="SemiBold"
+                       Margin="0,4,0,10" />
+        </StackPanel>
+
+        <!-- Tóm tắt đơn -->
+        <Border Grid.Row="1"
+                Background="#F8FAFC"
                 BorderBrush="{StaticResource BorderLightBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
-                Padding="12"
-                Margin="0,0,0,14">
+                Padding="12,10"
+                Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock x:Name="lbl_ChiTietSanPham"
-                           FontSize="13"
+                           FontSize="12.5"
                            FontWeight="SemiBold"
                            Foreground="{StaticResource TextPrimaryBrush}"
                            TextWrapping="Wrap" />
                 <TextBlock x:Name="lbl_LyDoHoan"
-                           FontSize="12.5"
+                           FontSize="12"
                            Foreground="{StaticResource TextSecondaryBrush}"
                            TextWrapping="Wrap"
-                           Margin="0,6,0,0" />
+                           Margin="0,4,0,0" />
             </StackPanel>
         </Border>
 
-        <TextBlock Text="Chọn hướng xử lý thẩm định :"
-                   FontSize="13"
-                   FontWeight="SemiBold"
-                   Foreground="{StaticResource TextPrimaryBrush}"
-                   Margin="0,0,0,8" />
+        <!-- Thanh áp dụng nhanh cho toàn bộ dòng -->
+        <DockPanel Grid.Row="2" Margin="0,0,0,8">
+            <TextBlock DockPanel.Dock="Left"
+                       Text="Chọn hướng xử lý cho từng mặt hàng hoàn:"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       VerticalAlignment="Center" />
 
-        <RadioButton x:Name="rad_TaiNhapBe"
-                     GroupName="HuongThamDinh"
-                     IsChecked="True"
-                     FontSize="13"
-                     Margin="0,0,0,6"
-                     Checked="HuongXuLy_Checked"
-                     Content="1. Hàng còn sống khỏe — Tái nhập kho bể &amp; giảm trừ công nợ" />
-        <RadioButton x:Name="rad_HaCapThanhLy"
-                     GroupName="HuongThamDinh"
-                     FontSize="13"
-                     Margin="0,0,0,6"
-                     Checked="HuongXuLy_Checked"
-                     Content="2. Hàng ngộp/yếu — Hạ cấp ướp đá thanh lý &amp; đối trừ giá trị" />
-        <RadioButton x:Name="rad_HuyBoHaoHut"
-                     GroupName="HuongThamDinh"
-                     FontSize="13"
-                     Margin="0,0,0,10"
-                     Checked="HuongXuLy_Checked"
-                     Content="3. Hư hỏng hoàn toàn — Xuất hủy hao hụt &amp; ghi nhận chi phí" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="Áp nhanh:"
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,6,0" />
+                <Button Content="Tất cả tái nhập kho"
+                        Style="{StaticResource RowActionButtonStyle}"
+                        Margin="0,0,6,0"
+                        Click="btn_ApNhanhTaiNhap_Click" />
+                <Button Content="Tất cả thanh lý"
+                        Style="{StaticResource RowActionButtonStyle}"
+                        Margin="0,0,6,0"
+                        Click="btn_ApNhanhThanhLy_Click" />
+                <Button Content="Tất cả xuất hủy"
+                        Style="{StaticResource RowActionButtonStyle}"
+                        Click="btn_ApNhanhXuatHuy_Click" />
+            </StackPanel>
+        </DockPanel>
 
-        <StackPanel x:Name="pnl_MaDichThanhLy" Visibility="Collapsed" Margin="0,0,0,12">
-            <TextBlock Text="Chọn mã mặt hàng thanh lý đích (bắt buộc cho hướng 2):"
+        <!-- Bảng xử lý riêng từng mặt hàng hoàn -->
+        <DataGrid x:Name="dg_DongHoan"
+                  Grid.Row="3"
+                  MinHeight="140"
+                  MaxHeight="280"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="#E2E8F0"
+                  BorderBrush="{StaticResource BorderLightBrush}"
+                  BorderThickness="1"
+                  RowHeight="42"
+                  Margin="0,0,0,12">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Mặt hàng hoàn"
+                                    Binding="{Binding TenMH}"
+                                    Width="*"
+                                    IsReadOnly="True" />
+                <DataGridTextColumn Header="SL hoàn"
+                                    Binding="{Binding SoLuongHoanHienThi}"
+                                    Width="86"
+                                    IsReadOnly="True" />
+                <DataGridTemplateColumn Header="Hướng xử lý thẩm định" Width="215">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ComboBox SelectedValue="{Binding HuongXuLy, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      SelectedValuePath="Ma"
+                                      DisplayMemberPath="Ten"
+                                      ItemsSource="{Binding DsHuongXuLy}"
+                                      Height="30"
+                                      VerticalContentAlignment="Center"
+                                      Margin="4,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Mã thanh lý đích (nếu chọn Hạ cấp)" Width="220">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ComboBox ItemsSource="{Binding DsMaThanhLy}"
+                                      SelectedValue="{Binding MaMHDich, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      SelectedValuePath="MaMH"
+                                      DisplayMemberPath="TenMH"
+                                      IsEnabled="{Binding LaHaCapThanhLy}"
+                                      Height="30"
+                                      VerticalContentAlignment="Center"
+                                      Margin="4,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Ghi chú thẩm định / Lý do từ chối -->
+        <StackPanel Grid.Row="4">
+            <TextBlock Text="Ghi chú thẩm định / Lý do từ chối nghiệm thu:"
                        FontSize="12.5"
                        FontWeight="SemiBold"
-                       Foreground="{StaticResource WarningOrangeBrush}"
+                       Foreground="{StaticResource TextPrimaryBrush}"
                        Margin="0,0,0,4" />
-            <ComboBox x:Name="cbo_MaMHDich"
-                      Height="34"
-                      FontSize="13"
-                      DisplayMemberPath="TenMH"
-                      SelectedValuePath="MaMH"
-                      VerticalContentAlignment="Center" />
+            <TextBox x:Name="txt_GhiChuThamDinh"
+                     Height="56"
+                     TextWrapping="Wrap"
+                     AcceptsReturn="True"
+                     VerticalScrollBarVisibility="Auto"
+                     Padding="8,6"
+                     BorderBrush="{StaticResource BorderLightBrush}"
+                     BorderThickness="1"
+                     FontSize="13" />
         </StackPanel>
 
-        <TextBlock Text="Ghi chú thẩm định / Lý do từ chối:"
-                   FontSize="12.5"
-                   Foreground="{StaticResource TextSecondaryBrush}"
-                   Margin="0,0,0,4" />
-        <TextBox x:Name="txt_GhiChuThamDinh"
-                 Height="58"
-                 TextWrapping="Wrap"
-                 AcceptsReturn="True"
-                 VerticalScrollBarVisibility="Auto"
-                 Padding="8,6"
-                 BorderBrush="{StaticResource BorderLightBrush}"
-                 BorderThickness="1"
-                 FontSize="13" />
-
-        <DockPanel Margin="0,16,0,0">
+        <!-- Nút thao tác -->
+        <DockPanel Grid.Row="5" Margin="0,14,0,0">
             <Button x:Name="btn_TuChoiNghiemThu"
                     DockPanel.Dock="Left"
                     Content="Từ chối nghiệm thu"
@@ -114,5 +178,5 @@
                         Click="btn_XacNhanThamDinh_Click" />
             </StackPanel>
         </DockPanel>
-    </StackPanel>
+    </Grid>
 </Window>

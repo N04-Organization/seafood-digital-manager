@@ -8,29 +8,8 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="{StaticResource WorkspaceBgBrush}"
-        FontFamily="{StaticResource AppFontFamily}">
-    <Window.Resources>
-        <Style x:Key="RightHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#F8FAFC" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="8,7" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="HorizontalContentAlignment" Value="Right" />
-        </Style>
-        <Style x:Key="CenterHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#F8FAFC" />
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="8,7" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-        </Style>
-    </Window.Resources>
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="12.5">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -70,9 +49,11 @@
 
         <!-- Bảng lịch sử điều chỉnh giá -->
         <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="12">
-            <Grid>
-                <DataGrid x:Name="dg_LichSuGia"
-                          Style="{StaticResource DashboardDataGridStyle}">
+            <Border Style="{StaticResource DataGridContainerBorderStyle}">
+                <Grid>
+                    <DataGrid x:Name="dg_LichSuGia"
+                              Style="{StaticResource DashboardDataGridStyle}"
+                              RowStyle="{StaticResource StandardRowHoverStyle}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Ngày cập nhật"
                                             Binding="{Binding NgayHienThi}"
@@ -156,12 +137,13 @@
 
                 <TextBlock x:Name="lbl_KhongCoLichSu"
                            Text="Chưa có lịch sử điều chỉnh giá cho mặt hàng này."
-                           FontSize="13.5"
+                           FontSize="13"
                            Foreground="{StaticResource TextSecondaryBrush}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
                            Visibility="Collapsed" />
-            </Grid>
+                </Grid>
+            </Border>
         </Border>
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">

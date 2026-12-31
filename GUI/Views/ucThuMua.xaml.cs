@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,10 +19,6 @@ public partial class ucThuMua : UserControl
 
     private static readonly Brush WarningBorderBrush = TaoBrushDongBang(217, 119, 6);
     private static readonly Brush WarningBgBrush = TaoBrushDongBang(255, 251, 235);
-    private static readonly Brush QuyenChuBgBrush = TaoBrushDongBang(241, 245, 249);
-    private static readonly Brush QuyenChuFgBrush = TaoBrushDongBang(51, 65, 85);
-    private static readonly Brush QuyenNvBgBrush = TaoBrushDongBang(254, 249, 195);
-    private static readonly Brush QuyenNvFgBrush = TaoBrushDongBang(146, 64, 14);
 
     private static Brush TaoBrushDongBang(byte r, byte g, byte b)
     {
@@ -50,16 +46,8 @@ public partial class ucThuMua : UserControl
     private async void UserControl_Loaded(object sender, RoutedEventArgs e)
     {
         ApDungPhanQuyenHienThi();
-        if (pnl_Lapphieu.IsEnabled)
-        {
-            chk_NhapBuNgayCu.IsChecked = false;
-            CapNhatTrangThaiNhapBu();
-        }
-        else
-        {
-            dtp_NgayMua.DisplayDateStart = DateTime.Today.AddDays(-SoNgayNhapBuToiDa);
-            dtp_NgayMua.DisplayDateEnd = DateTime.Today;
-        }
+        chk_NhapBuNgayCu.IsChecked = false;
+        CapNhatTrangThaiNhapBu();
         txt_Maphieu.Text = "(Tự động sinh PTM...)";
 
         if (cbo_HinhThucTT.ItemsSource is null)
@@ -75,19 +63,13 @@ public partial class ucThuMua : UserControl
             cbo_HinhThucTT.SelectedIndex = 0;
         }
 
-        if (_dsChiTiet.Count == 0 && pnl_Lapphieu.IsEnabled)
-        {
-            pnl_Chitiet.IsEnabled = false;
-            pnl_ThanhToan.IsEnabled = false;
-            btn_HuyPhieu.IsEnabled = false;
-            btn_Hoanthanhphieu.IsEnabled = false;
-            btn_Lap.IsDefault = true;
-            btn_Them.IsDefault = false;
-        }
-        else
-        {
-            pnl_ThanhToan.IsEnabled = pnl_Chitiet.IsEnabled;
-        }
+        // Mở sẵn toàn bộ vùng nhập mặt hàng & thanh toán ngay khi vào tab Lập phiếu thu mua
+        pnl_Lapphieu.IsEnabled = true;
+        pnl_Chitiet.IsEnabled = true;
+        pnl_ThanhToan.IsEnabled = true;
+        btn_HuyPhieu.IsEnabled = _dsChiTiet.Count > 0;
+        btn_Hoanthanhphieu.IsEnabled = _dsChiTiet.Count > 0;
+        btn_Them.IsDefault = true;
 
         CapNhatTongKetPhieuHienTai();
         CapNhatPlaceholderDonGia();
@@ -101,7 +83,7 @@ public partial class ucThuMua : UserControl
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
             if (tab_ThuMua.SelectedItem == tab_LapPhieu)
-                (pnl_Lapphieu.IsEnabled ? (Control)cbo_Thuonglai : cbo_MatHang).Focus();
+                cbo_MatHang.Focus();
             else
                 tab_LichSuPhieu.Focus();
         });
@@ -112,16 +94,9 @@ public partial class ucThuMua : UserControl
         bool laChu = SessionContext.IsOwner;
         chk_NhapBuNgayCu.Visibility = laChu ? Visibility.Visible : Visibility.Collapsed;
         btn_HuyPhieuCu.Visibility = laChu ? Visibility.Visible : Visibility.Collapsed;
-
-        bd_QuyenThuMua.Background = laChu ? QuyenChuBgBrush : QuyenNvBgBrush;
-        lbl_QuyenThuMua.Foreground = laChu ? QuyenChuFgBrush : QuyenNvFgBrush;
-        lbl_QuyenThuMua.Text = laChu ? "Quyền: Chủ sở hữu" : "Quyền: Nhân viên (Lập phiếu & In)";
-    }
-
-    private void KpiThuMua_Click(object sender, MouseButtonEventArgs e)
-    {
-        tab_ThuMua.SelectedItem = tab_LichSuPhieu;
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => FocusControl(txt_TimPhieu));
+        lbl_PlaceholderDonGia.Text = laChu
+            ? "Nhập giá mua (VNĐ/kg)"
+            : "Nhập đơn giá thương lái báo (VNĐ/kg)";
     }
 
     private void NapDanhSachNhaCungCap(int? chonMaNcc = null)
@@ -173,11 +148,6 @@ public partial class ucThuMua : UserControl
         {
             List<PhieuThuMuaSummaryDto> ds = await ApiClient.Instance.GetProcurementsAsync();
             _dsLichSuPhieu = ds.Select(p => new PhieuThuMuaRowView(p)).ToList();
-
-            List<PhieuThuMuaRowView> hoanTat = _dsLichSuPhieu.Where(p => !p.DaHuy).ToList();
-            lbl_KpiSoPhieu.Text = $"{hoanTat.Count} phiếu hoàn tất";
-            lbl_KpiTongChi.Text = $"Tổng chi: {hoanTat.Sum(p => p.TongTien):N0} VNĐ";
-            lbl_KpiCongNo.Text = $"Còn nợ NCC: {hoanTat.Sum(p => p.ConNo):N0} VNĐ";
 
             ApDungLocLichSu();
             _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
@@ -420,46 +390,6 @@ public partial class ucThuMua : UserControl
         }
     }
 
-    private void btn_Lap_Click(object sender, RoutedEventArgs e)
-    {
-        if (cbo_Thuonglai.SelectedItem is not NhaCungCapDto)
-        {
-            MessageBox.Show("Vui lòng chọn Nhà cung cấp / Thương lái trước khi lập phiếu!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
-            cbo_Thuonglai.Focus();
-            return;
-        }
-
-        if (SessionContext.IsOwner && chk_NhapBuNgayCu.IsChecked == true)
-        {
-            string? rawNgay = dtp_NgayMua.Template?.FindName("PART_TextBox", dtp_NgayMua) is TextBox dpTb
-                ? dpTb.Text
-                : dtp_NgayMua.Text;
-
-            if (!TryParseNgayNhanh(rawNgay, out DateTime ngayNhap)
-                || ngayNhap.Date > DateTime.Today
-                || ngayNhap.Date < DateTime.Today.AddDays(-SoNgayNhapBuToiDa))
-            {
-                MessageBox.Show(
-                    $"Ngày nhập bù không hợp lệ!\nChỉ được chọn từ {DateTime.Today.AddDays(-SoNgayNhapBuToiDa):dd/MM/yyyy} đến {DateTime.Today:dd/MM/yyyy}.",
-                    "Ngày nhập bù không hợp lệ",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-                FocusControl(dtp_NgayMua);
-                return;
-            }
-
-            ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: false);
-        }
-
-        pnl_Lapphieu.IsEnabled = false;
-        pnl_Chitiet.IsEnabled = true;
-        pnl_ThanhToan.IsEnabled = true;
-        btn_HuyPhieu.IsEnabled = true;
-        btn_Lap.IsDefault = false;
-        btn_Them.IsDefault = true;
-        cbo_MatHang.Focus();
-    }
-
     private void btn_Them_Click(object sender, RoutedEventArgs e)
     {
         if (cbo_MatHang.SelectedItem is not MatHangThuMuaOption sp)
@@ -623,12 +553,11 @@ public partial class ucThuMua : UserControl
         txt_DaThanhToan.Text = "0";
 
         pnl_Lapphieu.IsEnabled = true;
-        pnl_Chitiet.IsEnabled = false;
-        pnl_ThanhToan.IsEnabled = false;
+        pnl_Chitiet.IsEnabled = true;
+        pnl_ThanhToan.IsEnabled = true;
         btn_HuyPhieu.IsEnabled = false;
         btn_Hoanthanhphieu.IsEnabled = false;
-        btn_Them.IsDefault = false;
-        btn_Lap.IsDefault = true;
+        btn_Them.IsDefault = true;
 
         chk_NhapBuNgayCu.IsChecked = false;
         CapNhatTrangThaiNhapBu();
@@ -749,7 +678,7 @@ public partial class ucThuMua : UserControl
         else
         {
             if (MessageBox.Show(
-                $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Ngày lập phiếu: {DateTime.Today:dd/MM/yyyy}\n• Tổng giá trị: {_tongTienPhieu:N0} VNĐ\n• Thanh toán ngay: {daThanhToan:N0} VNĐ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} VNĐ\n\nHệ thống sẽ lưu phiếu, cập nhật tồn kho bể & mở bản xem trước in phiếu.",
+                $"Xác nhận lưu phiếu thu mua của [{ncc.TenNCC}]?\n• Ngày lập phiếu: {DateTime.Today:dd/MM/yyyy}\n• Tổng giá trị: {_tongTienPhieu:N0} VNĐ\n• Thanh toán ngay: {daThanhToan:N0} VNĐ ({tenHttt})\n• Còn nợ NCC: {conNo:N0} VNĐ\n\nHệ thống sẽ lưu phiếu, cập nhật tồn kho & mở bản xem trước in phiếu.",
                 "Xác nhận Lưu & In phiếu",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question) != MessageBoxResult.Yes)
@@ -783,7 +712,7 @@ public partial class ucThuMua : UserControl
             {
                 string boSung = SessionContext.IsOwner
                     ? "Tồn kho, giá vốn bình quân & công nợ đã được cập nhật."
-                    : "Tồn kho bể & công nợ nhà cung cấp đã được cập nhật.";
+                    : "Tồn kho & công nợ nhà cung cấp đã được cập nhật.";
                 MessageBox.Show(
                     $"Đã lưu phiếu thu mua thành công!\nSố phiếu: {res.SoChungTu}\n{boSung}",
                     "Thành công",
@@ -1127,7 +1056,7 @@ public partial class ucThuMua : UserControl
                         ? [cbo_MatHang, txt_Soluong, txt_DonGiaNhap, btn_Them]
                         : openCombo == cbo_HinhThucTT
                             ? [cbo_HinhThucTT, txt_DaThanhToan, txt_GhiChuThuMua]
-                            : [cbo_Thuonglai, btn_ThemNhanhNCC, chk_NhapBuNgayCu, dtp_NgayMua, btn_Lap];
+                            : [cbo_Thuonglai, btn_ThemNhanhNCC, chk_NhapBuNgayCu, dtp_NgayMua];
                 int idx = Array.IndexOf(row, openCombo);
                 Control? target = TimControlHopLe(row, idx, phim == Key.Left ? -1 : 1);
                 if (target is not null)
@@ -1142,8 +1071,8 @@ public partial class ucThuMua : UserControl
 
         if (dtp_NgayMua.IsDropDownOpen) return;
 
-        // Phím Esc khi đang lập phiếu (đã bấm Lập phiếu): Hủy phiếu để quay lại chọn Thương lái / làm lại từ đầu
-        if (phim == Key.Escape && tab_ThuMua.SelectedItem == tab_LapPhieu && pnl_Chitiet.IsEnabled)
+        // Phím Esc khi đang có mặt hàng tạm trong phiếu: Hủy phiếu làm lại
+        if (phim == Key.Escape && tab_ThuMua.SelectedItem == tab_LapPhieu && _dsChiTiet.Count > 0)
         {
             btn_HuyPhieu_Click(btn_HuyPhieu, new RoutedEventArgs());
             e.Handled = true;
@@ -1184,7 +1113,7 @@ public partial class ucThuMua : UserControl
         {
             if (pnl_Lapphieu.IsEnabled)
             {
-                Control[] lapRow = [cbo_Thuonglai, btn_ThemNhanhNCC, chk_NhapBuNgayCu, dtp_NgayMua, btn_Lap];
+                Control[] lapRow = [cbo_Thuonglai, btn_ThemNhanhNCC, chk_NhapBuNgayCu, dtp_NgayMua];
                 int lapIdx = Array.FindIndex(lapRow, c => c.IsKeyboardFocusWithin);
                 if (lapIdx >= 0)
                 {
@@ -1197,10 +1126,7 @@ public partial class ucThuMua : UserControl
                     else if (phim == Key.Down)
                     {
                         if (lapRow[lapIdx] == dtp_NgayMua) ChuanHoaNgayDatePicker(dtp_NgayMua, datConTroCuoi: false);
-                        if (pnl_ThanhToan.IsEnabled)
-                            FocusControl(cbo_HinhThucTT);
-                        else
-                            btn_Lap.Focus();
+                        FocusControl(cbo_MatHang);
                         e.Handled = true;
                     }
                     else if (phim is Key.Left or Key.Right)
@@ -1310,8 +1236,7 @@ public partial class ucThuMua : UserControl
                     if (phim == Key.Up)
                     {
                         if (dg_Thumua.Items.Count > 0) FocusDataGridRow(dg_Thumua, dg_Thumua.Items.Count - 1);
-                        else if (pnl_Chitiet.IsEnabled) FocusControl(cbo_MatHang);
-                        else if (pnl_Lapphieu.IsEnabled) btn_Lap.Focus();
+                        else FocusControl(cbo_MatHang);
                         e.Handled = true;
                     }
                     else if (phim == Key.Down)
@@ -1329,7 +1254,6 @@ public partial class ucThuMua : UserControl
                         }
                         Control? ke = TimControlHopLe(payRow, payIdx, phim == Key.Left ? -1 : 1);
                         if (ke is not null) { FocusControl(ke); e.Handled = true; }
-                        else if (phim == Key.Left && pnl_Lapphieu.IsEnabled) { btn_Lap.Focus(); e.Handled = true; }
                     }
                     else if (phim == Key.Enter && payRow[payIdx] is ComboBox combo)
                     {

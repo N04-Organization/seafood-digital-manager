@@ -14,7 +14,7 @@ namespace GUI.Views;
 public partial class ucBanHangPOS : UserControl
 {
     private const string PtTienMat = "Tiền mặt";
-    private const string PtVietQR = "Chuyển khoản (VietQR)";
+    private const string PtVietQR = "Chuyển khoản";
     private const string PtXuatGiaoSi = "Xuất đi giao (Nghiệm thu sau)";
     private const string PtGhiNo = "Ghi nợ (Giao ngay tại quầy)";
 
@@ -484,23 +484,23 @@ public partial class ucBanHangPOS : UserControl
 
         pnl_NguoiGiaoHang.Visibility = laXuatDiGiao ? Visibility.Visible : Visibility.Collapsed;
 
-    //    if (laXuatDiGiao)
-    //    {
-    //        btn_ThanhToan.Content = "XUẤT GIAO SỈ";
-    //        lbl_GhiChuCheDo.Text = "Áp giá sỉ ngay từ kg đầu. Trạng thái Đang giao (chờ nghiệm thu thực nhận).";
-    //    }
-    //    else if (_cheDoBanSi)
-    //    {
-    //        btn_ThanhToan.Content = "CHỐT ĐƠN SỈ TẠI QUẦY";
-    //        lbl_GhiChuCheDo.Text = "Áp giá sỉ đại lý/nhà hàng, hoàn tất ngay (hỗ trợ Ghi nợ / Tiền mặt / VietQR).";
-    //    }
-    //    else
-    //    {
-    //        btn_ThanhToan.Content = "THANH TOÁN";
-    //        lbl_GhiChuCheDo.Text = SessionContext.IsOwner
-    //            ? "Giữ nguyên giá lẻ, tự giảm % khi đạt ngưỡng kg nhóm hàng (Chủ sở hữu được sửa tay % từng dòng)."
-    //            : "Thanh toán 100%, giữ nguyên giá lẻ và tự động giảm % trên thành tiền khi đạt ngưỡng kg nhóm hàng.";
-    //    }
+        if (laXuatDiGiao)
+        {
+            btn_ThanhToan.Content = "XUẤT GIAO SỈ";
+            lbl_GhiChuCheDo.Text = "Áp giá sỉ ngay từ kg đầu. Trạng thái Đang giao (chờ nghiệm thu thực nhận).";
+        }
+        else if (_cheDoBanSi)
+        {
+            btn_ThanhToan.Content = "CHỐT ĐƠN SỈ TẠI QUẦY";
+            lbl_GhiChuCheDo.Text = "Áp giá sỉ đại lý/nhà hàng, hoàn tất ngay (hỗ trợ Ghi nợ / Tiền mặt / Chuyển khoản).";
+        }
+        else
+        {
+            btn_ThanhToan.Content = "THANH TOÁN";
+            lbl_GhiChuCheDo.Text = SessionContext.IsOwner
+                ? "Giữ nguyên giá lẻ, tự giảm % khi đạt ngưỡng kg nhóm hàng (Chủ sở hữu được sửa tay % từng dòng)."
+                : "Thanh toán 100%, giữ nguyên giá lẻ và tự động giảm % trên thành tiền khi đạt ngưỡng kg nhóm hàng.";
+        }
     }
 
     private void btn_QuayLaiQuanLy_Click(object sender, RoutedEventArgs e) => QuayLaiQuanLyRequested?.Invoke(this, EventArgs.Empty);
@@ -896,7 +896,7 @@ public partial class ucBanHangPOS : UserControl
         {
             MaChungTu = "HD-CHO-LUU",
             LoaiChungTu = !giaoNgayTaiQuay ? "Phiếu giao hàng sỉ (A4/A5)" : (_cheDoBanSi ? "Hóa đơn bán sỉ tại quầy" : "Hóa đơn bán lẻ"),
-            
+            TrangThai = !giaoNgayTaiQuay ? "Đang giao (chờ nghiệm thu thực nhận)" : (tongTien == 0m ? "Hoàn tất (Miễn thanh toán)" : (hinhThucApi == PaymentMethods.GhiNo ? "Hoàn tất (Ghi nợ)" : "Hoàn tất (thanh toán 100%)")),
             KhachHang = khChon.TenKH,
             PhuongThucTT = phuongThucIn,
             ThoiGian = DateTime.Now,
@@ -922,41 +922,48 @@ public partial class ucBanHangPOS : UserControl
                 .ToList()
         };
 
-        winHoaDonThanhToan hoaDonWin = new(chungTu, cheDoXacNhan: true)
-        {
-            Owner = Window.GetWindow(this)
-        };
+        string? maVietQr = (hinhThucApi == PaymentMethods.VietQR && daThanhToan > 0m)
+            ? VietQRBLL.TaoChuoiVietQR(VietQRBLL.MaNganHangMacDinh, VietQRBLL.SoTaiKhoanMacDinh, daThanhToan, $"THANH TOAN {khChon.TenKH}")
+            : null;
 
-        if (hoaDonWin.ShowDialog() != true)
-            return;
+        CreateHoaDonRequest req = new(
+            MaKH: khChon.MaKH,
+            GiaoNgayTaiQuay: giaoNgayTaiQuay,
+            NguoiGiaoHang: nguoiGiao,
+            DaThanhToan: daThanhToan,
+            HinhThucTT: hinhThucApi,
+            MaVietQR: maVietQr,
+            GhiChu: string.IsNullOrWhiteSpace(txt_GhiChuDonHang.Text) ? null : txt_GhiChuDonHang.Text.Trim(),
+            ChiTiet: _hoaDonHienTai.GioHang
+                .Select(d => new HoaDonItemRequest(
+                    d.MaMH,
+                    d.SoLuongKg,
+                    (!_cheDoBanSi && SessionContext.IsOwner && d.DaChinhTayGiamGia) ? d.PhanTramGiamGia : null))
+                .ToList());
 
         _dangThanhToan = true;
         btn_ThanhToan.IsEnabled = false;
         try
         {
-            string? maVietQr = (hinhThucApi == PaymentMethods.VietQR && daThanhToan > 0m)
-                ? VietQRBLL.TaoChuoiVietQR(VietQRBLL.MaNganHangMacDinh, VietQRBLL.SoTaiKhoanMacDinh, daThanhToan, $"THANH TOAN {khChon.TenKH}")
-                : null;
+            CreatedVoucherResponse? created = null;
+            winHoaDonThanhToan hoaDonWin = new(
+                chungTu,
+                cheDoXacNhan: true,
+                onXacNhanLuuAsync: async () =>
+                {
+                    created = await ApiClient.Instance.CreateOrderAsync(req);
+                    chungTu.MaHD = created.Id;
+                    chungTu.MaChungTu = created.SoChungTu;
+                    return created.SoChungTu;
+                })
+            {
+                Owner = Window.GetWindow(this)
+            };
 
-            CreateHoaDonRequest req = new(
-                MaKH: khChon.MaKH,
-                GiaoNgayTaiQuay: giaoNgayTaiQuay,
-                NguoiGiaoHang: nguoiGiao,
-                DaThanhToan: daThanhToan,
-                HinhThucTT: hinhThucApi,
-                MaVietQR: maVietQr,
-                GhiChu: string.IsNullOrWhiteSpace(txt_GhiChuDonHang.Text) ? null : txt_GhiChuDonHang.Text.Trim(),
-                ChiTiet: _hoaDonHienTai.GioHang
-                    .Select(d => new HoaDonItemRequest(
-                        d.MaMH,
-                        d.SoLuongKg,
-                        (!_cheDoBanSi && SessionContext.IsOwner && d.DaChinhTayGiamGia) ? d.PhanTramGiamGia : null))
-                    .ToList());
+            hoaDonWin.ShowDialog();
+            if (!hoaDonWin.DaLuuThanhCong || created is null)
+                return;
 
-            CreatedVoucherResponse created = await ApiClient.Instance.CreateOrderAsync(req);
-
-            chungTu.MaHD = created.Id;
-            chungTu.MaChungTu = created.SoChungTu;
             _chungTuGanNhat = chungTu;
 
             _dangTuCapNhat = true;
@@ -980,8 +987,6 @@ public partial class ucBanHangPOS : UserControl
             txt_GhiChuDonHang.Text = string.Empty;
             txt_NguoiGiaoHang.Text = string.Empty;
             CapNhatTongKet();
-
-            MessageBox.Show($"Đã lưu chứng từ thành công!\nSố hóa đơn: {created.SoChungTu}", "Hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {

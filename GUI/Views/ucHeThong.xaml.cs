@@ -651,7 +651,7 @@ public partial class ucHeThong : UserControl
 
         string noiDungMau = VietQRBLL.TaoNoiDungChuyenKhoanTheoMau(cfg.MauNoiDungChuyenKhoan, "DH001");
         lbl_PreviewGiaoDichMau.Text = $"Mẫu thử: 100.000 VNĐ • {noiDungMau}";
-        lbl_PreviewInAn.Text = $"Khổ giấy: {cfg.KhoGiayIn} • {(cfg.InKemMaVietQR ? "In kèm mã VietQR" : "Không in mã QR")}";
+        lbl_PreviewInAn.Text = $"Khổ giấy: {cfg.KhoGiayIn} • {(cfg.InKemMaVietQR ? "In kèm mã QR chuyển khoản" : "Không in mã QR")}";
 
         if (string.IsNullOrWhiteSpace(cfg.MaBinNganHang) || string.IsNullOrWhiteSpace(cfg.SoTaiKhoan))
         {
@@ -712,7 +712,7 @@ public partial class ucHeThong : UserControl
         CauHinhHeThongBLL.LuuCauHinh(cfg);
         NapCauHinhLenForm();
 
-        MessageBox.Show("Đã lưu cấu hình cửa hàng, VietQR và mẫu in!", "Lưu cấu hình thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show("Đã lưu cấu hình cửa hàng, chuyển khoản và mẫu in!", "Lưu cấu hình thành công", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void btn_HuyThayDoiCauHinh_Click(object sender, RoutedEventArgs e) => NapCauHinhLenForm();

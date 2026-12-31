@@ -1,13 +1,14 @@
 <Window x:Class="GUI.Views.Popups.frmThemSuaMatHang"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Thông tin Mặt hàng"
+        Title="Thông tin mặt hàng"
         Width="580"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="{StaticResource SurfaceWhiteBrush}"
-        FontFamily="{StaticResource AppFontFamily}">
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="12.5">
     <Window.Resources>
         <Style TargetType="TextBox">
             <Setter Property="BorderBrush" Value="{StaticResource BorderLightBrush}" />
@@ -20,54 +21,16 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="PopupPrimaryBtnStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="RenderTransform">
-                <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.35" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
-                </Trigger>
-                <Trigger Property="IsFocused" Value="True">
-                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.4" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="PopupSecondaryBtnStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
-            <Setter Property="RenderTransform">
-                <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1" /></Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="BorderBrush" Value="#3B82F6" />
-                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.22" Color="#3B82F6" RenderingBias="Performance" /></Setter.Value></Setter>
-                </Trigger>
-                <Trigger Property="IsFocused" Value="True">
-                    <Setter Property="BorderBrush" Value="#0070F4" />
-                    <Setter Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.045" ScaleY="1.045" /></Setter.Value></Setter>
-                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.3" Color="#0070F4" RenderingBias="Performance" /></Setter.Value></Setter>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
+        <Style x:Key="PopupPrimaryBtnStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}" />
+        <Style x:Key="PopupSecondaryBtnStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}" />
     </Window.Resources>
     <StackPanel Margin="22">
         <TextBlock x:Name="lbl_TieuDe"
-                   Text="Thêm mặt hàng thủy hải sản mới"
+                   Text="Thêm mặt hàng mới"
                    FontSize="17"
                    FontWeight="Bold"
-                   Foreground="{StaticResource TextPrimaryBrush}" />
-        <TextBlock 
-                   FontSize="12.5"
-                   Foreground="{StaticResource TextSecondaryBrush}"
-                   Margin="0,3,0,16" />
+                   Foreground="{StaticResource TextPrimaryBrush}"
+                   Margin="0,0,0,14" />
 
         <!-- Hàng 1: Mã SKU & Tên mặt hàng -->
         <Grid Margin="0,0,0,12">

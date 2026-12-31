@@ -1,48 +1,27 @@
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Seafood.Api.Common;
-using Seafood.Api.Services;
 using Seafood.Shared.Contracts;
 
-namespace Seafood.Api.Infrastructure;
+namespace Seafood.Api.Domain;
 
 /// <summary>
-/// Triển khai nghiệp vụ Đối tác (Khách hàng & Nhà cung cấp) thuần C# + Dapper,
-/// thay thế hoàn toàn các Stored Procedure: usp_LuuKhachHang, usp_LuuKhachHang_ChuSoHuu và usp_LuuNhaCungCap.
+/// Xử lý logic nghiệp vụ C# cho phân hệ Đối tác (Khách hàng &amp; Nhà cung cấp).
+/// Thay thế hoàn toàn các Stored Procedures: usp_LuuKhachHang, usp_LuuKhachHang_ChuSoHuu và usp_LuuNhaCungCap.
 /// </summary>
-public sealed class CSharpPartnerService : IPartnerService
+public static class PartnerBusinessHandler
 {
-    private readonly IDbConnectionFactory _dbFactory;
-
-    public CSharpPartnerService(IDbConnectionFactory dbFactory) => _dbFactory = dbFactory;
-
-    public async Task<IReadOnlyList<KhachHangDto>> GetKhachHangAsync(string? loai, string? keyword, bool onlyActive, CancellationToken ct = default)
+    private sealed class CustomerLockRow
     {
-        await using var conn = _dbFactory.CreateConnection();
-        const string sql = """
-            SELECT MaKH, TenKH, LoaiKhachHang, SoDienThoai, DiaChi, DuNoPhaiThu, LaMacDinh, TrangThai
-            FROM dbo.KhachHang
-            WHERE (@OnlyActive = 0 OR TrangThai = 1)
-              AND (
-                  @Loai IS NULL
-                  OR (@Loai = 'BanSi' AND LoaiKhachHang IN ('DaiLy', 'NhaHang'))
-                  OR LoaiKhachHang = @Loai
-              )
-              AND (@Kw IS NULL OR TenKH LIKE N'%' + @Kw + N'%' OR SoDienThoai LIKE '%' + @Kw + '%')
-            ORDER BY LaMacDinh DESC, MaKH;
-            """;
-        var kw = string.IsNullOrWhiteSpace(keyword) ? null : keyword.Trim();
-        var loaiParam = string.IsNullOrWhiteSpace(loai) ? null : loai.Trim();
-        var rows = await conn.QueryAsync<KhachHangDto>(new CommandDefinition(
-            sql, new { OnlyActive = onlyActive ? 1 : 0, Loai = loaiParam, Kw = kw }, cancellationToken: ct));
-        return rows.AsList();
+        public string LoaiKhachHang { get; set; } = string.Empty;
+        public bool LaMacDinh { get; set; }
+        public decimal DuNoPhaiThu { get; set; }
     }
 
-    /// <summary>
-    /// Chuyển đổi từ dbo.usp_LuuKhachHang:
-    /// Nhân viên chỉ được thêm/sửa Khách lẻ, không được sửa Khách lẻ vãng lai mặc định hay Đại lý / Nhà hàng.
-    /// </summary>
-    public async Task<int> SaveKhachHangStaffAsync(SaveKhachHangRequest request, CancellationToken ct = default)
+    public static async Task<int> SaveKhachHangStaffAsync(
+        SqlConnection conn,
+        SaveKhachHangRequest request,
+        CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(request.TenKH))
             throw new BusinessException("INVALID_CUSTOMER_NAME", "Tên khách hàng không được để trống.", 400);
@@ -51,7 +30,6 @@ public sealed class CSharpPartnerService : IPartnerService
         string loaiKH = string.IsNullOrWhiteSpace(request.LoaiKhachHang) ? string.Empty : request.LoaiKhachHang.Trim();
         string? soDienThoai = NormalizePhone(request.SoDienThoai);
 
-        await using var conn = _dbFactory.CreateConnection();
         await conn.OpenAsync(ct);
 
         if (request.MaKH is null)
@@ -136,11 +114,11 @@ public sealed class CSharpPartnerService : IPartnerService
         }
     }
 
-    /// <summary>
-    /// Chuyển đổi từ dbo.usp_LuuKhachHang_ChuSoHuu:
-    /// Chủ sở hữu quản lý cả Khách lẻ & Đại lý / Nhà hàng; chặn chuyển chéo nhóm lẻ <-> sỉ khi đã có hóa đơn hoặc công nợ.
-    /// </summary>
-    public async Task<int> SaveKhachHangOwnerAsync(int maChuSoHuu, SaveKhachHangRequest request, CancellationToken ct = default)
+    public static async Task<int> SaveKhachHangOwnerAsync(
+        SqlConnection conn,
+        int maChuSoHuu,
+        SaveKhachHangRequest request,
+        CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(request.TenKH))
             throw new BusinessException("INVALID_CUSTOMER_NAME", "Tên khách hàng không được để trống.", 400);
@@ -149,29 +127,18 @@ public sealed class CSharpPartnerService : IPartnerService
         string loaiKH = string.IsNullOrWhiteSpace(request.LoaiKhachHang) ? string.Empty : request.LoaiKhachHang.Trim();
         string? soDienThoai = NormalizePhone(request.SoDienThoai);
 
-        await using var conn = _dbFactory.CreateConnection();
-        await conn.OpenAsync(ct);
-
-        const string checkOwnerSql = """
-            SELECT COUNT(1)
-            FROM dbo.NguoiDung
-            WHERE MaND = @MaChuSoHuu AND VaiTro = 'ChuSoHuu' AND TrangThai = 1;
-            """;
-
-        bool isOwnerActive = await conn.ExecuteScalarAsync<int>(new CommandDefinition(
-            checkOwnerSql, new { MaChuSoHuu = maChuSoHuu }, cancellationToken: ct)) > 0;
-
-        if (!isOwnerActive)
-            throw new BusinessException("FORBIDDEN_ACTION",
-                "Chỉ Chủ sở hữu mới có quyền quản lý Đại lý / Nhà hàng.", 403);
-
         if (loaiKH is not (CustomerTypes.DaiLy or CustomerTypes.NhaHang or CustomerTypes.KhachLe))
             throw new BusinessException("BUSINESS_RULE_50109",
                 "Loại khách hàng không hợp lệ (chỉ nhận DaiLy, NhaHang hoặc KhachLe).", 400);
 
+        await conn.OpenAsync(ct);
         await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
         try
         {
+            await VoucherAndLedgerHelper.EnsureOwnerActiveAsync(
+                conn, tx, maChuSoHuu,
+                "Chỉ Chủ sở hữu mới có quyền quản lý Đại lý / Nhà hàng.", ct);
+
             if (request.MaKH is null)
             {
                 const string insertSql = """
@@ -271,27 +238,10 @@ public sealed class CSharpPartnerService : IPartnerService
         }
     }
 
-    public async Task<IReadOnlyList<NhaCungCapDto>> GetNhaCungCapAsync(string? keyword, bool onlyActive, CancellationToken ct = default)
-    {
-        await using var conn = _dbFactory.CreateConnection();
-        const string sql = """
-            SELECT MaNCC, TenNCC, LoaiNCC, SoDienThoai, DiaChi, SoTaiKhoan, NganHang, DuNoPhaiTra, TrangThai
-            FROM dbo.NhaCungCap
-            WHERE (@OnlyActive = 0 OR TrangThai = 1)
-              AND (@Kw IS NULL OR TenNCC LIKE N'%' + @Kw + N'%' OR SoDienThoai LIKE '%' + @Kw + '%')
-            ORDER BY MaNCC;
-            """;
-        var kw = string.IsNullOrWhiteSpace(keyword) ? null : keyword.Trim();
-        var rows = await conn.QueryAsync<NhaCungCapDto>(new CommandDefinition(
-            sql, new { OnlyActive = onlyActive ? 1 : 0, Kw = kw }, cancellationToken: ct));
-        return rows.AsList();
-    }
-
-    /// <summary>
-    /// Chuyển đổi từ dbo.usp_LuuNhaCungCap:
-    /// Thêm mới hoặc cập nhật thông tin Nhà cung cấp (Thương lái / Hộ nuôi).
-    /// </summary>
-    public async Task<int> SaveNhaCungCapAsync(SaveNhaCungCapRequest request, CancellationToken ct = default)
+    public static async Task<int> SaveNhaCungCapAsync(
+        SqlConnection conn,
+        SaveNhaCungCapRequest request,
+        CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(request.TenNCC))
             throw new BusinessException("INVALID_SUPPLIER_NAME", "Tên nhà cung cấp không được để trống.", 400);
@@ -304,7 +254,7 @@ public sealed class CSharpPartnerService : IPartnerService
 
         string? soDienThoai = NormalizePhone(request.SoDienThoai);
 
-        await using var conn = _dbFactory.CreateConnection();
+        await conn.OpenAsync(ct);
 
         if (request.MaNCC is null)
         {
@@ -364,11 +314,4 @@ public sealed class CSharpPartnerService : IPartnerService
 
     private static string? NormalizePhone(string? raw)
         => string.IsNullOrWhiteSpace(raw) ? null : raw.Trim();
-
-    private sealed class CustomerLockRow
-    {
-        public string LoaiKhachHang { get; set; } = string.Empty;
-        public bool LaMacDinh { get; set; }
-        public decimal DuNoPhaiThu { get; set; }
-    }
 }

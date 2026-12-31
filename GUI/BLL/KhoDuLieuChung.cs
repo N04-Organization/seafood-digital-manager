@@ -290,25 +290,29 @@ public static class KhoDuLieuChung
     public static int TinhTongSoCanhBao()
         => DsCanhBaoTon.Count + LayDanhSachChoDuyetHoanHang().Count;
 
-    /// <summary>Biểu đồ giá trị tồn bể / cơ cấu theo nhóm hàng từ dữ liệu thực SQL Server.</summary>
+    /// <summary>Biểu đồ giá trị tồn kho (tính theo Giá vốn bình quân, đồng bộ với Báo cáo) theo nhóm hàng.</summary>
     public static List<DoanhThuNhomDTO> LayThongKeDoanhThuTheoNhom()
     {
         List<(NhomHangDTO Nhom, decimal TongGiaTri, decimal TongKg)> nhomStats = DsNhomHang.Select(nhom =>
         {
             var spNhom = DsMatHang.Where(m => m.MaNhomId == nhom.MaNhomId && m.DangKinhDoanh).ToList();
             decimal tongKg = spNhom.Sum(m => m.SoLuongTon);
-            decimal tongGiaTri = spNhom.Sum(m => Math.Round(m.SoLuongTon * m.GiaBanSi, 0));
+            decimal tongGiaTri = SessionContext.IsOwner
+                ? spNhom.Sum(m => Math.Round(m.SoLuongTon * m.GiaVonBinhQuan, 0))
+                : 0m;
             return (nhom, tongGiaTri, tongKg);
         }).ToList();
 
-        decimal maxVal = Math.Max(1m, nhomStats.Select(x => x.TongGiaTri).DefaultIfEmpty(1m).Max());
+        bool dungKg = !SessionContext.IsOwner;
+        decimal maxVal = Math.Max(1m, nhomStats.Select(x => dungKg ? x.TongKg : x.TongGiaTri).DefaultIfEmpty(1m).Max());
         List<DoanhThuNhomDTO> ketQua = new();
 
         foreach (var (nhom, giaTri, kg) in nhomStats)
         {
             int idx = Math.Abs(nhom.MaNhomId) % BangMauNhom.Length;
-            double width = giaTri <= 0m ? 0d : Math.Max(12d, (double)(giaTri / maxVal) * 260d);
-            double tyLe = giaTri <= 0m ? 0d : Math.Clamp((double)(giaTri / maxVal) * 100d, 3d, 100d);
+            decimal metric = dungKg ? kg : giaTri;
+            double width = metric <= 0m ? 0d : Math.Max(12d, (double)(metric / maxVal) * 260d);
+            double tyLe = metric <= 0m ? 0d : Math.Clamp((double)(metric / maxVal) * 100d, 3d, 100d);
 
             ketQua.Add(new DoanhThuNhomDTO
             {
@@ -323,6 +327,8 @@ public static class KhoDuLieuChung
             });
         }
 
-        return ketQua.OrderByDescending(x => x.DoanhThu).ToList();
+        return dungKg
+            ? ketQua.OrderByDescending(x => x.TongKgDaBan).ToList()
+            : ketQua.OrderByDescending(x => x.DoanhThu).ToList();
     }
 }

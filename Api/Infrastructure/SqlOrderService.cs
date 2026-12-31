@@ -1,4 +1,3 @@
-
 using Dapper;
 using Seafood.Api.Domain;
 using Seafood.Api.Services;
@@ -6,12 +5,12 @@ using Seafood.Shared.Contracts;
 
 namespace Seafood.Api.Infrastructure;
 
-public sealed class SpOrderService : IOrderService
+public sealed class SqlOrderService : IOrderService
 {
     private readonly IDbConnectionFactory _dbFactory;
     private readonly IAuditLogService _audit;
 
-    public SpOrderService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    public SqlOrderService(IDbConnectionFactory dbFactory, IAuditLogService audit)
     {
         _dbFactory = dbFactory;
         _audit = audit;
@@ -106,13 +105,13 @@ public sealed class SpOrderService : IOrderService
     public async Task InspectWholesaleAsync(int maNV, long maHD, NghiemThuRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await OrderFinanceHandler.InspectWholesaleAsync(conn, maNV, maHD, request, ct);
+        await OrderWorkflowHandler.InspectWholesaleAsync(conn, maNV, maHD, request, ct);
     }
 
     public async Task ApproveReturnAsync(int maChuSoHuu, long maHD, DuyetHoanHangRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await OrderFinanceHandler.ApproveReturnAsync(conn, maChuSoHuu, maHD, request, ct);
+        await OrderWorkflowHandler.ApproveReturnAsync(conn, maChuSoHuu, maHD, request, ct);
 
         await _audit.WriteAsync(
             maChuSoHuu, null, null, AuditModules.DonHang, "DUYET_HOAN_HANG", $"HD-{maHD}",
@@ -123,7 +122,7 @@ public sealed class SpOrderService : IOrderService
     public async Task RejectInspectionAsync(int maChuSoHuu, long maHD, TuChoiNghiemThuRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await OrderFinanceHandler.RejectInspectionAsync(conn, maChuSoHuu, maHD, request, ct);
+        await OrderWorkflowHandler.RejectInspectionAsync(conn, maChuSoHuu, maHD, request, ct);
 
         await _audit.WriteAsync(
             maChuSoHuu, null, null, AuditModules.DonHang, "TU_CHOI_NGHIEM_THU", $"HD-{maHD}",
@@ -134,7 +133,7 @@ public sealed class SpOrderService : IOrderService
     public async Task CancelAsync(int maChuSoHuu, long maHD, CancelVoucherRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
-        await OrderFinanceHandler.CancelOrderAsync(conn, maChuSoHuu, maHD, request, ct);
+        await OrderWorkflowHandler.CancelOrderAsync(conn, maChuSoHuu, maHD, request, ct);
 
         await _audit.WriteAsync(
             maChuSoHuu, null, null, AuditModules.DonHang, "HUY_HOA_DON", $"HD-{maHD}",
