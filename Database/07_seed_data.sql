@@ -95,22 +95,22 @@ IF NOT EXISTS (SELECT 1 FROM dbo.KhoBe WHERE TenBe = N'Bể 4 - Cua Ngộp / Tha
 ELSE
     SELECT @MaBe_ThanhLy = MaBe FROM dbo.KhoBe WHERE TenBe = N'Bể 4 - Cua Ngộp / Thanh Lý';
 
--- 4. Tạo danh mục Nhóm hàng cua (04 nhóm kèm Ngưỡng kg hưởng giá sỉ)
+-- 4. Tạo danh mục Nhóm hàng cua (04 nhóm kèm Ngưỡng kg áp dụng giảm giá % cho khách lẻ, mặc định 0%)
 DECLARE @MaNhom_Thit INT, @MaNhom_Gach INT, @MaNhom_Com INT, @MaNhom_ThanhLy INT;
 
 IF NOT EXISTS (SELECT 1 FROM dbo.NhomHang WHERE TenNhom = N'Cua Thịt')
     EXEC dbo.usp_LuuNhomHang_ChuSoHuu
         @TenNhom = N'Cua Thịt', @NguongKgGiaSi = 5.000,
-        @MoTa = N'Khách lẻ mua cộng dồn từ 5kg nhóm Cua Thịt tự động hưởng giá sỉ',
-        @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_Thit OUTPUT;
+        @MoTa = N'Khách lẻ mua cộng dồn từ 5kg nhóm Cua Thịt áp dụng % giảm giá theo cấu hình nhóm',
+        @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_Thit OUTPUT, @PhanTramGiamGia = 0;
 ELSE
     SELECT @MaNhom_Thit = MaNhom FROM dbo.NhomHang WHERE TenNhom = N'Cua Thịt';
 
 IF NOT EXISTS (SELECT 1 FROM dbo.NhomHang WHERE TenNhom = N'Cua Gạch')
     EXEC dbo.usp_LuuNhomHang_ChuSoHuu
         @TenNhom = N'Cua Gạch', @NguongKgGiaSi = 3.000,
-        @MoTa = N'Khách lẻ mua cộng dồn từ 3kg nhóm Cua Gạch tự động hưởng giá sỉ',
-        @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_Gach OUTPUT;
+        @MoTa = N'Khách lẻ mua cộng dồn từ 3kg nhóm Cua Gạch áp dụng % giảm giá theo cấu hình nhóm',
+        @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_Gach OUTPUT, @PhanTramGiamGia = 0;
 ELSE
     SELECT @MaNhom_Gach = MaNhom FROM dbo.NhomHang WHERE TenNhom = N'Cua Gạch';
 
@@ -118,15 +118,15 @@ IF NOT EXISTS (SELECT 1 FROM dbo.NhomHang WHERE TenNhom = N'Cua Cốm & Đặc S
     EXEC dbo.usp_LuuNhomHang_ChuSoHuu
         @TenNhom = N'Cua Cốm & Đặc Sản', @NguongKgGiaSi = 3.000,
         @MoTa = N'Cua cốm hai da Cà Mau tuyển chọn',
-        @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_Com OUTPUT;
+        @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_Com OUTPUT, @PhanTramGiamGia = 0;
 ELSE
     SELECT @MaNhom_Com = MaNhom FROM dbo.NhomHang WHERE TenNhom = N'Cua Cốm & Đặc Sản';
 
 IF NOT EXISTS (SELECT 1 FROM dbo.NhomHang WHERE TenNhom = N'Cua Thanh Lý / Ngộp')
     EXEC dbo.usp_LuuNhomHang_ChuSoHuu
         @TenNhom = N'Cua Thanh Lý / Ngộp', @NguongKgGiaSi = NULL,
-        @MoTa = N'Cua yếu, rụng càng bán thanh lý nhanh trong ngày (không tự đổi giá sỉ theo kg)',
-        @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_ThanhLy OUTPUT;
+        @MoTa = N'Cua yếu, rụng càng bán thanh lý nhanh trong ngày (không áp giảm tự động theo kg)',
+        @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_ThanhLy OUTPUT, @PhanTramGiamGia = 0;
 ELSE
     SELECT @MaNhom_ThanhLy = MaNhom FROM dbo.NhomHang WHERE TenNhom = N'Cua Thanh Lý / Ngộp';
 

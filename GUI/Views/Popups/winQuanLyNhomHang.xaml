@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Quản lý Nhóm hàng &amp; Ngưỡng giá sỉ"
-        Width="680"
-        Height="500"
+        Width="760"
+        Height="520"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="{StaticResource SurfaceWhiteBrush}"
@@ -38,9 +38,11 @@
                 Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.6*" />
+                    <ColumnDefinition Width="1.5*" />
                     <ColumnDefinition Width="10" />
-                    <ColumnDefinition Width="165" />
+                    <ColumnDefinition Width="140" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="125" />
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="8" />
@@ -52,7 +54,8 @@
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Tên nhóm hàng *" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
-                <TextBlock Grid.Row="0" Grid.Column="2" Text="Ngưỡng sỉ (kg, tùy chọn)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                <TextBlock Grid.Row="0" Grid.Column="2" Text="Ngưỡng sỉ (kg)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                <TextBlock Grid.Row="0" Grid.Column="4" Text="Giảm giá (%)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4" />
 
                 <TextBox x:Name="txt_TenNhom"
                          Grid.Row="1" Grid.Column="0"
@@ -68,16 +71,25 @@
                          HorizontalContentAlignment="Right"
                          VerticalContentAlignment="Center"
                          BorderBrush="{StaticResource BorderLightBrush}"
-                         ToolTip="Để trống nếu không tự nhảy giá sỉ cho khách lẻ (VD: 5)" />
+                         ToolTip="Để trống nếu không áp dụng ưu đãi theo kg (VD: 5)" />
+
+                <TextBox x:Name="txt_PhanTramGiamGia"
+                         Grid.Row="1" Grid.Column="4"
+                         Height="34"
+                         Padding="8,0"
+                         HorizontalContentAlignment="Right"
+                         VerticalContentAlignment="Center"
+                         BorderBrush="{StaticResource BorderLightBrush}"
+                         ToolTip="Phần trăm giảm khi khách lẻ đạt ngưỡng kg (0 - 100)" />
 
                 <Button x:Name="btn_ThemMoi"
-                        Grid.Row="1" Grid.Column="4"
+                        Grid.Row="1" Grid.Column="6"
                         Content="+ Thêm mới"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Click="btn_ThemMoi_Click" />
 
                 <Button x:Name="btn_CapNhat"
-                        Grid.Row="1" Grid.Column="6"
+                        Grid.Row="1" Grid.Column="8"
                         Content="Lưu sửa"
                         Style="{StaticResource SecondaryButtonStyle}"
                         Click="btn_CapNhat_Click" />
@@ -92,8 +104,9 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Mã" Binding="{Binding MaNhom}" Width="80" />
                 <DataGridTextColumn Header="Tên nhóm hàng" Binding="{Binding TenNhom}" Width="*" />
-                <DataGridTextColumn Header="Ngưỡng nhảy giá sỉ" Binding="{Binding NguongSiHienThi}" Width="140" />
-                <DataGridTextColumn Header="Số mặt hàng" Binding="{Binding SoLuongSKU}" Width="100" />
+                <DataGridTextColumn Header="Ngưỡng nhảy giá sỉ" Binding="{Binding NguongSiHienThi}" Width="130" />
+                <DataGridTextColumn Header="Giảm giá lẻ" Binding="{Binding GiamGiaHienThi}" Width="95" />
+                <DataGridTextColumn Header="Số mặt hàng" Binding="{Binding SoLuongSKU}" Width="95" />
             </DataGrid.Columns>
         </DataGrid>
 

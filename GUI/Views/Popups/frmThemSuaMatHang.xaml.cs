@@ -329,13 +329,17 @@ public partial class frmThemSuaMatHang : Window
         }
 
         txt_GiaBanSi.IsEnabled = true;
-        if (nhom.NguongKgGiaSi.HasValue)
+        if (nhom.NguongKgGiaSi.HasValue && nhom.PhanTramGiamGia > 0m)
         {
-            lbl_ThongTinNguongSi.Text = $"Quy tắc nhóm: Khách lẻ mua tổng ≥ {nhom.NguongKgGiaSi.Value:0.###} kg tự động áp Giá sỉ; Đại lý/Nhà hàng luôn áp Giá sỉ.";
+            lbl_ThongTinNguongSi.Text = $"Quy tắc nhóm: Khách lẻ mua tổng ≥ {nhom.NguongKgGiaSi.Value:0.###} kg giữ nguyên Giá lẻ và tự động giảm {nhom.PhanTramGiamGia:0.##}% trên thành tiền; Đại lý/Nhà hàng áp Giá sỉ.";
+        }
+        else if (nhom.NguongKgGiaSi.HasValue)
+        {
+            lbl_ThongTinNguongSi.Text = $"Quy tắc nhóm: Ngưỡng giảm ≥ {nhom.NguongKgGiaSi.Value:0.###} kg (hiện để 0% — chỉnh tại tab Nhóm hàng); Đại lý/Nhà hàng áp Giá sỉ.";
         }
         else
         {
-            lbl_ThongTinNguongSi.Text = "Quy tắc nhóm: Khách lẻ không tự nhảy giá sỉ theo kg; Đại lý/Nhà hàng vẫn áp dụng Giá bán sỉ.";
+            lbl_ThongTinNguongSi.Text = "Quy tắc nhóm: Khách lẻ không tự giảm theo ngưỡng kg; Đại lý/Nhà hàng vẫn áp dụng Giá bán sỉ.";
         }
     }
 
@@ -411,6 +415,7 @@ public partial class frmThemSuaMatHang : Window
             MaNhom = nhomChon?.MaNhom ?? string.Empty,
             TenNhom = nhomChon?.TenNhom ?? string.Empty,
             NguongKgGiaSi = nhomChon?.NguongKgGiaSi,
+            PhanTramGiamGiaNhom = nhomChon?.PhanTramGiamGia ?? 0m,
             MaBeId = maBeId,
             MaKhoBe = maKhoBe,
             TenKhoBe = maKhoBe is null ? "Chưa gán" : khoChon!.TenKhoBe,

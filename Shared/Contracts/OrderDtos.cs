@@ -2,7 +2,8 @@ namespace Seafood.Shared.Contracts;
 
 public sealed record HoaDonItemRequest(
     int MaMH,
-    decimal SoLuong
+    decimal SoLuong,
+    decimal? PhanTramGiamGia = null
 );
 
 public sealed record CreateHoaDonRequest(
@@ -104,6 +105,7 @@ public sealed class ChiTietHoaDonDto
     public decimal SoLuongHoan { get; set; }
     public decimal DonGiaBan { get; set; }
     public string LoaiGiaApDung { get; set; } = string.Empty;
+    public decimal PhanTramGiamGia { get; set; }
     public decimal? GiaVonLucBan { get; set; }
     public decimal ThanhTienThucTe { get; set; }
 }

@@ -6,7 +6,7 @@ CREATE OR ALTER VIEW dbo.vw_MatHang_BanHang
 AS
 SELECT
     mh.MaMH, mh.MaSKU, mh.TenMH,
-    nh.MaNhom, nh.TenNhom, nh.NguongKgGiaSi,
+    nh.MaNhom, nh.TenNhom, nh.NguongKgGiaSi, nh.PhanTramGiamGia,
     kb.MaBe, kb.TenBe,
     mh.SoLuongTon, mh.NguongTonToiThieu,
     mh.GiaBanSi, mh.GiaBanLe,

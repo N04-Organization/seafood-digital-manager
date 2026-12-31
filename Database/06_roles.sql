@@ -32,7 +32,7 @@ GRANT SELECT ON dbo.KhachHang            TO role_Staff;
 GRANT SELECT ON dbo.NhaCungCap           TO role_Staff;
 GRANT SELECT ON dbo.HoaDon               TO role_Staff;
 REVOKE SELECT ON dbo.ChiTietHoaDon       FROM role_Staff;
-GRANT SELECT ON dbo.ChiTietHoaDon (MaCTHD, MaHD, MaMH, SoLuongXuat, SoLuongThucNhan, SoLuongHoan, DonGiaBan, LoaiGiaApDung, ThanhTienThucTe) TO role_Staff;
+GRANT SELECT ON dbo.ChiTietHoaDon (MaCTHD, MaHD, MaMH, SoLuongXuat, SoLuongThucNhan, SoLuongHoan, DonGiaBan, LoaiGiaApDung, PhanTramGiamGia, ThanhTienThucTe) TO role_Staff;
 GRANT SELECT ON dbo.LichSuNghiemThu      TO role_Staff;
 GRANT SELECT ON dbo.PhieuThuMua          TO role_Staff;
 GRANT SELECT ON dbo.ChiTietThuMua        TO role_Staff;

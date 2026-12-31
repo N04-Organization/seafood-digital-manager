@@ -74,7 +74,12 @@ public static class CatalogBusinessHandler
 
         if (request.NguongKgGiaSi is <= 0)
         {
-            throw new BusinessException("INVALID_WHOLESALE_THRESHOLD", "Ngưỡng kg giá sỉ phải lớn hơn 0 (hoặc để trống).", 400);
+            throw new BusinessException("INVALID_WHOLESALE_THRESHOLD", "Ngưỡng giảm (kg) phải lớn hơn 0 (hoặc để trống).", 400);
+        }
+
+        if (request.PhanTramGiamGia < 0m || request.PhanTramGiamGia > 100m)
+        {
+            throw new BusinessException("INVALID_DISCOUNT_PERCENT", "Phần trăm giảm giá của nhóm hàng phải nằm trong khoảng từ 0% đến 100%.", 400);
         }
 
         await conn.OpenAsync(ct);
@@ -85,30 +90,31 @@ public static class CatalogBusinessHandler
 
         string tenNhom = request.TenNhom.Trim();
         string? moTa = string.IsNullOrWhiteSpace(request.MoTa) ? null : request.MoTa.Trim();
+        decimal phanTramGiamGia = Math.Round(request.PhanTramGiamGia, 2, MidpointRounding.AwayFromZero);
 
         if (request.MaNhom is null)
         {
             const string insertSql = """
-                INSERT INTO dbo.NhomHang (TenNhom, NguongKgGiaSi, MoTa, TrangThai)
-                VALUES (@TenNhom, @NguongKgGiaSi, @MoTa, @TrangThai);
+                INSERT INTO dbo.NhomHang (TenNhom, NguongKgGiaSi, PhanTramGiamGia, MoTa, TrangThai)
+                VALUES (@TenNhom, @NguongKgGiaSi, @PhanTramGiamGia, @MoTa, @TrangThai);
                 SELECT CAST(SCOPE_IDENTITY() AS INT);
                 """;
 
             return await conn.ExecuteScalarAsync<int>(new CommandDefinition(
                 insertSql,
-                new { TenNhom = tenNhom, request.NguongKgGiaSi, MoTa = moTa, request.TrangThai },
+                new { TenNhom = tenNhom, request.NguongKgGiaSi, PhanTramGiamGia = phanTramGiamGia, MoTa = moTa, request.TrangThai },
                 cancellationToken: ct));
         }
 
         const string updateSql = """
             UPDATE dbo.NhomHang
-            SET TenNhom = @TenNhom, NguongKgGiaSi = @NguongKgGiaSi, MoTa = @MoTa, TrangThai = @TrangThai
+            SET TenNhom = @TenNhom, NguongKgGiaSi = @NguongKgGiaSi, PhanTramGiamGia = @PhanTramGiamGia, MoTa = @MoTa, TrangThai = @TrangThai
             WHERE MaNhom = @MaNhom;
             """;
 
         int rows = await conn.ExecuteAsync(new CommandDefinition(
             updateSql,
-            new { MaNhom = request.MaNhom.Value, TenNhom = tenNhom, request.NguongKgGiaSi, MoTa = moTa, request.TrangThai },
+            new { MaNhom = request.MaNhom.Value, TenNhom = tenNhom, request.NguongKgGiaSi, PhanTramGiamGia = phanTramGiamGia, MoTa = moTa, request.TrangThai },
             cancellationToken: ct));
 
         if (rows == 0)

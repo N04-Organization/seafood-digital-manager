@@ -39,6 +39,9 @@ public partial class winQuanLyNhomHang : Window
         {
             txt_TenNhom.Text = nhom.TenNhom;
             txt_NguongKg.Text = nhom.NguongKgGiaSi?.ToString("0.###", CultureInfo.InvariantCulture) ?? string.Empty;
+            txt_PhanTramGiamGia.Text = nhom.PhanTramGiamGia > 0m
+                ? nhom.PhanTramGiamGia.ToString("0.##", CultureInfo.InvariantCulture)
+                : string.Empty;
         }
     }
 
@@ -51,6 +54,21 @@ public partial class winQuanLyNhomHang : Window
         if (decimal.TryParse(clean, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal val) && val > 0m)
         {
             nguongSi = val;
+            return true;
+        }
+        return false;
+    }
+
+    private static bool TryParsePhanTramGiam(string? input, out decimal phanTram)
+    {
+        phanTram = 0m;
+        if (string.IsNullOrWhiteSpace(input)) return true;
+
+        string clean = input.Trim().Replace(',', '.').Replace("%", string.Empty);
+        if (decimal.TryParse(clean, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal val)
+            && val >= 0m && val <= 100m)
+        {
+            phanTram = Math.Round(val, 2, MidpointRounding.AwayFromZero);
             return true;
         }
         return false;
@@ -73,14 +91,22 @@ public partial class winQuanLyNhomHang : Window
             return;
         }
 
+        if (!TryParsePhanTramGiam(txt_PhanTramGiamGia.Text, out decimal phanTramGiam))
+        {
+            MessageBox.Show("Phần trăm giảm giá phải từ 0 đến 100 (hoặc để trống).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_PhanTramGiamGia.Focus();
+            return;
+        }
+
         btn_ThemMoi.IsEnabled = false;
         try
         {
-            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(null, ten, nguongSi, null, true));
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(null, ten, nguongSi, null, true, phanTramGiam));
             await KhoDuLieuChung.NapTuApiAsync();
             DaThayDoi = true;
             txt_TenNhom.Clear();
             txt_NguongKg.Clear();
+            txt_PhanTramGiamGia.Clear();
             NapDanhSach();
             lbl_TrangThai.Text = $"Đã thêm nhóm hàng '{ten}'.";
         }
@@ -117,10 +143,17 @@ public partial class winQuanLyNhomHang : Window
             return;
         }
 
+        if (!TryParsePhanTramGiam(txt_PhanTramGiamGia.Text, out decimal phanTramGiam))
+        {
+            MessageBox.Show("Phần trăm giảm giá phải từ 0 đến 100 (hoặc để trống).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txt_PhanTramGiamGia.Focus();
+            return;
+        }
+
         btn_CapNhat.IsEnabled = false;
         try
         {
-            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(nhomChon.MaNhomId, ten, nguongSi, nhomChon.MoTa, true));
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(nhomChon.MaNhomId, ten, nguongSi, nhomChon.MoTa, true, phanTramGiam));
             await KhoDuLieuChung.NapTuApiAsync();
             DaThayDoi = true;
             NapDanhSach();

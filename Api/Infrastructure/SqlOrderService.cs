@@ -65,7 +65,7 @@ public sealed class SqlOrderService : IOrderService
 
             SELECT ct.MaCTHD, ct.MaHD, ct.MaMH, mh.MaSKU, mh.TenMH,
                    ct.SoLuongXuat, ct.SoLuongThucNhan, ct.SoLuongHoan,
-                   ct.DonGiaBan, ct.LoaiGiaApDung, {costSelect}, ct.ThanhTienThucTe
+                   ct.DonGiaBan, ct.LoaiGiaApDung, ct.PhanTramGiamGia, {costSelect}, ct.ThanhTienThucTe
             FROM dbo.ChiTietHoaDon ct
             INNER JOIN dbo.MatHang mh ON ct.MaMH = mh.MaMH
             WHERE ct.MaHD = @MaHD

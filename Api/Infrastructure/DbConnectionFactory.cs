@@ -13,8 +13,10 @@ public sealed class SqlConnectionFactory : IDbConnectionFactory
 
     public SqlConnectionFactory(IConfiguration configuration)
     {
-        _connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException("Thiếu cấu hình ConnectionStrings:DefaultConnection.");
+        var connStr = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connStr))
+            throw new InvalidOperationException("Thiếu cấu hình ConnectionStrings:DefaultConnection.");
+        _connectionString = connStr;
     }
 
     public SqlConnection CreateConnection() => new(_connectionString);

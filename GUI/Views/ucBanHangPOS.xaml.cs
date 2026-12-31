@@ -102,16 +102,26 @@ public partial class ucBanHangPOS : UserControl
                     dong.MaNhom = sp.MaNhom;
                     dong.TenNhom = sp.TenNhom;
                     dong.NguongKgGiaSi = sp.NguongKgGiaSi;
+                    dong.PhanTramGiamGiaNhom = sp.PhanTramGiamGiaNhom;
                     dong.GiaBanLe = sp.GiaBanLe;
                     dong.GiaBanSi = sp.GiaBanSi;
+                    dong.SoLuongTon = sp.SoLuongTon;
                 }
             }
 
-            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(hd.GioHang, _cheDoBanSi);
+            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(hd.GioHang, _cheDoBanSi, SessionContext.IsOwner);
         }
 
+        DongBoCheDoGiaTheSanPham();
+        DongBoTatCaTextBoxGiamGia();
         LocDanhSachSanPham();
         CapNhatTongKet();
+    }
+
+    private void DongBoCheDoGiaTheSanPham()
+    {
+        foreach (SanPhamPOSDTO sp in _dsSanPham)
+            sp.DangCheDoBanSi = _cheDoBanSi;
     }
 
     private void KhoiTaoBoLoc()
@@ -213,7 +223,8 @@ public partial class ucBanHangPOS : UserControl
         _dangDongBoUI = false;
 
         VeLaiTabHoaDon();
-        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+        DongBoTatCaTextBoxGiamGia();
         CapNhatTongKet();
     }
 
@@ -354,6 +365,7 @@ public partial class ucBanHangPOS : UserControl
 
         if (dongDaCo is not null)
         {
+            dongDaCo.SoLuongTon = sp.SoLuongTon;
             dongDaCo.SoLuongKg = tongSauKhiThem;
             DongBoTextBoxSoLuong(dongDaCo);
         }
@@ -367,19 +379,22 @@ public partial class ucBanHangPOS : UserControl
                 MaNhom = sp.MaNhom,
                 TenNhom = sp.TenNhom,
                 NguongKgGiaSi = sp.NguongKgGiaSi,
+                PhanTramGiamGiaNhom = sp.PhanTramGiamGiaNhom,
                 GiaBanLe = sp.GiaBanLe,
                 GiaBanSi = sp.GiaBanSi,
+                SoLuongTon = sp.SoLuongTon,
                 SoLuongKg = soKgThem
             });
         }
 
-        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+        DongBoTatCaTextBoxGiamGia();
         CapNhatTongKet();
     }
 
     private void DongBoTextBoxSoLuong(DongGioHangDTO dong)
     {
-        TextBox? txt = TimTextBoxSoLuongTheoDong(ic_GioHang, dong);
+        TextBox? txt = TimTextBoxTheoDong(ic_GioHang, "txt_SoLuongKg", dong);
         if (txt is not null)
         {
             _dangDongBoUI = true;
@@ -388,16 +403,36 @@ public partial class ucBanHangPOS : UserControl
         }
     }
 
-    private static TextBox? TimTextBoxSoLuongTheoDong(DependencyObject parent, DongGioHangDTO dong)
+    private void DongBoTextBoxGiamGia(DongGioHangDTO dong, bool boQuaKhiDangFocus = true)
+    {
+        TextBox? txt = TimTextBoxTheoDong(ic_GioHang, "txt_GiamGiaPhanTram", dong);
+        if (txt is null || (boQuaKhiDangFocus && txt.IsKeyboardFocused)) return;
+
+        string moi = dong.PhanTramGiamGia.ToString("0.##", CultureInfo.InvariantCulture);
+        if (txt.Text != moi)
+        {
+            _dangDongBoUI = true;
+            txt.Text = moi;
+            _dangDongBoUI = false;
+        }
+    }
+
+    private void DongBoTatCaTextBoxGiamGia(bool boQuaKhiDangFocus = true)
+    {
+        foreach (DongGioHangDTO dong in _hoaDonHienTai.GioHang)
+            DongBoTextBoxGiamGia(dong, boQuaKhiDangFocus);
+    }
+
+    private static TextBox? TimTextBoxTheoDong(DependencyObject parent, string controlName, DongGioHangDTO dong)
     {
         int count = VisualTreeHelper.GetChildrenCount(parent);
         for (int i = 0; i < count; i++)
         {
             DependencyObject child = VisualTreeHelper.GetChild(parent, i);
-            if (child is TextBox tb && tb.Name == "txt_SoLuongKg" && ReferenceEquals(tb.Tag, dong))
+            if (child is TextBox tb && tb.Name == controlName && ReferenceEquals(tb.Tag, dong))
                 return tb;
 
-            TextBox? found = TimTextBoxSoLuongTheoDong(child, dong);
+            TextBox? found = TimTextBoxTheoDong(child, controlName, dong);
             if (found is not null)
                 return found;
         }
@@ -409,10 +444,15 @@ public partial class ucBanHangPOS : UserControl
     {
         int soDong = _hoaDonHienTai.GioHang.Count;
         decimal tongKg = _hoaDonHienTai.GioHang.Sum(x => x.SoLuongKg);
+        decimal tongGoc = _hoaDonHienTai.GioHang.Sum(x => x.ThanhTienGoc);
         decimal tongTien = _hoaDonHienTai.GioHang.Sum(x => x.ThanhTien);
+        decimal tongGiam = _hoaDonHienTai.GioHang.Sum(x => x.TienGiamGia);
 
         pnl_GioHangTrong.Visibility = soDong == 0 ? Visibility.Visible : Visibility.Collapsed;
         lbl_TongSoLuong.Text = $"{soDong} dòng • {tongKg:0.###} kg";
+        lbl_TongCongGoc.Text = tongGiam > 0m ? $"Tổng cộng: {tongGoc:N0} VNĐ" : string.Empty;
+        lbl_TongGiamGia.Text = tongGiam > 0m ? $"Giảm giá: -{tongGiam:N0} VNĐ" : string.Empty;
+        pnl_TomTatGiamGia.Visibility = tongGiam > 0m ? Visibility.Visible : Visibility.Collapsed;
         lbl_TongTienHang.Text = $"{tongTien:N0} VNĐ";
     }
 
@@ -427,10 +467,12 @@ public partial class ucBanHangPOS : UserControl
         _dangDongBoUI = false;
 
         CapNhatHienThiNguoiGiaoVaNut();
+        DongBoCheDoGiaTheSanPham();
 
         if (_hoaDonHienTai is not null)
         {
-            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+            DongBoTatCaTextBoxGiamGia(boQuaKhiDangFocus: false);
             CapNhatTongKet();
         }
     }
@@ -455,7 +497,9 @@ public partial class ucBanHangPOS : UserControl
         else
         {
             btn_ThanhToan.Content = "THANH TOÁN & IN K80";
-            lbl_GhiChuCheDo.Text = "Thanh toán 100%, hoàn tất ngay. Tự động nhảy giá sỉ khi đạt ngưỡng kg nhóm hàng.";
+            lbl_GhiChuCheDo.Text = SessionContext.IsOwner
+                ? "Giữ nguyên giá lẻ, tự giảm % khi đạt ngưỡng kg nhóm hàng (Chủ sở hữu được sửa tay % từng dòng)."
+                : "Thanh toán 100%, giữ nguyên giá lẻ và tự động giảm % trên thành tiền khi đạt ngưỡng kg nhóm hàng.";
         }
     }
 
@@ -553,18 +597,30 @@ public partial class ucBanHangPOS : UserControl
         if (sender is Button { Tag: DongGioHangDTO dong })
         {
             _hoaDonHienTai.GioHang.Remove(dong);
-            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+            DongBoTatCaTextBoxGiamGia();
             CapNhatTongKet();
         }
+    }
+
+    private decimal LayTonKhoToiDa(DongGioHangDTO dong)
+    {
+        return _dsSanPham.FirstOrDefault(x => x.MaMH == dong.MaMH)?.SoLuongTon ?? dong.SoLuongTon;
     }
 
     private void btn_TangNuaKg_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: DongGioHangDTO dong })
         {
-            dong.SoLuongKg = Math.Round(dong.SoLuongKg + 0.500m, 3);
+            decimal tonToiDa = LayTonKhoToiDa(dong);
+            dong.SoLuongTon = tonToiDa;
+            if (dong.SoLuongKg >= tonToiDa)
+                return;
+
+            dong.SoLuongKg = TinhGiaPOSBLL.TinhSoLuongSauKhiTang(dong.SoLuongKg, 0.500m, tonToiDa);
             DongBoTextBoxSoLuong(dong);
-            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+            DongBoTatCaTextBoxGiamGia();
             CapNhatTongKet();
         }
     }
@@ -573,10 +629,14 @@ public partial class ucBanHangPOS : UserControl
     {
         if (sender is Button { Tag: DongGioHangDTO dong })
         {
+            decimal tonToiDa = LayTonKhoToiDa(dong);
+            dong.SoLuongTon = tonToiDa;
+            decimal minKg = Math.Min(0.500m, tonToiDa > 0m ? tonToiDa : 0.500m);
             decimal soLuongMoi = Math.Round(dong.SoLuongKg - 0.500m, 3);
-            dong.SoLuongKg = soLuongMoi < 0.500m ? 0.500m : soLuongMoi;
+            dong.SoLuongKg = soLuongMoi < minKg ? minKg : soLuongMoi;
             DongBoTextBoxSoLuong(dong);
-            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+            DongBoTatCaTextBoxGiamGia();
             CapNhatTongKet();
         }
     }
@@ -592,7 +652,7 @@ public partial class ucBanHangPOS : UserControl
 
     private void txt_SoLuongKg_Loaded(object sender, RoutedEventArgs e) => txt_SoLuongDecimal_Loaded(sender, e);
 
-    private static void OnDecimalPaste(object sender, DataObjectPastingEventArgs e)
+    private void OnDecimalPaste(object sender, DataObjectPastingEventArgs e)
     {
         if (sender is not TextBox tb || !e.DataObject.GetDataPresent(DataFormats.Text))
         {
@@ -602,15 +662,33 @@ public partial class ucBanHangPOS : UserControl
 
         string pasted = e.DataObject.GetData(DataFormats.Text) as string ?? string.Empty;
         string duKien = TaoChuoiSauKhiNhap(tb, pasted);
-        if (!TinhGiaPOSBLL.LaChuoiNhapKgHopLe(duKien))
+        if (tb.Tag is DongGioHangDTO dong)
+        {
+            decimal tonToiDa = LayTonKhoToiDa(dong);
+            dong.SoLuongTon = tonToiDa;
+            if (!TinhGiaPOSBLL.LaChuoiNhapKgTrongGioiHan(duKien, tonToiDa))
+                e.CancelCommand();
+        }
+        else if (!TinhGiaPOSBLL.LaChuoiNhapKgHopLe(duKien))
+        {
             e.CancelCommand();
+        }
     }
 
     private void txt_SoLuongDecimal_PreviewTextInput(object sender, TextCompositionEventArgs e)
     {
         if (sender is not TextBox tb) return;
         string duKien = TaoChuoiSauKhiNhap(tb, e.Text);
-        e.Handled = !TinhGiaPOSBLL.LaChuoiNhapKgHopLe(duKien);
+        if (tb.Tag is DongGioHangDTO dong)
+        {
+            decimal tonToiDa = LayTonKhoToiDa(dong);
+            dong.SoLuongTon = tonToiDa;
+            e.Handled = !TinhGiaPOSBLL.LaChuoiNhapKgTrongGioiHan(duKien, tonToiDa);
+        }
+        else
+        {
+            e.Handled = !TinhGiaPOSBLL.LaChuoiNhapKgHopLe(duKien);
+        }
     }
 
     private static string TaoChuoiSauKhiNhap(TextBox tb, string input)
@@ -625,8 +703,20 @@ public partial class ucBanHangPOS : UserControl
 
         if (TinhGiaPOSBLL.TryParseSoLuongKg(tb.Text, out decimal soKg))
         {
+            decimal tonToiDa = LayTonKhoToiDa(dong);
+            dong.SoLuongTon = tonToiDa;
+            if (tonToiDa > 0m && soKg > tonToiDa)
+            {
+                soKg = tonToiDa;
+                _dangDongBoUI = true;
+                tb.Text = soKg.ToString("0.###", CultureInfo.InvariantCulture);
+                tb.CaretIndex = tb.Text.Length;
+                _dangDongBoUI = false;
+            }
+
             dong.SoLuongKg = soKg;
-            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+            DongBoTatCaTextBoxGiamGia();
             CapNhatTongKet();
         }
     }
@@ -635,14 +725,93 @@ public partial class ucBanHangPOS : UserControl
     {
         if (sender is not TextBox { Tag: DongGioHangDTO dong } tb) return;
 
+        decimal tonToiDa = LayTonKhoToiDa(dong);
+        dong.SoLuongTon = tonToiDa;
         if (TinhGiaPOSBLL.TryParseSoLuongKg(tb.Text, out decimal soKg))
-            dong.SoLuongKg = soKg;
+            dong.SoLuongKg = tonToiDa > 0m ? Math.Min(soKg, tonToiDa) : soKg;
+        else if (tonToiDa > 0m && dong.SoLuongKg > tonToiDa)
+            dong.SoLuongKg = tonToiDa;
 
         _dangDongBoUI = true;
         tb.Text = dong.SoLuongKg.ToString("0.###", CultureInfo.InvariantCulture);
         _dangDongBoUI = false;
 
-        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+        DongBoTatCaTextBoxGiamGia();
+        CapNhatTongKet();
+    }
+
+    private void txt_GiamGiaPhanTram_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox tb)
+        {
+            DataObject.RemovePastingHandler(tb, OnPercentPaste);
+            DataObject.AddPastingHandler(tb, OnPercentPaste);
+        }
+    }
+
+    private static void OnPercentPaste(object sender, DataObjectPastingEventArgs e)
+    {
+        if (sender is not TextBox tb || !e.DataObject.GetDataPresent(DataFormats.Text))
+        {
+            e.CancelCommand();
+            return;
+        }
+
+        string pasted = e.DataObject.GetData(DataFormats.Text) as string ?? string.Empty;
+        string duKien = TaoChuoiSauKhiNhap(tb, pasted);
+        if (!TinhGiaPOSBLL.LaChuoiNhapPhanTramHopLe(duKien))
+            e.CancelCommand();
+    }
+
+    private void txt_GiamGiaPhanTram_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (sender is not TextBox tb) return;
+        string duKien = TaoChuoiSauKhiNhap(tb, e.Text);
+        e.Handled = !TinhGiaPOSBLL.LaChuoiNhapPhanTramHopLe(duKien);
+    }
+
+    private void txt_GiamGiaPhanTram_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_dangDongBoUI || !SessionContext.IsOwner || _cheDoBanSi || sender is not TextBox { Tag: DongGioHangDTO dong } tb) return;
+
+        if (TinhGiaPOSBLL.TryParsePhanTramGiamGia(tb.Text, out decimal phanTram))
+        {
+            dong.DaChinhTayGiamGia = true;
+            dong.PhanTramGiamGia = phanTram;
+            TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+            CapNhatTongKet();
+        }
+    }
+
+    private void txt_GiamGiaPhanTram_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (!SessionContext.IsOwner || _cheDoBanSi || sender is not TextBox { Tag: DongGioHangDTO dong } tb) return;
+
+        if (TinhGiaPOSBLL.TryParsePhanTramGiamGia(tb.Text, out decimal phanTram))
+        {
+            dong.DaChinhTayGiamGia = true;
+            dong.PhanTramGiamGia = phanTram;
+        }
+
+        _dangDongBoUI = true;
+        tb.Text = dong.PhanTramGiamGia.ToString("0.##", CultureInfo.InvariantCulture);
+        _dangDongBoUI = false;
+
+        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+        CapNhatTongKet();
+    }
+
+    private void btn_ChonNhanhGiamGia_Click(object sender, RoutedEventArgs e)
+    {
+        if (!SessionContext.IsOwner || _cheDoBanSi || sender is not Button { Tag: DongGioHangDTO dong } btn) return;
+        if (!decimal.TryParse(btn.CommandParameter?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out decimal mucChon)) return;
+
+        dong.DaChinhTayGiamGia = true;
+        dong.PhanTramGiamGia = dong.PhanTramGiamGia == mucChon ? 0m : mucChon;
+
+        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
+        DongBoTextBoxGiamGia(dong, boQuaKhiDangFocus: false);
         CapNhatTongKet();
     }
 
@@ -674,7 +843,7 @@ public partial class ucBanHangPOS : UserControl
             return;
         }
 
-        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi);
+        TinhGiaPOSBLL.TinhLaiGiaTheoNhom(_hoaDonHienTai.GioHang, _cheDoBanSi, SessionContext.IsOwner);
 
         // Chặn cứng bán vượt tồn kho (khớp ràng buộc SoLuongTon >= 0 của SQL Server)
         List<string> vuotTon = new();
@@ -707,9 +876,11 @@ public partial class ucBanHangPOS : UserControl
         }
 
         decimal tongKg = _hoaDonHienTai.GioHang.Sum(x => x.SoLuongKg);
+        decimal tongGoc = _hoaDonHienTai.GioHang.Sum(x => x.ThanhTienGoc);
+        decimal tongGiam = _hoaDonHienTai.GioHang.Sum(x => x.TienGiamGia);
         decimal tongTien = _hoaDonHienTai.GioHang.Sum(x => x.ThanhTien);
 
-        string? hinhThucApi = giaoNgayTaiQuay
+        string? hinhThucApi = (giaoNgayTaiQuay && tongTien > 0m)
             ? phuongThucUI switch
             {
                 PtVietQR => PaymentMethods.VietQR,
@@ -718,17 +889,24 @@ public partial class ucBanHangPOS : UserControl
             }
             : null;
 
-        decimal daThanhToan = (!giaoNgayTaiQuay || hinhThucApi == PaymentMethods.GhiNo) ? 0m : tongTien;
+        string phuongThucIn = tongTien == 0m ? "Miễn thanh toán (Giảm 100%)" : phuongThucUI;
+        decimal daThanhToan = (!giaoNgayTaiQuay || tongTien == 0m || hinhThucApi == PaymentMethods.GhiNo) ? 0m : tongTien;
 
         ChungTuGanNhatDTO chungTu = new()
         {
             MaChungTu = string.Empty,
             LoaiChungTu = !giaoNgayTaiQuay ? "Phiếu giao hàng sỉ (A4/A5)" : (_cheDoBanSi ? "Hóa đơn bán sỉ tại quầy" : "Hóa đơn bán lẻ (Nhiệt K80)"),
-            TrangThai = !giaoNgayTaiQuay ? "Đang giao (chờ nghiệm thu thực nhận)" : (hinhThucApi == PaymentMethods.GhiNo ? "Hoàn tất (Ghi nợ)" : "Hoàn tất (thanh toán 100%)"),
+            TrangThai = !giaoNgayTaiQuay
+                ? "Đang giao (chờ nghiệm thu thực nhận)"
+                : (tongTien == 0m
+                    ? "Hoàn tất (Miễn thanh toán - Giảm 100%)"
+                    : (hinhThucApi == PaymentMethods.GhiNo ? "Hoàn tất (Ghi nợ)" : "Hoàn tất (thanh toán 100%)")),
             KhachHang = khChon.TenKH,
-            PhuongThucTT = phuongThucUI,
+            PhuongThucTT = phuongThucIn,
             ThoiGian = DateTime.Now,
             TongTrongLuongKg = tongKg,
+            TongTienGoc = tongGoc,
+            TongGiamGia = tongGiam,
             TongTien = tongTien,
             TienKhachDua = daThanhToan,
             TienThua = 0m,
@@ -740,6 +918,8 @@ public partial class ucBanHangPOS : UserControl
                     TenSKU = d.TenSKU,
                     SoLuongKg = d.SoLuongKg,
                     DonGiaApDung = d.DonGiaApDung,
+                    PhanTramGiamGia = d.PhanTramGiamGia,
+                    ThanhTienGoc = d.ThanhTienGoc,
                     ThanhTien = d.ThanhTien,
                     DangApGiaSi = d.DangApGiaSi
                 })
@@ -754,7 +934,12 @@ public partial class ucBanHangPOS : UserControl
             HinhThucTT: hinhThucApi,
             MaVietQR: null,
             GhiChu: string.IsNullOrWhiteSpace(txt_GhiChuDonHang.Text) ? null : txt_GhiChuDonHang.Text.Trim(),
-            ChiTiet: _hoaDonHienTai.GioHang.Select(d => new HoaDonItemRequest(d.MaMH, d.SoLuongKg)).ToList());
+            ChiTiet: _hoaDonHienTai.GioHang
+                .Select(d => new HoaDonItemRequest(
+                    d.MaMH,
+                    d.SoLuongKg,
+                    (!_cheDoBanSi && SessionContext.IsOwner && d.DaChinhTayGiamGia) ? d.PhanTramGiamGia : null))
+                .ToList());
 
         _dangThanhToan = true;
         btn_ThanhToan.IsEnabled = false;
@@ -793,6 +978,7 @@ public partial class ucBanHangPOS : UserControl
 
             _dsSanPham = KhoDuLieuChung.LayDanhSachSanPhamPOS();
             _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
+            DongBoCheDoGiaTheSanPham();
             LocDanhSachSanPham();
 
             _hoaDonHienTai.GioHang.Clear();
