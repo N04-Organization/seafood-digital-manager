@@ -48,7 +48,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_HoaDon_KH_Ngay' AND o
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChiTietHoaDon_MaMH' AND object_id = OBJECT_ID(N'dbo.ChiTietHoaDon'))
     CREATE NONCLUSTERED INDEX IX_ChiTietHoaDon_MaMH
         ON dbo.ChiTietHoaDon(MaMH)
-        INCLUDE (MaHD, SoLuongThucNhan, DonGiaBan, LoaiGiaApDung, PhanTramGiamGia, GiaVonLucBan, ThanhTienThucTe);
+        INCLUDE (MaHD, SoLuongThucNhan, DonGiaBan, LoaiGiaApDung, GiaVonLucBan, ThanhTienThucTe);
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_XuLyHangHoan_MaCTHD' AND object_id = OBJECT_ID(N'dbo.XuLyHangHoan'))
     CREATE NONCLUSTERED INDEX IX_XuLyHangHoan_MaCTHD

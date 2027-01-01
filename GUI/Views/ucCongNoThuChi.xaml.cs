@@ -10,6 +10,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using GUI.BLL;
 using GUI.Services;
+using GUI.Views.Popups;
 using Microsoft.Win32;
 using Seafood.Shared.Contracts;
 
@@ -1101,11 +1102,176 @@ public partial class ucCongNoThuChi : UserControl
         }
     }
 
+    private bool _dangChonGoiY;
+
     private void txt_TimDoiTacNo_TextChanged(object sender, TextChangedEventArgs e)
     {
         lbl_PlaceholderTimDoiTacNo.Visibility = string.IsNullOrEmpty(txt_TimDoiTacNo.Text) ? Visibility.Visible : Visibility.Collapsed;
         CapNhatDanhSachDoiTacNo();
+        if (!_dangChonGoiY && txt_TimDoiTacNo.IsKeyboardFocusWithin)
+            CapNhatGoiYDoiTac(moPopup: true);
     }
+
+    private void txt_TimDoiTacNo_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (!_dangChonGoiY) CapNhatGoiYDoiTac(moPopup: true);
+    }
+
+    private void txt_TimDoiTacNo_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (txt_TimDoiTacNo.IsKeyboardFocusWithin && !pop_GoiYDoiTac.IsOpen)
+            CapNhatGoiYDoiTac(moPopup: true);
+    }
+
+    private void btn_MoGoiYDoiTac_Click(object sender, RoutedEventArgs e)
+    {
+        if (pop_GoiYDoiTac.IsOpen)
+        {
+            pop_GoiYDoiTac.IsOpen = false;
+            return;
+        }
+        CapNhatGoiYDoiTac(moPopup: true, hienTatCa: true);
+    }
+
+    private void txt_TimDoiTacNo_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && pop_GoiYDoiTac.IsOpen)
+        {
+            pop_GoiYDoiTac.IsOpen = false;
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && pop_GoiYDoiTac.IsOpen && lst_GoiYDoiTac.Items.Count > 0)
+        {
+            if (lst_GoiYDoiTac.SelectedItem is not GoiYDoiTacItem item)
+                item = (GoiYDoiTacItem)lst_GoiYDoiTac.Items[0];
+            ChonGoiYDoiTac(item);
+            e.Handled = true;
+        }
+    }
+
+    private void lst_GoiYDoiTac_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (lst_GoiYDoiTac.SelectedItem is GoiYDoiTacItem item)
+            ChonGoiYDoiTac(item);
+    }
+
+    private void CapNhatGoiYDoiTac(bool moPopup, bool hienTatCa = false)
+    {
+        string tuKhoa = hienTatCa ? string.Empty : txt_TimDoiTacNo.Text.Trim();
+        List<GoiYDoiTacItem> items = new();
+
+        if (_cheDoThuKhach)
+        {
+            IEnumerable<KhachHangDto> q = _dsKhachHang.Where(x => !x.LaMacDinh);
+            if (!string.IsNullOrWhiteSpace(tuKhoa))
+            {
+                q = q.Where(x =>
+                    x.TenKH.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrWhiteSpace(x.SoDienThoai) && x.SoDienThoai.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            items = q
+                .OrderByDescending(x => x.DuNoPhaiThu > 0m)
+                .ThenByDescending(x => x.DuNoPhaiThu)
+                .ThenBy(x => x.TenKH)
+                .Select(x => new GoiYDoiTacItem(
+                    x.TenKH,
+                    string.IsNullOrWhiteSpace(x.SoDienThoai) ? "Chưa có SĐT" : $"SĐT: {x.SoDienThoai}",
+                    x.DuNoPhaiThu > 0m ? $"Còn nợ: {x.DuNoPhaiThu:N0} VNĐ" : "Đã trả hết",
+                    x.DuNoPhaiThu > 0m ? AmberAmountBrush : GreenStrongBrush,
+                    KhachHang: x,
+                    NhaCungCap: null))
+                .ToList();
+        }
+        else
+        {
+            IEnumerable<NhaCungCapDto> q = _dsNhaCungCap;
+            if (!string.IsNullOrWhiteSpace(tuKhoa))
+            {
+                q = q.Where(x =>
+                    x.TenNCC.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrWhiteSpace(x.SoDienThoai) && x.SoDienThoai.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(x.SoTaiKhoan) && x.SoTaiKhoan.Contains(tuKhoa, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            items = q
+                .OrderByDescending(x => x.DuNoPhaiTra > 0m)
+                .ThenByDescending(x => x.DuNoPhaiTra)
+                .ThenBy(x => x.TenNCC)
+                .Select(x => new GoiYDoiTacItem(
+                    x.TenNCC,
+                    string.IsNullOrWhiteSpace(x.SoTaiKhoan)
+                        ? (string.IsNullOrWhiteSpace(x.SoDienThoai) ? "Chưa có SĐT / STK" : $"SĐT: {x.SoDienThoai}")
+                        : $"{x.NganHang} • STK: {x.SoTaiKhoan}".Trim(' ', '•'),
+                    x.DuNoPhaiTra > 0m ? $"Còn nợ: {x.DuNoPhaiTra:N0} VNĐ" : "Đã trả hết",
+                    x.DuNoPhaiTra > 0m ? RedStrongBrush : GreenStrongBrush,
+                    KhachHang: null,
+                    NhaCungCap: x))
+                .ToList();
+        }
+
+        lst_GoiYDoiTac.ItemsSource = items;
+        pop_GoiYDoiTac.IsOpen = moPopup && items.Count > 0;
+    }
+
+    private void ChonGoiYDoiTac(GoiYDoiTacItem item)
+    {
+        pop_GoiYDoiTac.IsOpen = false;
+        _dangChonGoiY = true;
+        try
+        {
+            if (item.KhachHang is not null)
+            {
+                if (item.KhachHang.DuNoPhaiThu > 0m)
+                {
+                    txt_TimDoiTacNo.Text = item.KhachHang.TenKH;
+                    txt_TimDoiTacNo.CaretIndex = txt_TimDoiTacNo.Text.Length;
+                    CapNhatDanhSachDoiTacNo();
+                    if (dg_KhachNo.ItemsSource is List<KhachNoRowVM> ds)
+                    {
+                        KhachNoRowVM? target = ds.FirstOrDefault(x => x.Goc.MaKH == item.KhachHang.MaKH);
+                        if (target is not null) dg_KhachNo.SelectedItem = target;
+                    }
+                }
+                else
+                {
+                    frmChiTietCongNoKhachHang popup = new(item.KhachHang) { Owner = Window.GetWindow(this) };
+                    popup.ShowDialog();
+                }
+            }
+            else if (item.NhaCungCap is not null)
+            {
+                if (item.NhaCungCap.DuNoPhaiTra > 0m)
+                {
+                    txt_TimDoiTacNo.Text = item.NhaCungCap.TenNCC;
+                    txt_TimDoiTacNo.CaretIndex = txt_TimDoiTacNo.Text.Length;
+                    CapNhatDanhSachDoiTacNo();
+                    if (dg_NccNo.ItemsSource is List<NccNoRowVM> ds)
+                    {
+                        NccNoRowVM? target = ds.FirstOrDefault(x => x.Goc.MaNCC == item.NhaCungCap.MaNCC);
+                        if (target is not null) dg_NccNo.SelectedItem = target;
+                    }
+                }
+                else
+                {
+                    frmChiTietCongNoNcc popup = new(item.NhaCungCap) { Owner = Window.GetWindow(this) };
+                    popup.ShowDialog();
+                }
+            }
+        }
+        finally
+        {
+            _dangChonGoiY = false;
+        }
+    }
+
+    private sealed record GoiYDoiTacItem(
+        string Ten,
+        string ThongTinPhu,
+        string TrangThaiNoHienThi,
+        Brush MauTrangThai,
+        KhachHangDto? KhachHang,
+        NhaCungCapDto? NhaCungCap);
 
     private void dg_KhachNo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -1114,11 +1280,29 @@ public partial class ucCongNoThuChi : UserControl
         if (_cheDoThuKhach) NapThongTinFormTuDoiTacDangChon();
     }
 
+    private void dg_KhachNo_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_khDangChon is not null)
+        {
+            frmChiTietCongNoKhachHang popup = new(_khDangChon) { Owner = Window.GetWindow(this) };
+            popup.ShowDialog();
+        }
+    }
+
     private void dg_NccNo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (dg_NccNo.SelectedItem is not NccNoRowVM row) return;
         _nccDangChon = row.Goc;
         if (!_cheDoThuKhach) NapThongTinFormTuDoiTacDangChon();
+    }
+
+    private void dg_NccNo_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_nccDangChon is not null)
+        {
+            frmChiTietCongNoNcc popup = new(_nccDangChon) { Owner = Window.GetWindow(this) };
+            popup.ShowDialog();
+        }
     }
 
     private void btn_Chon25_Click(object sender, RoutedEventArgs e)

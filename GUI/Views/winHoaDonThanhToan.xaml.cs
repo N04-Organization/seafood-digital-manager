@@ -72,7 +72,7 @@ public partial class winHoaDonThanhToan : Window
             _laGhiNo = false;
             HinhThucTTChon = PaymentMethods.VietQR;
             _chungTu.PhuongThucTT = "Chuyển khoản";
-            _chungTu.TrangThai = "Hoàn tất (thanh toán 100%)";
+            _chungTu.TrangThai = "Hoàn tất";
             _chungTu.TienKhachDua = _chungTu.TongTien;
             _chungTu.TienThua = 0m;
         }
@@ -81,8 +81,8 @@ public partial class winHoaDonThanhToan : Window
             _laChuyenKhoan = false;
             _laGhiNo = true;
             HinhThucTTChon = PaymentMethods.GhiNo;
-            _chungTu.PhuongThucTT = "Ghi nợ (Giao ngay tại quầy)";
-            _chungTu.TrangThai = "Hoàn tất (Ghi nợ)";
+            _chungTu.PhuongThucTT = "Ghi nợ";
+            _chungTu.TrangThai = "Hoàn tất";
             _chungTu.TienKhachDua = 0m;
             _chungTu.TienThua = 0m;
         }
@@ -92,7 +92,7 @@ public partial class winHoaDonThanhToan : Window
             _laGhiNo = false;
             HinhThucTTChon = PaymentMethods.TienMat;
             _chungTu.PhuongThucTT = "Tiền mặt";
-            _chungTu.TrangThai = "Hoàn tất (thanh toán 100%)";
+            _chungTu.TrangThai = "Hoàn tất";
             if (_chungTu.TienKhachDua <= 0m)
                 _chungTu.TienKhachDua = _chungTu.TongTien;
         }
@@ -177,7 +177,7 @@ public partial class winHoaDonThanhToan : Window
             : (laTienMat
                 ? "Thanh toán bằng tiền mặt"
                 : (_laChuyenKhoan
-                    ? "Thanh toán chuyển khoản (VietQR)"
+                    ? "Thanh toán chuyển khoản"
                     : _chungTu.PhuongThucTT));
 
         string noiDungCK = VietQRBLL.TaoNoiDungChuyenKhoan(_chungTu.MaChungTu);

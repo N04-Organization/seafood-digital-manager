@@ -37,10 +37,8 @@ CREATE TABLE dbo.KhoBe (
 CREATE TABLE dbo.NhomHang (
     MaNhom        INT IDENTITY(1,1) CONSTRAINT PK_NhomHang PRIMARY KEY,
     TenNhom       NVARCHAR(100) NOT NULL CONSTRAINT UQ_NhomHang_TenNhom UNIQUE,
-    NguongKgGiaSi   DECIMAL(10,3) NULL CONSTRAINT CK_NhomHang_NguongSi CHECK (NguongKgGiaSi > 0),
-    PhanTramGiamGia DECIMAL(5,2)  NOT NULL CONSTRAINT DF_NhomHang_GiamGia DEFAULT 0
-                                           CONSTRAINT CK_NhomHang_GiamGia CHECK (PhanTramGiamGia >= 0 AND PhanTramGiamGia <= 100),
-    MoTa            NVARCHAR(255) NULL,
+    NguongKgGiaSi DECIMAL(10,3) NULL CONSTRAINT CK_NhomHang_NguongSi CHECK (NguongKgGiaSi > 0),
+    MoTa          NVARCHAR(255) NULL,
     TrangThai     BIT           NOT NULL CONSTRAINT DF_NhomHang_TT DEFAULT 1
 );
 
@@ -189,7 +187,7 @@ CREATE TABLE dbo.HoaDon (
     DaThanhToan    DECIMAL(18,0) NOT NULL CONSTRAINT DF_HD_DaTT      DEFAULT 0 CHECK (DaThanhToan >= 0),
     ConNo          AS (CASE WHEN TrangThai = 3 THEN (TongTien - DaThanhToan) ELSE CAST(0 AS DECIMAL(18,0)) END) PERSISTED,
     HinhThucTT     VARCHAR(20)   NULL     CONSTRAINT CK_HD_HTTT      CHECK (HinhThucTT IS NULL OR HinhThucTT IN ('TienMat', 'VietQR', 'GhiNo')),
-    MaVietQR       NVARCHAR(500) NULL,
+    MaVietQR       VARCHAR(200) NULL,
     GhiChu         NVARCHAR(300) NULL,
     -- 1: Đang giao (sỉ), 2: Chờ duyệt hoàn hàng, 3: Hoàn tất, 4: Đã hủy
     TrangThai      TINYINT       NOT NULL CONSTRAINT DF_HD_TT        DEFAULT 3
@@ -221,15 +219,10 @@ CREATE TABLE dbo.ChiTietHoaDon (
     SoLuongThucNhan DECIMAL(10,3) NOT NULL CONSTRAINT CK_CTHD_SLNhan  CHECK (SoLuongThucNhan >= 0),
     SoLuongHoan     AS (SoLuongXuat - SoLuongThucNhan) PERSISTED,
     DonGiaBan       DECIMAL(18,0) NOT NULL CONSTRAINT CK_CTHD_GiaBan  CHECK (DonGiaBan > 0),
-    -- Khóa cứng theo bảng giá niêm yết (GiaSi hoặc GiaLe), giảm giá trực tiếp (%) trên thành tiền từng dòng
+    -- Khóa cứng theo bảng giá niêm yết (GiaSi hoặc GiaLe), bỏ hẳn giá thỏa thuận
     LoaiGiaApDung   VARCHAR(10)   NOT NULL CONSTRAINT CK_CTHD_LoaiGia CHECK (LoaiGiaApDung IN ('GiaSi', 'GiaLe')),
-    PhanTramGiamGia DECIMAL(5,2)  NOT NULL CONSTRAINT DF_CTHD_GiamGia DEFAULT 0
-                                           CONSTRAINT CK_CTHD_GiamGia CHECK (PhanTramGiamGia >= 0 AND PhanTramGiamGia <= 100),
     GiaVonLucBan    DECIMAL(18,0) NOT NULL CONSTRAINT CK_CTHD_GiaVon  CHECK (GiaVonLucBan >= 0),
-    ThanhTienThucTe AS (
-        CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(18,0))
-        - CAST(ROUND(CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(18,0)) * PhanTramGiamGia / 100.0, 0) AS DECIMAL(18,0))
-    ) PERSISTED,
+    ThanhTienThucTe AS (CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(18,0))) PERSISTED,
     CONSTRAINT UQ_CTHD_HD_MH    UNIQUE (MaHD, MaMH),
     CONSTRAINT CK_CTHD_ThucNhan CHECK (SoLuongThucNhan <= SoLuongXuat)
 );
