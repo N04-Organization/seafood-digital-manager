@@ -29,7 +29,7 @@ public partial class frmXemTruocHoaDon : Window
         lbl_KhachHangIn.Text = $"Khách hàng: {h.TenKH}";
         lbl_NgayLapIn.Text = $"Ngày lập: {h.NgayLap:dd/MM/yyyy HH:mm}";
         lbl_LoaiDonIn.Text = $"Loại đơn: {(h.LoaiDon == "BanSi" ? "Bán sỉ (Giao hàng)" : "Bán lẻ tại quầy")}";
-        lbl_NhanVienIn.Text = $"Nhân viên: {h.TenNV}";
+        lbl_NhanVienIn.Text = $"Người lập phiếu: {h.TenNV}";
         lbl_GhiChuIn.Text = string.IsNullOrWhiteSpace(h.GhiChu) ? string.Empty : $"Ghi chú: {h.GhiChu}";
         lbl_GhiChuIn.Visibility = string.IsNullOrWhiteSpace(h.GhiChu) ? Visibility.Collapsed : Visibility.Visible;
 

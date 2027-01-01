@@ -59,8 +59,8 @@ BEGIN
 
     ALTER TABLE dbo.ChiTietHoaDon
         ADD ThanhTienThucTe AS (
-            CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(18,0))
-            - CAST(ROUND(CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(18,0)) * PhanTramGiamGia / 100.0, 0) AS DECIMAL(18,0))
+            CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(12,0))
+            - CAST(ROUND(CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(12,0)) * PhanTramGiamGia / 100.0, 0) AS DECIMAL(12,0))
         ) PERSISTED;
 
     CREATE NONCLUSTERED INDEX IX_ChiTietHoaDon_MaMH

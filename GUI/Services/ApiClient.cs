@@ -275,11 +275,12 @@ public sealed class ApiClient
     public Task<List<HoaDonChoXuLyDto>> GetPendingOrdersAsync(CancellationToken ct = default)
         => SendAsync<List<HoaDonChoXuLyDto>>(HttpMethod.Get, "api/orders/pending", ct: ct);
 
-    public Task<List<HoaDonSummaryDto>> GetOrdersAsync(DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
+    public Task<List<HoaDonSummaryDto>> GetOrdersAsync(DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default, int? maKH = null)
     {
         List<string> q = new();
         if (fromDate.HasValue) q.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
         if (toDate.HasValue) q.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+        if (maKH.HasValue) q.Add($"maKH={maKH.Value}");
         string url = q.Count == 0 ? "api/orders" : "api/orders?" + string.Join("&", q);
         return SendAsync<List<HoaDonSummaryDto>>(HttpMethod.Get, url, ct: ct);
     }

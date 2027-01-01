@@ -18,7 +18,9 @@ public partial class ucDonHang : UserControl
 {
     private List<HoaDonRowView> _dsHoaDon = new();
     private List<HoaDonPendingRowView> _dsChoXuLyGoc = new();
-    private byte? _locTrangThaiChoXuLy;
+    private byte _locTrangThaiChoXuLy = 1;
+    private bool _daChonChipChoXuLy;
+    private bool _chiLocDonConNo;
     private readonly ObservableCollection<NghiemThuLineItem> _dsChiTietNghiemThu = new();
     private bool _daKhoiTao;
     private bool _dangNapBoLoc;
@@ -44,8 +46,8 @@ public partial class ucDonHang : UserControl
             _daKhoiTao = true;
             _dangNapBoLoc = true;
 
-            dtp_TuNgay.SelectedDate = DateTime.Today.AddDays(-7);
-            dtp_DenNgay.SelectedDate = DateTime.Today;
+            dtp_TuNgay.SelectedDate = null;
+            dtp_DenNgay.SelectedDate = null;
 
             cbo_LoaiDon.ItemsSource = new List<KeyValuePair<string, string>>
             {
@@ -103,7 +105,6 @@ public partial class ucDonHang : UserControl
 
         // Nhân viên chỉ xử lý đơn Đang giao (Nghiệm thu), ẩn hẳn chip & thao tác Duyệt hoàn
         btn_LocChoDuyetHoan.Visibility = quyenChu;
-        btn_LocChoTatCa.Visibility = quyenChu;
         btn_LocChoNghiemThu.Visibility = quyenChu;
         if (!laChu)
         {
@@ -127,6 +128,8 @@ public partial class ucDonHang : UserControl
             await Task.WhenAll(taskOrders, taskPending);
 
             _dsHoaDon = taskOrders.Result.Select(x => new HoaDonRowView(x)).ToList();
+            int soDonConNo = _dsHoaDon.Count(x => x.ConNo > 0m);
+            btn_LocConNo.Content = $"Còn nợ ({soDonConNo})";
             List<HoaDonPendingRowView> allPending = taskPending.Result.Select(x => new HoaDonPendingRowView(x)).ToList();
 
             // Nhân viên chỉ thấy đơn Đang giao (TrangThai = 1), không thấy đơn Chờ duyệt hoàn (TrangThai = 2)
@@ -136,9 +139,11 @@ public partial class ucDonHang : UserControl
 
             int soNghiemThu = _dsChoXuLyGoc.Count(x => x.TrangThai == 1);
             int soDuyetHoan = _dsChoXuLyGoc.Count(x => x.TrangThai == 2);
-            btn_LocChoTatCa.Content = $"Tất cả ({_dsChoXuLyGoc.Count})";
             btn_LocChoNghiemThu.Content = $"Chờ nghiệm thu ({soNghiemThu})";
             btn_LocChoDuyetHoan.Content = $"Chờ duyệt hoàn ({soDuyetHoan})";
+            if (SessionContext.IsOwner && !_daChonChipChoXuLy)
+                _locTrangThaiChoXuLy = soDuyetHoan > 0 ? (byte)2 : (byte)1;
+            CapNhatTrangThaiChipChoXuLy();
             tab_ChoXuLy.Header = SessionContext.IsOwner
                 ? (_dsChoXuLyGoc.Count > 0 ? $"Đơn sỉ chờ xử lý ({_dsChoXuLyGoc.Count})" : "Đơn sỉ chờ xử lý")
                 : (soNghiemThu > 0 ? $"Nghiệm thu đơn sỉ ({soNghiemThu})" : "Nghiệm thu đơn sỉ");
@@ -157,24 +162,29 @@ public partial class ucDonHang : UserControl
         }
     }
 
-    private void btn_LocChoXuLy_Click(object sender, RoutedEventArgs e)
+    private void CapNhatTrangThaiChipChoXuLy()
     {
-        if (sender == btn_LocChoTatCa) _locTrangThaiChoXuLy = null;
-        else if (sender == btn_LocChoNghiemThu) _locTrangThaiChoXuLy = 1;
-        else if (sender == btn_LocChoDuyetHoan) _locTrangThaiChoXuLy = 2;
-
-        btn_LocChoTatCa.Tag = _locTrangThaiChoXuLy is null ? "Active" : null;
         btn_LocChoNghiemThu.Tag = _locTrangThaiChoXuLy == 1 ? "Active" : null;
         btn_LocChoDuyetHoan.Tag = _locTrangThaiChoXuLy == 2 ? "Active" : null;
+    }
 
+    private void btn_LocChoXuLy_Click(object sender, RoutedEventArgs e)
+    {
+        _daChonChipChoXuLy = true;
+        if (sender == btn_LocChoNghiemThu) _locTrangThaiChoXuLy = 1;
+        else if (sender == btn_LocChoDuyetHoan) _locTrangThaiChoXuLy = 2;
+
+        CapNhatTrangThaiChipChoXuLy();
         ApDungLocChoXuLy();
     }
 
     private void ApDungLocChoXuLy()
     {
-        IEnumerable<HoaDonPendingRowView> q = _dsChoXuLyGoc;
-        if (_locTrangThaiChoXuLy.HasValue)
-            q = q.Where(x => x.TrangThai == _locTrangThaiChoXuLy.Value);
+        IEnumerable<HoaDonPendingRowView> q = _dsChoXuLyGoc.Where(x => x.TrangThai == _locTrangThaiChoXuLy);
+
+        bool laCheDoDuyetHoan = SessionContext.IsOwner && _locTrangThaiChoXuLy == 2;
+        col_ChoSlHoan.Visibility = laCheDoDuyetHoan ? Visibility.Visible : Visibility.Collapsed;
+        col_ChoLyDoTraLai.Visibility = laCheDoDuyetHoan ? Visibility.Collapsed : Visibility.Visible;
 
         List<HoaDonPendingRowView> ds = q.OrderByDescending(x => x.TrangThai).ThenByDescending(x => x.NgayLap).ToList();
         dg_ChoXuLy.ItemsSource = ds;
@@ -193,7 +203,7 @@ public partial class ucDonHang : UserControl
             pnl_ThanhNghiemThu.Visibility = Visibility.Visible;
             pnl_ThanhNghiemThu.IsEnabled = false;
             pnl_ThanhDuyetHoan.Visibility = Visibility.Collapsed;
-            lbl_TieuDeChiTietCho.Text = "Hiện không có đơn sỉ nào đang chờ xử lý.";
+            lbl_TieuDeChiTietCho.Text = laCheDoDuyetHoan ? "Hiện không có đơn nào chờ duyệt hoàn." : "Hiện không có đơn nào chờ nghiệm thu.";
             lbl_TomTatNghiemThu.Text = string.Empty;
             btn_XacNhanNghiemThu.IsEnabled = false;
         }
@@ -222,6 +232,7 @@ public partial class ucDonHang : UserControl
         IEnumerable<HoaDonRowView> query = _dsHoaDon;
         if (loai != "ALL") query = query.Where(x => string.Equals(x.LoaiDon, loai, StringComparison.OrdinalIgnoreCase));
         if (tt != "ALL" && byte.TryParse(tt, out byte maTt)) query = query.Where(x => x.TrangThai == maTt);
+        if (_chiLocDonConNo) query = query.Where(x => x.ConNo > 0m);
         if (!string.IsNullOrWhiteSpace(tuKhoa))
         {
             Dictionary<int, string> sdtTheoKh = KhoDuLieuChung.DsKhachHang
@@ -272,6 +283,24 @@ public partial class ucDonHang : UserControl
         await TaiToanBoDuLieuAsync();
     }
 
+    private async void btn_LocConNo_Click(object sender, RoutedEventArgs e)
+    {
+        _chiLocDonConNo = !_chiLocDonConNo;
+        btn_LocConNo.Tag = _chiLocDonConNo ? "Active" : null;
+
+        if (_chiLocDonConNo && (dtp_TuNgay.SelectedDate.HasValue || dtp_DenNgay.SelectedDate.HasValue))
+        {
+            _dangNapBoLoc = true;
+            dtp_TuNgay.SelectedDate = null;
+            dtp_DenNgay.SelectedDate = null;
+            _dangNapBoLoc = false;
+            await TaiToanBoDuLieuAsync();
+            return;
+        }
+
+        ApDungLocHoaDon();
+    }
+
     private void BoLocHoaDon_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_dangNapBoLoc) ApDungLocHoaDon();
@@ -286,10 +315,12 @@ public partial class ucDonHang : UserControl
     private async void btn_DatLaiLocHD_Click(object sender, RoutedEventArgs e)
     {
         _dangNapBoLoc = true;
-        dtp_TuNgay.SelectedDate = DateTime.Today.AddDays(-7);
-        dtp_DenNgay.SelectedDate = DateTime.Today;
+        dtp_TuNgay.SelectedDate = null;
+        dtp_DenNgay.SelectedDate = null;
         cbo_LoaiDon.SelectedIndex = 0;
         cbo_TrangThai.SelectedIndex = 0;
+        _chiLocDonConNo = false;
+        btn_LocConNo.Tag = null;
         txt_TimHoaDon.Text = string.Empty;
         _dangNapBoLoc = false;
         await TaiToanBoDuLieuAsync();
@@ -453,8 +484,9 @@ public partial class ucDonHang : UserControl
 
         if (laChoDuyetHoan)
         {
-            lbl_TieuDeChiTietCho.Text = $"Hàng hoàn chờ thẩm định — {don.SoHoaDon} • {don.TenKH} (Hoàn: {don.TongKgHoanHienThi})";
+            lbl_TieuDeChiTietCho.Text = "Hàng hoàn chờ thẩm định";
             lbl_TomTatNghiemThu.Text = $"Tiền thực nhận: {don.TongTienHienThi}";
+            lbl_LyDoHoanNhanVien.Text = "Đang tải lý do hao hụt từ nhân viên...";
             btn_DuyetHoanHang.IsEnabled = true;
             btn_TuChoiNghiemThu.IsEnabled = true;
             try
@@ -462,16 +494,27 @@ public partial class ucDonHang : UserControl
                 HoaDonDetailDto detail = await ApiClient.Instance.GetOrderDetailAsync(don.MaHD);
                 if (!ReferenceEquals(dg_ChoXuLy.SelectedItem, don)) return;
                 dg_ChiTietHoan.ItemsSource = detail.ChiTiet.Select(c => new ChiTietHoaDonRowView(c)).ToList();
+
+                LichSuNghiemThuDto? lanMoiNhat = detail.LichSuNghiemThu
+                    .FirstOrDefault(x => x.HanhDong == "NGHIEM_THU");
+                string nguoiBao = !string.IsNullOrWhiteSpace(lanMoiNhat?.TenNguoiThucHien)
+                    ? lanMoiNhat.TenNguoiThucHien
+                    : (!string.IsNullOrWhiteSpace(don.NguoiNghiemThu) && don.NguoiNghiemThu != "—" ? don.NguoiNghiemThu : "Nhân viên");
+                string lyDoNv = !string.IsNullOrWhiteSpace(lanMoiNhat?.GhiChu)
+                    ? lanMoiNhat.GhiChu.Trim()
+                    : "Chưa có ghi chú lý do hao hụt.";
+                lbl_LyDoHoanNhanVien.Text = $"Lý do hoàn ({nguoiBao}): {lyDoNv}";
             }
             catch (Exception ex)
             {
                 dg_ChiTietHoan.ItemsSource = null;
                 lbl_TieuDeChiTietCho.Text = $"Lỗi tải chi tiết hàng hoàn: {ex.Message}";
+                lbl_LyDoHoanNhanVien.Text = "Không tải được lý do hao hụt từ nhân viên.";
             }
             return;
         }
 
-        lbl_TieuDeChiTietCho.Text = $"Nghiệm thu đơn {don.SoHoaDon} — {don.TenKH} (nhập SL thực nhận từng mặt hàng)";
+        lbl_TieuDeChiTietCho.Text = "Nghiệm thu";
         pnl_ThanhNghiemThu.IsEnabled = true;
         try
         {
@@ -532,8 +575,9 @@ public partial class ucDonHang : UserControl
         decimal tongTien = _dsChiTietNghiemThu.Sum(x => x.ThanhTienThucTe);
         decimal tongHoan = _dsChiTietNghiemThu.Sum(x => x.SoLuongHoan);
         lbl_TomTatNghiemThu.Text = tongHoan > 0m
-            ? $"Tổng thực nhận: {tongTien:N0} VNĐ  •  Hàng hoàn: {tongHoan:0.###} kg (Chuyển Chủ sở hữu duyệt)"
-            : $"Tổng thực nhận: {tongTien:N0} VNĐ  •  Giao đủ (Hoàn tất ngay)";
+            ? $"Tổng thực nhận: {tongTien:N0} VNĐ  •  Hàng hoàn: {tongHoan:0.###} kg"
+            : $"Tổng thực nhận: {tongTien:N0} VNĐ  •  Giao đủ";
+        lbl_BatBuocGhiChu.Visibility = tongHoan > 0m ? Visibility.Visible : Visibility.Collapsed;
 
         string? httt = cbo_HinhThucTTNghiemThu.SelectedValue as string;
         if (httt == PaymentMethods.GhiNo)
@@ -610,6 +654,17 @@ public partial class ucDonHang : UserControl
         }
 
         decimal tongHoan = _dsChiTietNghiemThu.Sum(x => x.SoLuongHoan);
+        if (tongHoan > 0m && string.IsNullOrWhiteSpace(txt_GhiChuNghiemThu.Text))
+        {
+            MessageBox.Show(
+                "Đơn có hàng hoàn / hao hụt — vui lòng nhập lý do vào ô Ghi chú nghiệm thu để Chủ sở hữu thẩm định.",
+                "Thiếu lý do hao hụt",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            txt_GhiChuNghiemThu.Focus();
+            return;
+        }
+
         decimal conNo = tongTienThucNhan - tienKhachGui;
         string tenHttt = TenHinhThucTTNghiemThu(httt);
 
@@ -696,7 +751,7 @@ public partial class ucDonHang : UserControl
                 SoLuongHoanKg = don.TongKgHoan,
                 GiaTriDuKien = don.TongTien,
                 ChiTietSanPham = string.Join(", ", dongHoan.Select(x => $"{x.TenMH} ({x.SoLuongHoan:0.###} kg)")),
-                LyDoHoan = detail.LichSuNghiemThu.LastOrDefault()?.GhiChu ?? "Hàng hoàn phát sinh khi nghiệm thu đơn sỉ",
+                LyDoHoan = detail.LichSuNghiemThu.FirstOrDefault(x => x.HanhDong == "NGHIEM_THU" && !string.IsNullOrWhiteSpace(x.GhiChu))?.GhiChu ?? "Hàng hoàn phát sinh khi nghiệm thu đơn sỉ",
                 TrangThai = 2
             };
 
@@ -1021,7 +1076,7 @@ public partial class ucDonHang : UserControl
             {
                 Control[] row = openCombo == cbo_HinhThucTTNghiemThu
                     ? [cbo_HinhThucTTNghiemThu, txt_TienKhachGui, txt_GhiChuNghiemThu, btn_XacNhanNghiemThu]
-                    : [dtp_TuNgay, dtp_DenNgay, cbo_LoaiDon, cbo_TrangThai, txt_TimHoaDon, btn_DatLaiLocHD, btn_TaiLaiDon, btn_InLaiHoaDon, btn_HuyHoaDon];
+                    : [dtp_TuNgay, dtp_DenNgay, cbo_LoaiDon, cbo_TrangThai, btn_LocConNo, txt_TimHoaDon, btn_DatLaiLocHD, btn_TaiLaiDon, btn_InLaiHoaDon, btn_HuyHoaDon];
                 int idx = Array.IndexOf(row, openCombo);
                 Control? target = TimControlHopLe(row, idx, phim == Key.Left ? -1 : 1);
                 if (target is not null)
@@ -1092,7 +1147,7 @@ public partial class ucDonHang : UserControl
 
         if (tab_DonHang.SelectedItem == tab_TraCuu)
         {
-            Control[] filterRow = [dtp_TuNgay, dtp_DenNgay, cbo_LoaiDon, cbo_TrangThai, txt_TimHoaDon, btn_DatLaiLocHD, btn_TaiLaiDon, btn_InLaiHoaDon, btn_HuyHoaDon];
+            Control[] filterRow = [dtp_TuNgay, dtp_DenNgay, cbo_LoaiDon, cbo_TrangThai, btn_LocConNo, txt_TimHoaDon, btn_DatLaiLocHD, btn_TaiLaiDon, btn_InLaiHoaDon, btn_HuyHoaDon];
             int fIdx = Array.FindIndex(filterRow, c => c.IsKeyboardFocusWithin);
             if (fIdx >= 0)
             {

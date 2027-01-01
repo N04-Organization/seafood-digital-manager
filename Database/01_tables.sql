@@ -15,11 +15,11 @@ GO
 
 CREATE TABLE dbo.NguoiDung (
     MaND              INT IDENTITY(1,1) CONSTRAINT PK_NguoiDung PRIMARY KEY,
-    TenDangNhap       VARCHAR(50)   NOT NULL CONSTRAINT UQ_NguoiDung_TenDangNhap UNIQUE,
-    MatKhauHash       VARCHAR(255)  NOT NULL,
-    HoTen             NVARCHAR(100) NOT NULL,
-    SoDienThoai       VARCHAR(15)   NULL,
-    VaiTro            VARCHAR(20)   NOT NULL CONSTRAINT CK_ND_VaiTro CHECK (VaiTro IN ('ChuSoHuu', 'NhanVien')),
+    TenDangNhap       VARCHAR(25)   NOT NULL CONSTRAINT UQ_NguoiDung_TenDangNhap UNIQUE,
+    MatKhauHash       VARCHAR(60)   NOT NULL,
+    HoTen             NVARCHAR(40)  NOT NULL,
+    SoDienThoai       VARCHAR(11)   NULL,
+    VaiTro            VARCHAR(10)   NOT NULL CONSTRAINT CK_ND_VaiTro CHECK (VaiTro IN ('ChuSoHuu', 'NhanVien')),
     SoLanDangNhapSai  TINYINT       NOT NULL CONSTRAINT DF_ND_SaiMK  DEFAULT 0,
     KhoaDenLuc        DATETIME2(0)  NULL,
     BatBuocDoiMatKhau BIT           NOT NULL CONSTRAINT DF_ND_DoiMK  DEFAULT 0,
@@ -29,38 +29,38 @@ CREATE TABLE dbo.NguoiDung (
 
 CREATE TABLE dbo.KhoBe (
     MaBe      INT IDENTITY(1,1) CONSTRAINT PK_KhoBe PRIMARY KEY,
-    TenBe     NVARCHAR(100) NOT NULL CONSTRAINT UQ_KhoBe_TenBe UNIQUE,
-    MoTa      NVARCHAR(255) NULL,
+    TenBe     NVARCHAR(50)  NOT NULL CONSTRAINT UQ_KhoBe_TenBe UNIQUE,
+    MoTa      NVARCHAR(120) NULL,
     TrangThai BIT           NOT NULL CONSTRAINT DF_KhoBe_TT DEFAULT 1
 );
 
 CREATE TABLE dbo.NhomHang (
-    MaNhom        INT IDENTITY(1,1) CONSTRAINT PK_NhomHang PRIMARY KEY,
-    TenNhom       NVARCHAR(100) NOT NULL CONSTRAINT UQ_NhomHang_TenNhom UNIQUE,
-    NguongKgGiaSi   DECIMAL(10,3) NULL CONSTRAINT CK_NhomHang_NguongSi CHECK (NguongKgGiaSi > 0),
+    MaNhom          INT IDENTITY(1,1) CONSTRAINT PK_NhomHang PRIMARY KEY,
+    TenNhom         NVARCHAR(40)  NOT NULL CONSTRAINT UQ_NhomHang_TenNhom UNIQUE,
+    NguongKgGiaSi   DECIMAL(6,3)  NULL CONSTRAINT CK_NhomHang_NguongSi CHECK (NguongKgGiaSi > 0),
     PhanTramGiamGia DECIMAL(5,2)  NOT NULL CONSTRAINT DF_NhomHang_GiamGia DEFAULT 0
                                            CONSTRAINT CK_NhomHang_GiamGia CHECK (PhanTramGiamGia >= 0 AND PhanTramGiamGia <= 100),
-    MoTa            NVARCHAR(255) NULL,
-    TrangThai     BIT           NOT NULL CONSTRAINT DF_NhomHang_TT DEFAULT 1
+    MoTa            NVARCHAR(120) NULL,
+    TrangThai       BIT           NOT NULL CONSTRAINT DF_NhomHang_TT DEFAULT 1
 );
 
 CREATE TABLE dbo.MatHang (
     MaMH              INT IDENTITY(1,1) CONSTRAINT PK_MatHang PRIMARY KEY,
-    MaSKU             VARCHAR(30)   NOT NULL CONSTRAINT UQ_MatHang_MaSKU UNIQUE,
-    TenMH             NVARCHAR(150) NOT NULL,
+    MaSKU             VARCHAR(20)   NOT NULL CONSTRAINT UQ_MatHang_MaSKU UNIQUE,
+    TenMH             NVARCHAR(60)  NOT NULL,
     MaNhom            INT           NOT NULL CONSTRAINT FK_MH_NhomHang REFERENCES dbo.NhomHang(MaNhom),
     MaBe              INT           NULL     CONSTRAINT FK_MH_KhoBe    REFERENCES dbo.KhoBe(MaBe),
-    SoLuongTon        DECIMAL(10,3) NOT NULL CONSTRAINT DF_MH_Ton      DEFAULT 0
+    SoLuongTon        DECIMAL(8,3)  NOT NULL CONSTRAINT DF_MH_Ton      DEFAULT 0
                                              CONSTRAINT CK_MH_Ton      CHECK (SoLuongTon >= 0),
-    NguongTonToiThieu DECIMAL(10,3) NOT NULL CONSTRAINT DF_MH_Nguong   DEFAULT 0
+    NguongTonToiThieu DECIMAL(6,3)  NOT NULL CONSTRAINT DF_MH_Nguong   DEFAULT 0
                                              CONSTRAINT CK_MH_Nguong   CHECK (NguongTonToiThieu >= 0),
-    GiaThuMua         DECIMAL(18,0) NOT NULL CONSTRAINT DF_MH_GiaMua   DEFAULT 0
+    GiaThuMua         DECIMAL(9,0)  NOT NULL CONSTRAINT DF_MH_GiaMua   DEFAULT 0
                                              CONSTRAINT CK_MH_GiaMua   CHECK (GiaThuMua >= 0),
-    GiaBanSi          DECIMAL(18,0) NOT NULL CONSTRAINT DF_MH_GiaSi    DEFAULT 0
+    GiaBanSi          DECIMAL(9,0)  NOT NULL CONSTRAINT DF_MH_GiaSi    DEFAULT 0
                                              CONSTRAINT CK_MH_GiaSi    CHECK (GiaBanSi >= 0),
-    GiaBanLe          DECIMAL(18,0) NOT NULL CONSTRAINT DF_MH_GiaLe    DEFAULT 0
+    GiaBanLe          DECIMAL(9,0)  NOT NULL CONSTRAINT DF_MH_GiaLe    DEFAULT 0
                                              CONSTRAINT CK_MH_GiaLe    CHECK (GiaBanLe >= 0),
-    GiaVonBinhQuan    DECIMAL(18,0) NOT NULL CONSTRAINT DF_MH_GiaVon   DEFAULT 0
+    GiaVonBinhQuan    DECIMAL(9,0)  NOT NULL CONSTRAINT DF_MH_GiaVon   DEFAULT 0
                                              CONSTRAINT CK_MH_GiaVon   CHECK (GiaVonBinhQuan >= 0),
     TrangThai         BIT           NOT NULL CONSTRAINT DF_MH_TT       DEFAULT 1
 );
@@ -68,33 +68,33 @@ CREATE TABLE dbo.MatHang (
 CREATE TABLE dbo.LichSuBangGia (
     MaLSG        BIGINT IDENTITY(1,1) CONSTRAINT PK_LichSuBangGia PRIMARY KEY,
     MaMH         INT           NOT NULL CONSTRAINT FK_LSBG_MatHang   REFERENCES dbo.MatHang(MaMH),
-    GiaThuMua    DECIMAL(18,0) NOT NULL CONSTRAINT CK_LSBG_GiaMua    CHECK (GiaThuMua >= 0),
-    GiaBanSi     DECIMAL(18,0) NOT NULL CONSTRAINT CK_LSBG_GiaSi     CHECK (GiaBanSi >= 0),
-    GiaBanLe     DECIMAL(18,0) NOT NULL CONSTRAINT CK_LSBG_GiaLe     CHECK (GiaBanLe >= 0),
+    GiaThuMua    DECIMAL(9,0)  NOT NULL CONSTRAINT CK_LSBG_GiaMua    CHECK (GiaThuMua >= 0),
+    GiaBanSi     DECIMAL(9,0)  NOT NULL CONSTRAINT CK_LSBG_GiaSi     CHECK (GiaBanSi >= 0),
+    GiaBanLe     DECIMAL(9,0)  NOT NULL CONSTRAINT CK_LSBG_GiaLe     CHECK (GiaBanLe >= 0),
     NgayApDung   DATETIME2(0)  NOT NULL CONSTRAINT DF_LSBG_Ngay      DEFAULT SYSDATETIME(),
     NguoiCapNhat INT           NOT NULL CONSTRAINT FK_LSBG_NguoiDung REFERENCES dbo.NguoiDung(MaND)
 );
 
 CREATE TABLE dbo.NhaCungCap (
     MaNCC       INT IDENTITY(1,1) CONSTRAINT PK_NhaCungCap PRIMARY KEY,
-    TenNCC      NVARCHAR(150) NOT NULL,
-    LoaiNCC     VARCHAR(20)   NOT NULL CONSTRAINT CK_NCC_Loai CHECK (LoaiNCC IN ('ThuongLai', 'HoNuoi')),
-    SoDienThoai VARCHAR(15)   NULL,
-    DiaChi      NVARCHAR(255) NULL,
-    SoTaiKhoan  VARCHAR(50)   NULL,
-    NganHang    NVARCHAR(100) NULL,
-    DuNoPhaiTra DECIMAL(18,0) NOT NULL CONSTRAINT DF_NCC_DuNo DEFAULT 0
+    TenNCC      NVARCHAR(80)  NOT NULL,
+    LoaiNCC     VARCHAR(10)   NOT NULL CONSTRAINT CK_NCC_Loai CHECK (LoaiNCC IN ('ThuongLai', 'HoNuoi')),
+    SoDienThoai VARCHAR(11)   NULL,
+    DiaChi      NVARCHAR(120) NULL,
+    SoTaiKhoan  VARCHAR(20)   NULL,
+    NganHang    NVARCHAR(50)  NULL,
+    DuNoPhaiTra DECIMAL(12,0) NOT NULL CONSTRAINT DF_NCC_DuNo DEFAULT 0
                                        CONSTRAINT CK_NCC_DuNo CHECK (DuNoPhaiTra >= 0),
     TrangThai   BIT           NOT NULL CONSTRAINT DF_NCC_TT   DEFAULT 1
 );
 
 CREATE TABLE dbo.KhachHang (
     MaKH          INT IDENTITY(1,1) CONSTRAINT PK_KhachHang PRIMARY KEY,
-    TenKH         NVARCHAR(150) NOT NULL,
-    LoaiKhachHang VARCHAR(20)   NOT NULL CONSTRAINT CK_KH_Loai    CHECK (LoaiKhachHang IN ('DaiLy', 'NhaHang', 'KhachLe')),
-    SoDienThoai   VARCHAR(15)   NULL,
-    DiaChi        NVARCHAR(255) NULL,
-    DuNoPhaiThu   DECIMAL(18,0) NOT NULL CONSTRAINT DF_KH_DuNo    DEFAULT 0
+    TenKH         NVARCHAR(80)  NOT NULL,
+    LoaiKhachHang VARCHAR(10)   NOT NULL CONSTRAINT CK_KH_Loai    CHECK (LoaiKhachHang IN ('DaiLy', 'NhaHang', 'KhachLe')),
+    SoDienThoai   VARCHAR(11)   NULL,
+    DiaChi        NVARCHAR(120) NULL,
+    DuNoPhaiThu   DECIMAL(12,0) NOT NULL CONSTRAINT DF_KH_DuNo    DEFAULT 0
                                          CONSTRAINT CK_KH_DuNo    CHECK (DuNoPhaiThu >= 0),
     LaMacDinh     BIT           NOT NULL CONSTRAINT DF_KH_MacDinh DEFAULT 0,
     TrangThai     BIT           NOT NULL CONSTRAINT DF_KH_TT      DEFAULT 1,
@@ -112,9 +112,9 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_KhachHang_SoDienThoai
         ON dbo.KhachHang(SoDienThoai) WHERE SoDienThoai IS NOT NULL AND SoDienThoai <> '';
 
 CREATE TABLE dbo.BoDemChungTu (
-    LoaiChungTu VARCHAR(10) NOT NULL CONSTRAINT CK_BD_Loai CHECK (LoaiChungTu IN ('PTM', 'HD', 'PT', 'PC', 'DCT')),
-    Ngay        DATE        NOT NULL,
-    SoHienTai   INT         NOT NULL CONSTRAINT CK_BD_So   CHECK (SoHienTai >= 1),
+    LoaiChungTu VARCHAR(5) NOT NULL CONSTRAINT CK_BD_Loai CHECK (LoaiChungTu IN ('PTM', 'HD', 'PT', 'PC', 'DCT')),
+    Ngay        DATE       NOT NULL,
+    SoHienTai   INT        NOT NULL CONSTRAINT CK_BD_So   CHECK (SoHienTai >= 1),
     CONSTRAINT PK_BoDemChungTu PRIMARY KEY (LoaiChungTu, Ngay)
 );
 
@@ -122,7 +122,7 @@ CREATE TABLE dbo.BoDemChungTu (
 IF NOT EXISTS (SELECT 1 FROM dbo.NguoiDung WHERE TenDangNhap = 'admin')
 BEGIN
     INSERT INTO dbo.NguoiDung (TenDangNhap, MatKhauHash, HoTen, VaiTro, BatBuocDoiMatKhau)
-    VALUES ('admin', 'PLACEHOLDER_MUST_INIT_PASSWORD', N'Quản trị viên', 'ChuSoHuu', 1);
+    VALUES ('admin', 'PLACEHOLDER_MUST_INIT_PASSWORD', N'Chủ vựa', 'ChuSoHuu', 1);
 END
 
 -- Bản ghi mặc định duy nhất cho Khách lẻ vãng lai (Null Object Pattern)
@@ -139,21 +139,21 @@ GO
 
 CREATE TABLE dbo.PhieuThuMua (
     MaPTM       BIGINT IDENTITY(1,1) CONSTRAINT PK_PhieuThuMua PRIMARY KEY,
-    SoPhieu     VARCHAR(30)   NOT NULL CONSTRAINT UQ_PTM_SoPhieu UNIQUE,
+    SoPhieu     VARCHAR(18)   NOT NULL CONSTRAINT UQ_PTM_SoPhieu UNIQUE,
     MaNCC       INT           NOT NULL CONSTRAINT FK_PTM_NCC     REFERENCES dbo.NhaCungCap(MaNCC),
     MaNV        INT           NOT NULL CONSTRAINT FK_PTM_NV      REFERENCES dbo.NguoiDung(MaND),
     NgayNhap    DATETIME2(0)  NOT NULL CONSTRAINT DF_PTM_Ngay    DEFAULT SYSDATETIME(),
-    TongTien    DECIMAL(18,0) NOT NULL CONSTRAINT CK_PTM_Tong    CHECK (TongTien > 0),
-    DaThanhToan DECIMAL(18,0) NOT NULL CONSTRAINT DF_PTM_DaTT    DEFAULT 0
+    TongTien    DECIMAL(12,0) NOT NULL CONSTRAINT CK_PTM_Tong    CHECK (TongTien > 0),
+    DaThanhToan DECIMAL(12,0) NOT NULL CONSTRAINT DF_PTM_DaTT    DEFAULT 0
                                        CONSTRAINT CK_PTM_DaTT    CHECK (DaThanhToan >= 0),
     ConNo       AS (TongTien - DaThanhToan) PERSISTED,
-    HinhThucTT  VARCHAR(20)   NOT NULL CONSTRAINT CK_PTM_HTTT    CHECK (HinhThucTT IN ('TienMat', 'ChuyenKhoan', 'GhiNo')),
-    GhiChu      NVARCHAR(300) NULL,
+    HinhThucTT  VARCHAR(12)   NOT NULL CONSTRAINT CK_PTM_HTTT    CHECK (HinhThucTT IN ('TienMat', 'ChuyenKhoan', 'GhiNo')),
+    GhiChu      NVARCHAR(150) NULL,
     TrangThai   TINYINT       NOT NULL CONSTRAINT DF_PTM_TT      DEFAULT 1
                                        CONSTRAINT CK_PTM_TT      CHECK (TrangThai IN (1, 2)),
     NguoiHuy    INT           NULL     CONSTRAINT FK_PTM_Huy     REFERENCES dbo.NguoiDung(MaND),
     NgayHuy     DATETIME2(0)  NULL,
-    LyDoHuy     NVARCHAR(300) NULL,
+    LyDoHuy     NVARCHAR(150) NULL,
     CONSTRAINT CK_PTM_ThanhToan CHECK (DaThanhToan <= TongTien),
     CONSTRAINT CK_PTM_HTTT_DongBo CHECK (
         (HinhThucTT = 'GhiNo' AND DaThanhToan = 0)
@@ -165,9 +165,9 @@ CREATE TABLE dbo.ChiTietThuMua (
     MaCTTM     BIGINT IDENTITY(1,1) CONSTRAINT PK_ChiTietThuMua PRIMARY KEY,
     MaPTM      BIGINT        NOT NULL CONSTRAINT FK_CTTM_PTM     REFERENCES dbo.PhieuThuMua(MaPTM),
     MaMH       INT           NOT NULL CONSTRAINT FK_CTTM_MatHang REFERENCES dbo.MatHang(MaMH),
-    SoLuong    DECIMAL(10,3) NOT NULL CONSTRAINT CK_CTTM_SL      CHECK (SoLuong > 0),
-    DonGiaNhap DECIMAL(18,0) NOT NULL CONSTRAINT CK_CTTM_Gia     CHECK (DonGiaNhap > 0),
-    ThanhTien  AS (CAST(ROUND(SoLuong * DonGiaNhap, 0) AS DECIMAL(18,0))) PERSISTED,
+    SoLuong    DECIMAL(8,3)  NOT NULL CONSTRAINT CK_CTTM_SL      CHECK (SoLuong > 0),
+    DonGiaNhap DECIMAL(9,0)  NOT NULL CONSTRAINT CK_CTTM_Gia     CHECK (DonGiaNhap > 0),
+    ThanhTien  AS (CAST(ROUND(SoLuong * DonGiaNhap, 0) AS DECIMAL(12,0))) PERSISTED,
     CONSTRAINT UQ_CTTM_Phieu_MH UNIQUE (MaPTM, MaMH)
 );
 GO
@@ -178,30 +178,30 @@ GO
 
 CREATE TABLE dbo.HoaDon (
     MaHD           BIGINT IDENTITY(1,1) CONSTRAINT PK_HoaDon PRIMARY KEY,
-    SoHoaDon       VARCHAR(30)   NOT NULL CONSTRAINT UQ_HD_SoHoaDon  UNIQUE,
+    SoHoaDon       VARCHAR(18)   NOT NULL CONSTRAINT UQ_HD_SoHoaDon  UNIQUE,
     MaKH           INT           NOT NULL CONSTRAINT FK_HD_KhachHang REFERENCES dbo.KhachHang(MaKH),
     MaNV           INT           NOT NULL CONSTRAINT FK_HD_NhanVien  REFERENCES dbo.NguoiDung(MaND),
-    LoaiDon        VARCHAR(10)   NOT NULL CONSTRAINT CK_HD_LoaiDon   CHECK (LoaiDon IN ('BanSi', 'BanLe')),
-    NguoiGiaoHang  NVARCHAR(100) NULL, -- Ghi nhận người cầm hàng đi giao cho đơn sỉ
+    LoaiDon        VARCHAR(6)    NOT NULL CONSTRAINT CK_HD_LoaiDon   CHECK (LoaiDon IN ('BanSi', 'BanLe')),
+    NguoiGiaoHang  NVARCHAR(40)  NULL, -- Ghi nhận người cầm hàng đi giao cho đơn sỉ
     NgayLap        DATETIME2(0)  NOT NULL CONSTRAINT DF_HD_NgayLap   DEFAULT SYSDATETIME(),
-    TongTien       DECIMAL(18,0) NOT NULL CONSTRAINT DF_HD_TongTien  DEFAULT 0 CHECK (TongTien >= 0),
-    TienTamThu     DECIMAL(18,0) NOT NULL CONSTRAINT DF_HD_TamThu    DEFAULT 0 CHECK (TienTamThu >= 0),
-    DaThanhToan    DECIMAL(18,0) NOT NULL CONSTRAINT DF_HD_DaTT      DEFAULT 0 CHECK (DaThanhToan >= 0),
-    ConNo          AS (CASE WHEN TrangThai = 3 THEN (TongTien - DaThanhToan) ELSE CAST(0 AS DECIMAL(18,0)) END) PERSISTED,
-    HinhThucTT     VARCHAR(20)   NULL     CONSTRAINT CK_HD_HTTT      CHECK (HinhThucTT IS NULL OR HinhThucTT IN ('TienMat', 'VietQR', 'GhiNo')),
-    MaVietQR       NVARCHAR(500) NULL,
-    GhiChu         NVARCHAR(300) NULL,
+    TongTien       DECIMAL(12,0) NOT NULL CONSTRAINT DF_HD_TongTien  DEFAULT 0 CHECK (TongTien >= 0),
+    TienTamThu     DECIMAL(12,0) NOT NULL CONSTRAINT DF_HD_TamThu    DEFAULT 0 CHECK (TienTamThu >= 0),
+    DaThanhToan    DECIMAL(12,0) NOT NULL CONSTRAINT DF_HD_DaTT      DEFAULT 0 CHECK (DaThanhToan >= 0),
+    ConNo          AS (CASE WHEN TrangThai = 3 THEN (TongTien - DaThanhToan) ELSE CAST(0 AS DECIMAL(12,0)) END) PERSISTED,
+    HinhThucTT     VARCHAR(10)   NULL     CONSTRAINT CK_HD_HTTT      CHECK (HinhThucTT IS NULL OR HinhThucTT IN ('TienMat', 'VietQR', 'GhiNo')),
+    MaVietQR       VARCHAR(200)  NULL,
+    GhiChu         NVARCHAR(150) NULL,
     -- 1: Đang giao (sỉ), 2: Chờ duyệt hoàn hàng, 3: Hoàn tất, 4: Đã hủy
     TrangThai      TINYINT       NOT NULL CONSTRAINT DF_HD_TT        DEFAULT 3
                                           CONSTRAINT CK_HD_TT        CHECK (TrangThai IN (1, 2, 3, 4)),
     NguoiNghiemThu INT           NULL     CONSTRAINT FK_HD_NghiemThu REFERENCES dbo.NguoiDung(MaND),
     NguoiDuyet     INT           NULL     CONSTRAINT FK_HD_NguoiDuyet REFERENCES dbo.NguoiDung(MaND),
     NgayDuyet      DATETIME2(0)  NULL,
-    LyDoTuChoi     NVARCHAR(300) NULL,
+    LyDoTuChoi     NVARCHAR(150) NULL,
     NgayHoanTat    DATETIME2(0)  NULL,
     NguoiHuy       INT           NULL     CONSTRAINT FK_HD_NguoiHuy  REFERENCES dbo.NguoiDung(MaND),
     NgayHuy        DATETIME2(0)  NULL,
-    LyDoHuy        NVARCHAR(300) NULL,
+    LyDoHuy        NVARCHAR(150) NULL,
     CONSTRAINT CK_HD_ThanhToan    CHECK (DaThanhToan <= TongTien AND TienTamThu <= TongTien),
     CONSTRAINT CK_HD_ChuaChot_TT  CHECK (TrangThai NOT IN (1, 2) OR DaThanhToan = 0),
     -- ĐÃ VÁ LỖI V2: Không chặn hủy ở trạng thái 2->4 và xử lý an toàn NULL bằng ISNULL
@@ -217,18 +217,18 @@ CREATE TABLE dbo.ChiTietHoaDon (
     MaCTHD          BIGINT IDENTITY(1,1) CONSTRAINT PK_ChiTietHoaDon PRIMARY KEY,
     MaHD            BIGINT        NOT NULL CONSTRAINT FK_CTHD_HoaDon  REFERENCES dbo.HoaDon(MaHD),
     MaMH            INT           NOT NULL CONSTRAINT FK_CTHD_MatHang REFERENCES dbo.MatHang(MaMH),
-    SoLuongXuat     DECIMAL(10,3) NOT NULL CONSTRAINT CK_CTHD_SLXuat  CHECK (SoLuongXuat > 0),
-    SoLuongThucNhan DECIMAL(10,3) NOT NULL CONSTRAINT CK_CTHD_SLNhan  CHECK (SoLuongThucNhan >= 0),
+    SoLuongXuat     DECIMAL(8,3)  NOT NULL CONSTRAINT CK_CTHD_SLXuat  CHECK (SoLuongXuat > 0),
+    SoLuongThucNhan DECIMAL(8,3)  NOT NULL CONSTRAINT CK_CTHD_SLNhan  CHECK (SoLuongThucNhan >= 0),
     SoLuongHoan     AS (SoLuongXuat - SoLuongThucNhan) PERSISTED,
-    DonGiaBan       DECIMAL(18,0) NOT NULL CONSTRAINT CK_CTHD_GiaBan  CHECK (DonGiaBan > 0),
+    DonGiaBan       DECIMAL(9,0)  NOT NULL CONSTRAINT CK_CTHD_GiaBan  CHECK (DonGiaBan > 0),
     -- Khóa cứng theo bảng giá niêm yết (GiaSi hoặc GiaLe), giảm giá trực tiếp (%) trên thành tiền từng dòng
-    LoaiGiaApDung   VARCHAR(10)   NOT NULL CONSTRAINT CK_CTHD_LoaiGia CHECK (LoaiGiaApDung IN ('GiaSi', 'GiaLe')),
+    LoaiGiaApDung   VARCHAR(6)    NOT NULL CONSTRAINT CK_CTHD_LoaiGia CHECK (LoaiGiaApDung IN ('GiaSi', 'GiaLe')),
     PhanTramGiamGia DECIMAL(5,2)  NOT NULL CONSTRAINT DF_CTHD_GiamGia DEFAULT 0
                                            CONSTRAINT CK_CTHD_GiamGia CHECK (PhanTramGiamGia >= 0 AND PhanTramGiamGia <= 100),
-    GiaVonLucBan    DECIMAL(18,0) NOT NULL CONSTRAINT CK_CTHD_GiaVon  CHECK (GiaVonLucBan >= 0),
+    GiaVonLucBan    DECIMAL(9,0)  NOT NULL CONSTRAINT CK_CTHD_GiaVon  CHECK (GiaVonLucBan >= 0),
     ThanhTienThucTe AS (
-        CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(18,0))
-        - CAST(ROUND(CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(18,0)) * PhanTramGiamGia / 100.0, 0) AS DECIMAL(18,0))
+        CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(12,0))
+        - CAST(ROUND(CAST(ROUND(SoLuongThucNhan * DonGiaBan, 0) AS DECIMAL(12,0)) * PhanTramGiamGia / 100.0, 0) AS DECIMAL(12,0))
     ) PERSISTED,
     CONSTRAINT UQ_CTHD_HD_MH    UNIQUE (MaHD, MaMH),
     CONSTRAINT CK_CTHD_ThucNhan CHECK (SoLuongThucNhan <= SoLuongXuat)
@@ -237,12 +237,12 @@ CREATE TABLE dbo.ChiTietHoaDon (
 CREATE TABLE dbo.XuLyHangHoan (
     MaXLHH         BIGINT IDENTITY(1,1) CONSTRAINT PK_XuLyHangHoan PRIMARY KEY,
     MaCTHD         BIGINT        NOT NULL CONSTRAINT FK_XLHH_CTHD      REFERENCES dbo.ChiTietHoaDon(MaCTHD),
-    SoLuong        DECIMAL(10,3) NOT NULL CONSTRAINT CK_XLHH_SL        CHECK (SoLuong > 0),
+    SoLuong        DECIMAL(8,3)  NOT NULL CONSTRAINT CK_XLHH_SL        CHECK (SoLuong > 0),
     -- 1: Nhập lại mã gốc, 2: Chuyển mã thanh lý, 3: Hủy bỏ (chết hỏng)
     HuongXuLy      TINYINT       NOT NULL CONSTRAINT CK_XLHH_Huong     CHECK (HuongXuLy IN (1, 2, 3)),
     MaMHDich       INT           NULL     CONSTRAINT FK_XLHH_MaMHDich  REFERENCES dbo.MatHang(MaMH),
-    GiaTriThietHai DECIMAL(18,0) NOT NULL CONSTRAINT DF_XLHH_ThietHai  DEFAULT 0 CHECK (GiaTriThietHai >= 0),
-    GhiChu         NVARCHAR(300) NULL,
+    GiaTriThietHai DECIMAL(12,0) NOT NULL CONSTRAINT DF_XLHH_ThietHai  DEFAULT 0 CHECK (GiaTriThietHai >= 0),
+    GhiChu         NVARCHAR(150) NULL,
     NguoiXuLy      INT           NOT NULL CONSTRAINT FK_XLHH_NguoiXL   REFERENCES dbo.NguoiDung(MaND),
     NgayXuLy       DATETIME2(0)  NOT NULL CONSTRAINT DF_XLHH_NgayXL    DEFAULT SYSDATETIME(),
     CONSTRAINT CK_XLHH_MaDich CHECK (
@@ -255,14 +255,14 @@ CREATE TABLE dbo.XuLyHangHoan (
 CREATE TABLE dbo.LichSuNghiemThu (
     MaLSNT         BIGINT IDENTITY(1,1) CONSTRAINT PK_LichSuNghiemThu PRIMARY KEY,
     MaHD           BIGINT        NOT NULL CONSTRAINT FK_LSNT_HoaDon REFERENCES dbo.HoaDon(MaHD),
-    LanThu         INT           NOT NULL CONSTRAINT CK_LSNT_Lan    CHECK (LanThu >= 1),
-    HanhDong       VARCHAR(20)   NOT NULL CONSTRAINT CK_LSNT_HD     CHECK (HanhDong IN ('NGHIEM_THU', 'DUYET_HOAN', 'TU_CHOI')),
+    LanThu         TINYINT       NOT NULL CONSTRAINT CK_LSNT_Lan    CHECK (LanThu >= 1),
+    HanhDong       VARCHAR(12)   NOT NULL CONSTRAINT CK_LSNT_HD     CHECK (HanhDong IN ('NGHIEM_THU', 'DUYET_HOAN', 'TU_CHOI')),
     NguoiThucHien  INT           NOT NULL CONSTRAINT FK_LSNT_ND     REFERENCES dbo.NguoiDung(MaND),
     ThoiGian       DATETIME2(0)  NOT NULL CONSTRAINT DF_LSNT_TG     DEFAULT SYSDATETIME(),
-    TongKgThucNhan DECIMAL(10,3) NOT NULL CHECK (TongKgThucNhan >= 0),
-    TongKgHoan     DECIMAL(10,3) NOT NULL CHECK (TongKgHoan >= 0),
-    TienTamThu     DECIMAL(18,0) NOT NULL CONSTRAINT DF_LSNT_Tien   DEFAULT 0 CHECK (TienTamThu >= 0),
-    GhiChu         NVARCHAR(300) NULL
+    TongKgThucNhan DECIMAL(8,3)  NOT NULL CHECK (TongKgThucNhan >= 0),
+    TongKgHoan     DECIMAL(8,3)  NOT NULL CHECK (TongKgHoan >= 0),
+    TienTamThu     DECIMAL(12,0) NOT NULL CONSTRAINT DF_LSNT_Tien   DEFAULT 0 CHECK (TienTamThu >= 0),
+    GhiChu         NVARCHAR(150) NULL
 );
 GO
 
@@ -272,12 +272,12 @@ GO
 
 CREATE TABLE dbo.PhieuDieuChinhTon (
     MaPDCT        BIGINT IDENTITY(1,1) CONSTRAINT PK_PhieuDieuChinhTon PRIMARY KEY,
-    SoPhieu       VARCHAR(30)   NOT NULL CONSTRAINT UQ_PDCT_SoPhieu  UNIQUE,
-    LoaiDieuChinh VARCHAR(20)   NOT NULL CONSTRAINT CK_PDCT_Loai     CHECK (LoaiDieuChinh IN ('TonDauKy', 'KiemKe', 'ChuyenMaThanhLy')),
+    SoPhieu       VARCHAR(18)   NOT NULL CONSTRAINT UQ_PDCT_SoPhieu  UNIQUE,
+    LoaiDieuChinh VARCHAR(16)   NOT NULL CONSTRAINT CK_PDCT_Loai     CHECK (LoaiDieuChinh IN ('TonDauKy', 'KiemKe', 'ChuyenMaThanhLy')),
     NgayLap       DATETIME2(0)  NOT NULL CONSTRAINT DF_PDCT_Ngay     DEFAULT SYSDATETIME(),
     NguoiThucHien INT           NOT NULL CONSTRAINT FK_PDCT_ND       REFERENCES dbo.NguoiDung(MaND),
-    LyDo          NVARCHAR(300) NOT NULL,
-    TongThietHai  DECIMAL(18,0) NOT NULL CONSTRAINT DF_PDCT_ThietHai DEFAULT 0 CHECK (TongThietHai >= 0)
+    LyDo          NVARCHAR(150) NOT NULL,
+    TongThietHai  DECIMAL(12,0) NOT NULL CONSTRAINT DF_PDCT_ThietHai DEFAULT 0 CHECK (TongThietHai >= 0)
 );
 
 CREATE TABLE dbo.ChiTietDieuChinhTon (
@@ -285,9 +285,9 @@ CREATE TABLE dbo.ChiTietDieuChinhTon (
     MaPDCT          BIGINT        NOT NULL CONSTRAINT FK_CTDCT_PDCT   REFERENCES dbo.PhieuDieuChinhTon(MaPDCT),
     MaMH            INT           NOT NULL CONSTRAINT FK_CTDCT_MH     REFERENCES dbo.MatHang(MaMH),
     MaMHDich        INT           NULL     CONSTRAINT FK_CTDCT_MHDich REFERENCES dbo.MatHang(MaMH),
-    SoLuongBienDong DECIMAL(10,3) NOT NULL CONSTRAINT CK_CTDCT_SL     CHECK (SoLuongBienDong <> 0),
-    DonGiaVon       DECIMAL(18,0) NOT NULL CONSTRAINT CK_CTDCT_GiaVon CHECK (DonGiaVon >= 0),
-    GiaTriThietHai  DECIMAL(18,0) NOT NULL CONSTRAINT DF_CTDCT_TH     DEFAULT 0 CHECK (GiaTriThietHai >= 0)
+    SoLuongBienDong DECIMAL(8,3)  NOT NULL CONSTRAINT CK_CTDCT_SL     CHECK (SoLuongBienDong <> 0),
+    DonGiaVon       DECIMAL(9,0)  NOT NULL CONSTRAINT CK_CTDCT_GiaVon CHECK (DonGiaVon >= 0),
+    GiaTriThietHai  DECIMAL(12,0) NOT NULL CONSTRAINT DF_CTDCT_TH     DEFAULT 0 CHECK (GiaTriThietHai >= 0)
 );
 GO
 
@@ -297,57 +297,57 @@ GO
 
 CREATE TABLE dbo.PhieuThu (
     MaPT              BIGINT IDENTITY(1,1) CONSTRAINT PK_PhieuThu PRIMARY KEY,
-    SoPhieuThu        VARCHAR(30)   NOT NULL CONSTRAINT UQ_PT_SoPhieu   UNIQUE,
+    SoPhieuThu        VARCHAR(18)   NOT NULL CONSTRAINT UQ_PT_SoPhieu   UNIQUE,
     MaKH              INT           NOT NULL CONSTRAINT FK_PT_KhachHang REFERENCES dbo.KhachHang(MaKH),
     MaHD              BIGINT        NULL     CONSTRAINT FK_PT_HoaDon    REFERENCES dbo.HoaDon(MaHD),
     MaNV              INT           NOT NULL CONSTRAINT FK_PT_NhanVien  REFERENCES dbo.NguoiDung(MaND),
     NgayThu           DATETIME2(0)  NOT NULL CONSTRAINT DF_PT_NgayThu   DEFAULT SYSDATETIME(),
-    SoTien            DECIMAL(18,0) NOT NULL CONSTRAINT CK_PT_SoTien    CHECK (SoTien > 0),
-    HinhThucTT        VARCHAR(20)   NOT NULL CONSTRAINT CK_PT_HTTT      CHECK (HinhThucTT IN ('TienMat', 'VietQR')),
+    SoTien            DECIMAL(12,0) NOT NULL CONSTRAINT CK_PT_SoTien    CHECK (SoTien > 0),
+    HinhThucTT        VARCHAR(10)   NOT NULL CONSTRAINT CK_PT_HTTT      CHECK (HinhThucTT IN ('TienMat', 'VietQR')),
     DaXacNhanSaoKe    BIT           NOT NULL CONSTRAINT DF_PT_SaoKe     DEFAULT 0,
     NguoiXacNhanSaoKe INT           NULL     CONSTRAINT FK_PT_NDSaoKe   REFERENCES dbo.NguoiDung(MaND),
     NgayXacNhanSaoKe  DATETIME2(0)  NULL,
-    GhiChu            NVARCHAR(300) NULL,
+    GhiChu            NVARCHAR(150) NULL,
     TrangThai         TINYINT       NOT NULL CONSTRAINT DF_PT_TT        DEFAULT 1
                                              CONSTRAINT CK_PT_TT        CHECK (TrangThai IN (1, 2)),
     NguoiHuy          INT           NULL     CONSTRAINT FK_PT_NguoiHuy  REFERENCES dbo.NguoiDung(MaND),
     NgayHuy           DATETIME2(0)  NULL,
-    LyDoHuy           NVARCHAR(300) NULL
+    LyDoHuy           NVARCHAR(150) NULL
 );
 
 CREATE TABLE dbo.PhieuChi (
     MaPC       BIGINT IDENTITY(1,1) CONSTRAINT PK_PhieuChi PRIMARY KEY,
-    SoPhieuChi VARCHAR(30)   NOT NULL CONSTRAINT UQ_PC_SoPhieu  UNIQUE,
+    SoPhieuChi VARCHAR(18)   NOT NULL CONSTRAINT UQ_PC_SoPhieu  UNIQUE,
     MaNCC      INT           NOT NULL CONSTRAINT FK_PC_NCC      REFERENCES dbo.NhaCungCap(MaNCC),
     MaPTM      BIGINT        NULL     CONSTRAINT FK_PC_PTM      REFERENCES dbo.PhieuThuMua(MaPTM),
     MaNV       INT           NOT NULL CONSTRAINT FK_PC_NhanVien REFERENCES dbo.NguoiDung(MaND),
     NgayChi    DATETIME2(0)  NOT NULL CONSTRAINT DF_PC_NgayChi  DEFAULT SYSDATETIME(),
-    SoTien     DECIMAL(18,0) NOT NULL CONSTRAINT CK_PC_SoTien   CHECK (SoTien > 0),
-    HinhThucTT VARCHAR(20)   NOT NULL CONSTRAINT CK_PC_HTTT     CHECK (HinhThucTT IN ('TienMat', 'ChuyenKhoan')),
-    GhiChu     NVARCHAR(300) NULL,
+    SoTien     DECIMAL(12,0) NOT NULL CONSTRAINT CK_PC_SoTien   CHECK (SoTien > 0),
+    HinhThucTT VARCHAR(12)   NOT NULL CONSTRAINT CK_PC_HTTT     CHECK (HinhThucTT IN ('TienMat', 'ChuyenKhoan')),
+    GhiChu     NVARCHAR(150) NULL,
     TrangThai  TINYINT       NOT NULL CONSTRAINT DF_PC_TT       DEFAULT 1
                                       CONSTRAINT CK_PC_TT       CHECK (TrangThai IN (1, 2)),
     NguoiHuy   INT           NULL     CONSTRAINT FK_PC_NguoiHuy REFERENCES dbo.NguoiDung(MaND),
     NgayHuy    DATETIME2(0)  NULL,
-    LyDoHuy    NVARCHAR(300) NULL
+    LyDoHuy    NVARCHAR(150) NULL
 );
 
 CREATE TABLE dbo.TheKho (
     MaTK            BIGINT IDENTITY(1,1) CONSTRAINT PK_TheKho PRIMARY KEY,
     MaMH            INT           NOT NULL CONSTRAINT FK_TK_MatHang REFERENCES dbo.MatHang(MaMH),
     NgayGhiNhan     DATETIME2(0)  NOT NULL CONSTRAINT DF_TK_Ngay    DEFAULT SYSDATETIME(),
-    LoaiGiaoDich    VARCHAR(30)   NOT NULL CONSTRAINT CK_TK_LoaiGD  CHECK (LoaiGiaoDich IN (
+    LoaiGiaoDich    VARCHAR(16)   NOT NULL CONSTRAINT CK_TK_LoaiGD  CHECK (LoaiGiaoDich IN (
                         'NHAP_MUA', 'HUY_NHAP_MUA', 'XUAT_BAN', 'HOAN_NHAP_GOC', 'HOAN_CHUYEN_MA',
                         'HUY_BAN', 'TON_DAU_KY', 'KIEM_KE', 'CHUYEN_MA_XUAT', 'CHUYEN_MA_NHAP'
                     )),
-    SoChungTu       VARCHAR(30)   NOT NULL,
-    TonTruoc        DECIMAL(10,3) NOT NULL CHECK (TonTruoc >= 0),
-    SoLuongBienDong DECIMAL(10,3) NOT NULL,
-    TonSau          DECIMAL(10,3) NOT NULL CHECK (TonSau >= 0),
-    GiaVonTruoc     DECIMAL(18,0) NOT NULL CHECK (GiaVonTruoc >= 0),
-    GiaVonSau       DECIMAL(18,0) NOT NULL CHECK (GiaVonSau >= 0),
+    SoChungTu       VARCHAR(18)   NOT NULL,
+    TonTruoc        DECIMAL(8,3)  NOT NULL CHECK (TonTruoc >= 0),
+    SoLuongBienDong DECIMAL(8,3)  NOT NULL,
+    TonSau          DECIMAL(8,3)  NOT NULL CHECK (TonSau >= 0),
+    GiaVonTruoc     DECIMAL(9,0)  NOT NULL CHECK (GiaVonTruoc >= 0),
+    GiaVonSau       DECIMAL(9,0)  NOT NULL CHECK (GiaVonSau >= 0),
     NguoiThucHien   INT           NOT NULL CONSTRAINT FK_TK_ND      REFERENCES dbo.NguoiDung(MaND),
-    GhiChu          NVARCHAR(300) NULL,
+    GhiChu          NVARCHAR(150) NULL,
     CONSTRAINT CK_TK_CanDoi CHECK (TonTruoc + SoLuongBienDong = TonSau)
 );
 
@@ -358,17 +358,17 @@ CREATE TABLE dbo.SoCongNo (
     MaNCC         INT           NULL     CONSTRAINT FK_SCN_NCC REFERENCES dbo.NhaCungCap(MaNCC),
     LoaiDoiTuong  AS (CASE WHEN MaKH IS NOT NULL THEN 'KhachHang' ELSE 'NhaCungCap' END) PERSISTED,
     NgayGhiNhan   DATETIME2(0)  NOT NULL CONSTRAINT DF_SCN_Ngay DEFAULT SYSDATETIME(),
-    LoaiGiaoDich  VARCHAR(30)   NOT NULL CONSTRAINT CK_SCN_LoaiGD CHECK (LoaiGiaoDich IN (
+    LoaiGiaoDich  VARCHAR(16)   NOT NULL CONSTRAINT CK_SCN_LoaiGD CHECK (LoaiGiaoDich IN (
                       'HOA_DON', 'PHIEU_THU', 'HUY_HOA_DON', 'HUY_PHIEU_THU',
                       'PHIEU_THU_MUA', 'PHIEU_CHI', 'HUY_PTM', 'HUY_PHIEU_CHI'
                   )),
-    SoChungTu     VARCHAR(30)   NOT NULL,
-    DuNoTruoc     DECIMAL(18,0) NOT NULL CHECK (DuNoTruoc >= 0),
-    PhatSinhTang  DECIMAL(18,0) NOT NULL CONSTRAINT DF_SCN_Tang DEFAULT 0 CHECK (PhatSinhTang >= 0),
-    PhatSinhGiam  DECIMAL(18,0) NOT NULL CONSTRAINT DF_SCN_Giam DEFAULT 0 CHECK (PhatSinhGiam >= 0),
-    DuNoSau       DECIMAL(18,0) NOT NULL CHECK (DuNoSau >= 0),
+    SoChungTu     VARCHAR(18)   NOT NULL,
+    DuNoTruoc     DECIMAL(12,0) NOT NULL CHECK (DuNoTruoc >= 0),
+    PhatSinhTang  DECIMAL(12,0) NOT NULL CONSTRAINT DF_SCN_Tang DEFAULT 0 CHECK (PhatSinhTang >= 0),
+    PhatSinhGiam  DECIMAL(12,0) NOT NULL CONSTRAINT DF_SCN_Giam DEFAULT 0 CHECK (PhatSinhGiam >= 0),
+    DuNoSau       DECIMAL(12,0) NOT NULL CHECK (DuNoSau >= 0),
     NguoiThucHien INT           NOT NULL CONSTRAINT FK_SCN_ND   REFERENCES dbo.NguoiDung(MaND),
-    GhiChu        NVARCHAR(300) NULL,
+    GhiChu        NVARCHAR(150) NULL,
     CONSTRAINT CK_SCN_DoiTuong CHECK (
         (MaKH IS NOT NULL AND MaNCC IS NULL)
         OR (MaKH IS NULL AND MaNCC IS NOT NULL)
@@ -384,17 +384,17 @@ GO
 IF OBJECT_ID(N'dbo.NhatKyHeThong', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.NhatKyHeThong (
-        MaNK              BIGINT IDENTITY(1,1) CONSTRAINT PK_NhatKyHeThong PRIMARY KEY,
-        ThoiGian          DATETIME2(0)  NOT NULL CONSTRAINT DF_NKHT_ThoiGian DEFAULT SYSDATETIME(),
-        MaND              INT           NULL     CONSTRAINT FK_NKHT_ND       REFERENCES dbo.NguoiDung(MaND),
-        TenDangNhap       VARCHAR(50)   NULL,
-        HoTenNguoiThucHien NVARCHAR(100) NULL,
-        PhanHe            VARCHAR(30)   NOT NULL,
-        HanhDong          VARCHAR(60)   NOT NULL,
-        DoiTuong          NVARCHAR(120) NULL,
-        MoTa              NVARCHAR(500) NOT NULL,
-        MucDo             VARCHAR(15)   NOT NULL CONSTRAINT DF_NKHT_MucDo    DEFAULT 'INFO'
-                                                 CONSTRAINT CK_NKHT_MucDo    CHECK (MucDo IN ('INFO', 'WARN', 'CRITICAL'))
+        MaNK               BIGINT IDENTITY(1,1) CONSTRAINT PK_NhatKyHeThong PRIMARY KEY,
+        ThoiGian           DATETIME2(0)  NOT NULL CONSTRAINT DF_NKHT_ThoiGian DEFAULT SYSDATETIME(),
+        MaND               INT           NULL     CONSTRAINT FK_NKHT_ND       REFERENCES dbo.NguoiDung(MaND),
+        TenDangNhap        VARCHAR(25)   NULL,
+        HoTenNguoiThucHien NVARCHAR(40)  NULL,
+        PhanHe             VARCHAR(12)   NOT NULL,
+        HanhDong           VARCHAR(30)   NOT NULL,
+        DoiTuong           NVARCHAR(50)  NULL,
+        MoTa               NVARCHAR(200) NOT NULL,
+        MucDo              VARCHAR(10)   NOT NULL CONSTRAINT DF_NKHT_MucDo    DEFAULT 'INFO'
+                                                  CONSTRAINT CK_NKHT_MucDo    CHECK (MucDo IN ('INFO', 'WARN', 'CRITICAL'))
     );
 END
 GO
