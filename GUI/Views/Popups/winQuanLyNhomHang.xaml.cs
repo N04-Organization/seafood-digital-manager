@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -38,40 +37,7 @@ public partial class winQuanLyNhomHang : Window
         if (dg_NhomHang.SelectedItem is NhomHangDTO nhom)
         {
             txt_TenNhom.Text = nhom.TenNhom;
-            txt_NguongKg.Text = nhom.NguongKgGiaSi?.ToString("0.###", CultureInfo.InvariantCulture) ?? string.Empty;
-            txt_PhanTramGiamGia.Text = nhom.PhanTramGiamGia > 0m
-                ? nhom.PhanTramGiamGia.ToString("0.##", CultureInfo.InvariantCulture)
-                : string.Empty;
         }
-    }
-
-    private static bool TryParseNguongSi(string? input, out decimal? nguongSi)
-    {
-        nguongSi = null;
-        if (string.IsNullOrWhiteSpace(input)) return true;
-
-        string clean = input.Trim().Replace(',', '.');
-        if (decimal.TryParse(clean, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal val) && val > 0m)
-        {
-            nguongSi = val;
-            return true;
-        }
-        return false;
-    }
-
-    private static bool TryParsePhanTramGiam(string? input, out decimal phanTram)
-    {
-        phanTram = 0m;
-        if (string.IsNullOrWhiteSpace(input)) return true;
-
-        string clean = input.Trim().Replace(',', '.').Replace("%", string.Empty);
-        if (decimal.TryParse(clean, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal val)
-            && val >= 0m && val <= 100m)
-        {
-            phanTram = Math.Round(val, 2, MidpointRounding.AwayFromZero);
-            return true;
-        }
-        return false;
     }
 
     private async void btn_ThemMoi_Click(object sender, RoutedEventArgs e)
@@ -84,29 +50,13 @@ public partial class winQuanLyNhomHang : Window
             return;
         }
 
-        if (!TryParseNguongSi(txt_NguongKg.Text, out decimal? nguongSi))
-        {
-            MessageBox.Show("Ngưỡng kg giá sỉ phải là số dương (hoặc để trống).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_NguongKg.Focus();
-            return;
-        }
-
-        if (!TryParsePhanTramGiam(txt_PhanTramGiamGia.Text, out decimal phanTramGiam))
-        {
-            MessageBox.Show("Phần trăm giảm giá phải từ 0 đến 100 (hoặc để trống).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_PhanTramGiamGia.Focus();
-            return;
-        }
-
         btn_ThemMoi.IsEnabled = false;
         try
         {
-            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(null, ten, nguongSi, null, true, phanTramGiam));
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(null, ten, null, null, true));
             await KhoDuLieuChung.NapTuApiAsync();
             DaThayDoi = true;
             txt_TenNhom.Clear();
-            txt_NguongKg.Clear();
-            txt_PhanTramGiamGia.Clear();
             NapDanhSach();
             lbl_TrangThai.Text = $"Đã thêm nhóm hàng '{ten}'.";
         }
@@ -136,24 +86,10 @@ public partial class winQuanLyNhomHang : Window
             return;
         }
 
-        if (!TryParseNguongSi(txt_NguongKg.Text, out decimal? nguongSi))
-        {
-            MessageBox.Show("Ngưỡng kg giá sỉ phải là số dương (hoặc để trống).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_NguongKg.Focus();
-            return;
-        }
-
-        if (!TryParsePhanTramGiam(txt_PhanTramGiamGia.Text, out decimal phanTramGiam))
-        {
-            MessageBox.Show("Phần trăm giảm giá phải từ 0 đến 100 (hoặc để trống).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_PhanTramGiamGia.Focus();
-            return;
-        }
-
         btn_CapNhat.IsEnabled = false;
         try
         {
-            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(nhomChon.MaNhomId, ten, nguongSi, nhomChon.MoTa, true, phanTramGiam));
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(nhomChon.MaNhomId, ten, nhomChon.NguongKgGiaSi, nhomChon.MoTa, true));
             await KhoDuLieuChung.NapTuApiAsync();
             DaThayDoi = true;
             NapDanhSach();
@@ -166,6 +102,51 @@ public partial class winQuanLyNhomHang : Window
         finally
         {
             btn_CapNhat.IsEnabled = true;
+        }
+    }
+
+    private async void btn_XoaNhom_Click(object sender, RoutedEventArgs e)
+    {
+        if (dg_NhomHang.SelectedItem is not NhomHangDTO nhomChon)
+        {
+            MessageBox.Show("Vui lòng chọn một nhóm hàng trong danh sách để xóa.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (nhomChon.SoLuongSKU > 0)
+        {
+            MessageBox.Show(
+                $"Không thể xóa nhóm \"{nhomChon.TenNhom}\" vì vẫn còn {nhomChon.SoLuongSKU} mặt hàng thuộc nhóm này.\nVui lòng chuyển các mặt hàng sang nhóm khác trước.",
+                "Nhóm hàng đang được sử dụng",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        if (MessageBox.Show(
+                $"Bạn có chắc chắn muốn xóa nhóm hàng \"{nhomChon.TenNhom}\" ({nhomChon.MaNhom})?",
+                "Xác nhận xóa nhóm hàng",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        btn_XoaNhom.IsEnabled = false;
+        try
+        {
+            await ApiClient.Instance.DeleteCategoryAsync(nhomChon.MaNhomId);
+            await KhoDuLieuChung.NapTuApiAsync();
+            DaThayDoi = true;
+            txt_TenNhom.Clear();
+            NapDanhSach();
+            lbl_TrangThai.Text = $"Đã xóa nhóm hàng '{nhomChon.TenNhom}'.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể xóa nhóm hàng", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            btn_XoaNhom.IsEnabled = true;
         }
     }
 

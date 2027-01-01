@@ -10,7 +10,6 @@ using Seafood.Api.Common;
 using Seafood.Api.Infrastructure;
 using Seafood.Api.Middleware;
 using Seafood.Api.Services;
-using Seafood.Api.Testing;
 using Seafood.Shared.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -165,35 +164,18 @@ if (parentPidIndex >= 0 && parentPidIndex + 1 < args.Length && int.TryParse(args
     });
 }
 
-// DI Registration: chọn giữa In-Memory Test Mode (RAM) và SQL Server thực tế
-bool useInMemoryTestMode = builder.Configuration.GetValue<bool>("UseInMemoryTestMode");
-if (useInMemoryTestMode)
-{
-    builder.Services.AddSingleton<InMemoryTestStore>();
-    builder.Services.AddScoped<IAuthService, InMemoryAuthService>();
-    builder.Services.AddScoped<ICatalogService, InMemoryCatalogService>();
-    builder.Services.AddScoped<IPartnerService, InMemoryPartnerService>();
-    builder.Services.AddScoped<IProcurementService, InMemoryProcurementService>();
-    builder.Services.AddScoped<IOrderService, InMemoryOrderService>();
-    builder.Services.AddScoped<IInventoryService, InMemoryInventoryService>();
-    builder.Services.AddScoped<IFinanceService, InMemoryFinanceService>();
-    builder.Services.AddScoped<ISystemMaintenanceService, InMemorySystemMaintenanceService>();
-    builder.Services.AddScoped<IAuditLogService, InMemoryAuditLogService>();
-}
-else
-{
-    builder.Services.AddSingleton<UserActiveStatusCache>();
-    builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
-    builder.Services.AddScoped<IAuditLogService, SqlAuditLogService>();
-    builder.Services.AddScoped<IAuthService, SqlAuthService>();
-    builder.Services.AddScoped<ICatalogService, SqlCatalogService>();
-    builder.Services.AddScoped<IPartnerService, SqlPartnerService>();
-    builder.Services.AddScoped<IProcurementService, SqlProcurementService>();
-    builder.Services.AddScoped<IOrderService, SqlOrderService>();
-    builder.Services.AddScoped<IInventoryService, SqlInventoryService>();
-    builder.Services.AddScoped<IFinanceService, SqlFinanceService>();
-    builder.Services.AddScoped<ISystemMaintenanceService, SystemMaintenanceService>();
-}
+// DI Registration: luôn kết nối SQL Server thật
+builder.Services.AddSingleton<UserActiveStatusCache>();
+builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
+builder.Services.AddScoped<IAuditLogService, SqlAuditLogService>();
+builder.Services.AddScoped<IAuthService, SqlAuthService>();
+builder.Services.AddScoped<ICatalogService, SqlCatalogService>();
+builder.Services.AddScoped<IPartnerService, SqlPartnerService>();
+builder.Services.AddScoped<IProcurementService, SqlProcurementService>();
+builder.Services.AddScoped<IOrderService, SqlOrderService>();
+builder.Services.AddScoped<IInventoryService, SqlInventoryService>();
+builder.Services.AddScoped<IFinanceService, SqlFinanceService>();
+builder.Services.AddScoped<ISystemMaintenanceService, SystemMaintenanceService>();
 
 var app = builder.Build();
 
@@ -218,26 +200,23 @@ app.UseAuthorization();
 app.MapGet("/health", async (IServiceProvider sp, CancellationToken ct) =>
 {
     bool dbConnected = false;
-    if (!useInMemoryTestMode)
+    try
     {
-        try
-        {
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeoutCts.CancelAfter(TimeSpan.FromSeconds(3));
-            await using var conn = sp.GetRequiredService<IDbConnectionFactory>().CreateConnection();
-            await conn.OpenAsync(timeoutCts.Token);
-            dbConnected = true;
-        }
-        catch
-        {
-            dbConnected = false;
-        }
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(3));
+        await using var conn = sp.GetRequiredService<IDbConnectionFactory>().CreateConnection();
+        await conn.OpenAsync(timeoutCts.Token);
+        dbConnected = true;
+    }
+    catch
+    {
+        dbConnected = false;
     }
 
     return Results.Ok(new
     {
-        status = dbConnected || useInMemoryTestMode ? "ok" : "degraded",
-        mode = useInMemoryTestMode ? "IN_MEMORY_RAM" : "SQL_SERVER",
+        status = dbConnected ? "ok" : "degraded",
+        mode = "SQL_SERVER",
         databaseConnected = dbConnected,
         serverTime = DateTime.Now
     });

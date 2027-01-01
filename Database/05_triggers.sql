@@ -215,5 +215,15 @@ GO
 
 CREATE OR ALTER TRIGGER dbo.trg_LichSuBangGia_BatBien
 ON dbo.LichSuBangGia AFTER UPDATE, DELETE
-AS BEGIN SET NOCOUNT ON; IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION; THROW 50222, N'Lịch sử bảng giá là bất biến (append-only), không được sửa hoặc xóa.', 1; END;
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- Chỉ cho phép xóa dòng giá khởi tạo khi xóa mặt hàng chưa phát sinh giao dịch
+    IF NOT EXISTS (SELECT 1 FROM inserted)
+       AND TRY_CAST(SESSION_CONTEXT(N'ALLOW_DELETE_UNUSED_PRODUCT') AS INT) = 1
+        RETURN;
+
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    THROW 50222, N'Lịch sử bảng giá là bất biến (append-only), không được sửa hoặc xóa.', 1;
+END;
 GO

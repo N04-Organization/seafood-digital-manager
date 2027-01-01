@@ -20,7 +20,6 @@ public sealed class NhomHangDto
     public int MaNhom { get; set; }
     public string TenNhom { get; set; } = string.Empty;
     public decimal? NguongKgGiaSi { get; set; }
-    public decimal PhanTramGiamGia { get; set; }
     public string? MoTa { get; set; }
     public bool TrangThai { get; set; }
 }
@@ -30,8 +29,7 @@ public sealed record SaveNhomHangRequest(
     string TenNhom,
     decimal? NguongKgGiaSi,
     string? MoTa,
-    bool TrangThai = true,
-    decimal PhanTramGiamGia = 0m
+    bool TrangThai = true
 );
 
 /// <summary>DTO an toàn cho màn hình POS / Nhân viên (không có GiaThuMua và GiaVonBinhQuan).</summary>
@@ -43,7 +41,6 @@ public sealed class MatHangPosDto
     public int MaNhom { get; set; }
     public string TenNhom { get; set; } = string.Empty;
     public decimal? NguongKgGiaSi { get; set; }
-    public decimal PhanTramGiamGia { get; set; }
     public int? MaBe { get; set; }
     public string? TenBe { get; set; }
     public decimal SoLuongTon { get; set; }
@@ -96,6 +93,11 @@ public sealed record UpdatePriceRequest(
     decimal GiaThuMua,
     decimal GiaBanSi,
     decimal GiaBanLe
+);
+
+public sealed record DeleteMatHangResponse(
+    bool DeletedPermanently,
+    string Message
 );
 
 public sealed class LichSuBangGiaDto

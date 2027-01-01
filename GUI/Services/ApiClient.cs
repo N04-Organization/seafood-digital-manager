@@ -216,6 +216,9 @@ public sealed class ApiClient
     public Task<CreatedIdResponse> SaveCategoryAsync(SaveNhomHangRequest req, CancellationToken ct = default)
         => SendAsync<CreatedIdResponse>(HttpMethod.Post, "api/catalog/categories", req, ct);
 
+    public Task DeleteCategoryAsync(int maNhom, CancellationToken ct = default)
+        => SendNoContentAsync(HttpMethod.Delete, $"api/catalog/categories/{maNhom}", ct: ct);
+
     public Task<List<MatHangPosDto>> GetPosProductsAsync(CancellationToken ct = default)
         => SendAsync<List<MatHangPosDto>>(HttpMethod.Get, "api/catalog/products/pos", ct: ct);
 
@@ -227,6 +230,9 @@ public sealed class ApiClient
 
     public Task UpdateProductAsync(int maMH, UpdateMatHangRequest req, CancellationToken ct = default)
         => SendNoContentAsync(HttpMethod.Put, $"api/catalog/products/{maMH}", req, ct);
+
+    public Task<DeleteMatHangResponse> DeleteProductAsync(int maMH, CancellationToken ct = default)
+        => SendAsync<DeleteMatHangResponse>(HttpMethod.Delete, $"api/catalog/products/{maMH}", ct: ct);
 
     public Task UpdatePriceAsync(int maMH, UpdatePriceRequest req, CancellationToken ct = default)
         => SendNoContentAsync(HttpMethod.Put, $"api/catalog/products/{maMH}/price", req, ct);

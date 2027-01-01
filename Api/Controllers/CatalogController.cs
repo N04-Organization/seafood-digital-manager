@@ -35,6 +35,14 @@ public sealed class CatalogController : ControllerBase
     public async Task<ActionResult<CreatedIdResponse>> SaveCategory([FromBody] SaveNhomHangRequest request, CancellationToken ct)
         => Ok(new CreatedIdResponse(await _catalog.SaveNhomHangAsync(User.GetUserId(), request, ct)));
 
+    [Authorize(Roles = UserRoles.ChuSoHuu)]
+    [HttpDelete("categories/{maNhom:int}")]
+    public async Task<IActionResult> DeleteCategory(int maNhom, CancellationToken ct)
+    {
+        await _catalog.DeleteNhomHangAsync(User.GetUserId(), maNhom, ct);
+        return NoContent();
+    }
+
     // --- Mặt hàng (POS an toàn vs Admin đầy đủ) ---
     [HttpGet("products/pos")]
     public async Task<ActionResult<IReadOnlyList<MatHangPosDto>>> GetPosProducts(
@@ -59,6 +67,11 @@ public sealed class CatalogController : ControllerBase
         await _catalog.UpdateMatHangAsync(User.GetUserId(), maMH, request, ct);
         return NoContent();
     }
+
+    [Authorize(Roles = UserRoles.ChuSoHuu)]
+    [HttpDelete("products/{maMH:int}")]
+    public async Task<ActionResult<DeleteMatHangResponse>> DeleteProduct(int maMH, CancellationToken ct)
+        => Ok(await _catalog.DeleteMatHangAsync(User.GetUserId(), maMH, ct));
 
     [Authorize(Roles = UserRoles.ChuSoHuu)]
     [HttpPut("products/{maMH:int}/price")]

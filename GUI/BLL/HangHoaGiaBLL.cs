@@ -109,7 +109,6 @@ public static class HangHoaGiaBLL
                 mh.MaNhom = nhom.MaNhom;
                 mh.TenNhom = nhom.TenNhom;
                 mh.NguongKgGiaSi = nhom.NguongKgGiaSi;
-                mh.PhanTramGiamGiaNhom = nhom.PhanTramGiamGia;
                 nhom.SoLuongSKU++;
             }
 

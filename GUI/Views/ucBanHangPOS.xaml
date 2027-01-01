@@ -175,7 +175,6 @@
                                                 <RowDefinition Height="Auto" />
                                                 <RowDefinition Height="8" />
                                                 <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
                                             </Grid.RowDefinitions>
 
                                             <!-- Hàng trên: STT, nút xóa, Mã SKU, Tên mặt hàng, Badge Giá lẻ/Giá sỉ, nút +0.5kg -->
@@ -261,12 +260,11 @@
                                                 </Border>
                                             </Grid>
 
-                                            <!-- Hàng dưới: Số lượng kg (DECIMAL 10,3), nút +0.5 kg, Đơn giá khóa cứng, Giảm giá (%), Thành tiền -->
+                                            <!-- Hàng dưới: Số lượng kg (DECIMAL 10,3), nút ±0.5 kg, Đơn giá khóa cứng, Thành tiền -->
                                             <Grid Grid.Row="2">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="126" />
                                                 </Grid.ColumnDefinitions>
@@ -384,206 +382,15 @@
                                                              Text="{Binding DonGiaHienThi, Mode=OneWay}" />
                                                 </StackPanel>
 
-                                                <!-- Cột 3: Chủ sở hữu (Bán lẻ) được nhập %; Nhân viên chỉ xem nhãn tự động; Bán sỉ ẩn hoàn toàn -->
-                                                <Grid Grid.Column="3"
-                                                      VerticalAlignment="Center"
-                                                      Margin="0,0,12,0">
-                                                    <StackPanel Orientation="Horizontal"
-                                                                VerticalAlignment="Center">
-                                                        <StackPanel.Style>
-                                                            <Style TargetType="StackPanel">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding ChoPhepSuaGiamGia}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </StackPanel.Style>
-                                                        <TextBlock Text="Giảm:"
-                                                                   FontSize="12"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                                                   VerticalAlignment="Center"
-                                                                   Margin="0,0,5,0" />
-                                                        <Border BorderBrush="#CBD5E1"
-                                                                BorderThickness="1"
-                                                                CornerRadius="5"
-                                                                Background="{StaticResource SurfaceWhiteBrush}"
-                                                                Padding="5,0"
-                                                                Height="30">
-                                                            <TextBox x:Name="txt_GiamGiaPhanTram"
-                                                                     Tag="{Binding}"
-                                                                     Width="42"
-                                                                     BorderThickness="0"
-                                                                     Background="Transparent"
-                                                                     FontSize="12.5"
-                                                                     FontWeight="SemiBold"
-                                                                     Foreground="#DC2626"
-                                                                     HorizontalContentAlignment="Right"
-                                                                     VerticalContentAlignment="Center"
-                                                                     ToolTip="Nhập % giảm giá trực tiếp trên thành tiền dòng này (0 - 100)"
-                                                                     Text="{Binding PhanTramGiamGia, Mode=OneTime, StringFormat=0.##}"
-                                                                     Loaded="txt_GiamGiaPhanTram_Loaded"
-                                                                     PreviewTextInput="txt_GiamGiaPhanTram_PreviewTextInput"
-                                                                     TextChanged="txt_GiamGiaPhanTram_TextChanged"
-                                                                     LostFocus="txt_GiamGiaPhanTram_LostFocus" />
-                                                        </Border>
-                                                        <TextBlock Text="%"
-                                                                   FontSize="12"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                                                   VerticalAlignment="Center"
-                                                                   Margin="4,0,0,0" />
-                                                    </StackPanel>
-
-                                                    <Border Background="#FEF2F2"
-                                                            BorderBrush="#FECACA"
-                                                            BorderThickness="1"
-                                                            CornerRadius="10"
-                                                            Padding="8,3"
-                                                            VerticalAlignment="Center">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding HienNhanGiamTuDong}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
-                                                        <TextBlock Text="{Binding NhanGiamTuDong}"
-                                                                   FontSize="11.5"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="#DC2626" />
-                                                    </Border>
-                                                </Grid>
-
-                                                <!-- Thành tiền sau giảm (có gạch ngang giá gốc nếu có giảm) -->
-                                                <StackPanel Grid.Column="4"
-                                                            HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding ThanhTienGocHienThi}"
-                                                               FontSize="11"
-                                                               Foreground="#94A3B8"
-                                                               TextDecorations="Strikethrough"
-                                                               HorizontalAlignment="Right">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding CoGiamGia}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                    <TextBlock Text="{Binding ThanhTien, StringFormat={}{0:N0} VNĐ}"
-                                                               FontSize="14.5"
-                                                               FontWeight="Bold"
-                                                               Foreground="{StaticResource TextPrimaryBrush}"
-                                                               HorizontalAlignment="Right" />
-                                                </StackPanel>
+                                                <!-- Thành tiền -->
+                                                <TextBlock Grid.Column="3"
+                                                           Text="{Binding ThanhTien, StringFormat={}{0:N0} VNĐ}"
+                                                           FontSize="14.5"
+                                                           FontWeight="Bold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center" />
                                             </Grid>
-
-                                            <!-- Hàng phụ chọn nhanh % giảm giá (chỉ hiện với Chủ sở hữu ở chế độ Bán lẻ) -->
-                                            <StackPanel Grid.Row="3"
-                                                        Orientation="Horizontal"
-                                                        HorizontalAlignment="Right"
-                                                        Margin="0,6,0,0">
-                                                <StackPanel.Style>
-                                                    <Style TargetType="StackPanel">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding ChoPhepSuaGiamGia}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </StackPanel.Style>
-                                                <TextBlock Text="Chọn nhanh:"
-                                                           FontSize="11.5"
-                                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                                           VerticalAlignment="Center"
-                                                           Margin="0,0,6,0" />
-                                                <Button Content="5%" Tag="{Binding}" CommandParameter="5" Height="24" MinWidth="42" Margin="0,0,4,0" Cursor="Hand" Click="btn_ChonNhanhGiamGia_Click">
-                                                    <Button.Template>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border x:Name="Bd" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="7,0">
-                                                                <TextBlock x:Name="Txt" Text="{TemplateBinding Content}" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                            </Border>
-                                                            <ControlTemplate.Triggers>
-                                                                <DataTrigger Binding="{Binding LaChip5}" Value="True">
-                                                                    <Setter TargetName="Bd" Property="Background" Value="#FEE2E2" />
-                                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#DC2626" />
-                                                                    <Setter TargetName="Txt" Property="Foreground" Value="#DC2626" />
-                                                                </DataTrigger>
-                                                                <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#DC2626" />
-                                                                </Trigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </Button.Template>
-                                                </Button>
-                                                <Button Content="10%" Tag="{Binding}" CommandParameter="10" Height="24" MinWidth="42" Margin="0,0,4,0" Cursor="Hand" Click="btn_ChonNhanhGiamGia_Click">
-                                                    <Button.Template>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border x:Name="Bd" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="7,0">
-                                                                <TextBlock x:Name="Txt" Text="{TemplateBinding Content}" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                            </Border>
-                                                            <ControlTemplate.Triggers>
-                                                                <DataTrigger Binding="{Binding LaChip10}" Value="True">
-                                                                    <Setter TargetName="Bd" Property="Background" Value="#FEE2E2" />
-                                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#DC2626" />
-                                                                    <Setter TargetName="Txt" Property="Foreground" Value="#DC2626" />
-                                                                </DataTrigger>
-                                                                <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#DC2626" />
-                                                                </Trigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </Button.Template>
-                                                </Button>
-                                                <Button Content="15%" Tag="{Binding}" CommandParameter="15" Height="24" MinWidth="42" Margin="0,0,4,0" Cursor="Hand" Click="btn_ChonNhanhGiamGia_Click">
-                                                    <Button.Template>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border x:Name="Bd" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="7,0">
-                                                                <TextBlock x:Name="Txt" Text="{TemplateBinding Content}" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                            </Border>
-                                                            <ControlTemplate.Triggers>
-                                                                <DataTrigger Binding="{Binding LaChip15}" Value="True">
-                                                                    <Setter TargetName="Bd" Property="Background" Value="#FEE2E2" />
-                                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#DC2626" />
-                                                                    <Setter TargetName="Txt" Property="Foreground" Value="#DC2626" />
-                                                                </DataTrigger>
-                                                                <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#DC2626" />
-                                                                </Trigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </Button.Template>
-                                                </Button>
-                                                <Button Content="20%" Tag="{Binding}" CommandParameter="20" Height="24" MinWidth="42" Cursor="Hand" Click="btn_ChonNhanhGiamGia_Click">
-                                                    <Button.Template>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border x:Name="Bd" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="7,0">
-                                                                <TextBlock x:Name="Txt" Text="{TemplateBinding Content}" FontSize="11.5" FontWeight="SemiBold" Foreground="#475569" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                            </Border>
-                                                            <ControlTemplate.Triggers>
-                                                                <DataTrigger Binding="{Binding LaChip20}" Value="True">
-                                                                    <Setter TargetName="Bd" Property="Background" Value="#FEE2E2" />
-                                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#DC2626" />
-                                                                    <Setter TargetName="Txt" Property="Foreground" Value="#DC2626" />
-                                                                </DataTrigger>
-                                                                <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#DC2626" />
-                                                                </Trigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </Button.Template>
-                                                </Button>
-                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -645,23 +452,6 @@
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        VerticalAlignment="Center"
                                        Margin="0,0,14,0" />
-                            <StackPanel x:Name="pnl_TomTatGiamGia"
-                                        Orientation="Vertical"
-                                        VerticalAlignment="Center"
-                                        Margin="0,0,14,0"
-                                        Visibility="Collapsed">
-                                <TextBlock x:Name="lbl_TongCongGoc"
-                                           Text=""
-                                           FontSize="11.5"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                           HorizontalAlignment="Right" />
-                                <TextBlock x:Name="lbl_TongGiamGia"
-                                           Text=""
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Foreground="#DC2626"
-                                           HorizontalAlignment="Right" />
-                            </StackPanel>
                             <TextBlock Text="Tổng tiền"
                                        FontSize="13.5"
                                        FontWeight="SemiBold"
@@ -835,24 +625,6 @@
                                                                        TextWrapping="Wrap"
                                                                        Margin="0,8,0,4"
                                                                        MinHeight="34" />
-
-                                                            <TextBlock Grid.Row="2"
-                                                                       Text="{Binding MoTaUuDai}"
-                                                                       FontSize="11"
-                                                                       FontWeight="SemiBold"
-                                                                       Foreground="#DC2626"
-                                                                       TextTrimming="CharacterEllipsis">
-                                                                <TextBlock.Style>
-                                                                    <Style TargetType="TextBlock">
-                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                        <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding CoMoTaUuDai}" Value="True">
-                                                                                <Setter Property="Visibility" Value="Visible" />
-                                                                            </DataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </TextBlock.Style>
-                                                            </TextBlock>
                                                         </Grid>
                                                     </Border>
                                                     <ControlTemplate.Triggers>

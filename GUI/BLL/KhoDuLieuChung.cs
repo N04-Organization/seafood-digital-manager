@@ -26,6 +26,7 @@ public static class KhoDuLieuChung
     public static int SoDonBanLeHomNay { get; private set; }
     public static int SoDonBanSiHomNay { get; private set; }
     public static int SoDonSiDangGiao { get; private set; }
+    public static List<HoaDonChoXuLyDto> DsDonSiDangGiao { get; private set; } = new();
     public static int PhienBanDuLieu { get; private set; }
 
     private static DateTime _lanNapCuoiUtc = DateTime.MinValue;
@@ -49,6 +50,7 @@ public static class KhoDuLieuChung
         SoDonBanLeHomNay = 0;
         SoDonBanSiHomNay = 0;
         SoDonSiDangGiao = 0;
+        DsDonSiDangGiao = new();
         _lanNapCuoiUtc = DateTime.MinValue;
         PhienBanDuLieu++;
         DuLieuThayDoi?.Invoke();
@@ -165,7 +167,6 @@ public static class KhoDuLieuChung
                 MaNhom = $"NH-{p.MaNhom:D2}",
                 TenNhom = p.TenNhom,
                 NguongKgGiaSi = p.NguongKgGiaSi,
-                PhanTramGiamGiaNhom = p.PhanTramGiamGia,
                 MaBeId = p.MaBe,
                 MaKhoBe = p.MaBe.HasValue ? $"BE-{p.MaBe.Value:D2}" : null,
                 TenKhoBe = p.TenBe ?? "Chưa gán",
@@ -196,7 +197,8 @@ public static class KhoDuLieuChung
         }).ToList();
 
         List<HoaDonChoXuLyDto> pending = tPending.Result;
-        SoDonSiDangGiao = pending.Count(x => x.TrangThai == 1);
+        DsDonSiDangGiao = pending.Where(x => x.TrangThai == 1).OrderByDescending(x => x.NgayLap).ToList();
+        SoDonSiDangGiao = DsDonSiDangGiao.Count;
 
         DsHoanHang = pending
             .Where(x => x.TrangThai == 2)
@@ -235,7 +237,6 @@ public static class KhoDuLieuChung
             MaNhom = $"NH-{n.MaNhom:D2}",
             TenNhom = n.TenNhom,
             NguongKgGiaSi = n.NguongKgGiaSi,
-            PhanTramGiamGia = n.PhanTramGiamGia,
             MoTa = n.MoTa ?? string.Empty
         }).ToList();
 
@@ -269,7 +270,6 @@ public static class KhoDuLieuChung
                     MaNhom = m.MaNhom,
                     TenNhom = m.TenNhom,
                     NguongKgGiaSi = m.NguongKgGiaSi,
-                    PhanTramGiamGiaNhom = m.PhanTramGiamGiaNhom,
                     GiaThuMua = m.GiaNhapGanNhat,
                     GiaBanLe = m.GiaBanLe,
                     GiaBanSi = m.GiaBanSi,

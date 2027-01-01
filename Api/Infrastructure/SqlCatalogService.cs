@@ -41,7 +41,7 @@ public sealed class SqlCatalogService : ICatalogService
     {
         await using var conn = _dbFactory.CreateConnection();
         var rows = await conn.QueryAsync<NhomHangDto>(new CommandDefinition(
-            "SELECT MaNhom, TenNhom, NguongKgGiaSi, PhanTramGiamGia, MoTa, TrangThai FROM dbo.NhomHang ORDER BY MaNhom;",
+            "SELECT MaNhom, TenNhom, NguongKgGiaSi, MoTa, TrangThai FROM dbo.NhomHang ORDER BY MaNhom;",
             cancellationToken: ct));
         return rows.AsList();
     }
@@ -52,11 +52,27 @@ public sealed class SqlCatalogService : ICatalogService
         return await CatalogBusinessHandler.SaveNhomHangAsync(conn, maChuSoHuu, request, ct);
     }
 
+    public async Task DeleteNhomHangAsync(int maChuSoHuu, int maNhom, CancellationToken ct = default)
+    {
+        await using var conn = _dbFactory.CreateConnection();
+        string tenNhom = await CatalogBusinessHandler.DeleteNhomHangAsync(conn, maChuSoHuu, maNhom, ct);
+        await _audit.WriteAsync(
+            maChuSoHuu,
+            null,
+            null,
+            AuditModules.GiaBan,
+            "XOA_NHOM_HANG",
+            $"NH-{maNhom:D2}",
+            $"Đã xóa nhóm hàng \"{tenNhom}\".",
+            AuditLevels.Warn,
+            ct);
+    }
+
     public async Task<IReadOnlyList<MatHangPosDto>> GetMatHangPosAsync(string? keyword, int? maNhom, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
         const string sql = """
-            SELECT MaMH, MaSKU, TenMH, MaNhom, TenNhom, NguongKgGiaSi, PhanTramGiamGia,
+            SELECT MaMH, MaSKU, TenMH, MaNhom, TenNhom, NguongKgGiaSi,
                    MaBe, TenBe, SoLuongTon, NguongTonToiThieu,
                    GiaBanSi, GiaBanLe, CanhBaoSapHet
             FROM dbo.vw_MatHang_BanHang
@@ -103,6 +119,23 @@ public sealed class SqlCatalogService : ICatalogService
     {
         await using var conn = _dbFactory.CreateConnection();
         await CatalogBusinessHandler.UpdateMatHangAsync(conn, maChuSoHuu, maMH, request, ct);
+    }
+
+    public async Task<DeleteMatHangResponse> DeleteMatHangAsync(int maChuSoHuu, int maMH, CancellationToken ct = default)
+    {
+        await using var conn = _dbFactory.CreateConnection();
+        DeleteMatHangResponse res = await CatalogBusinessHandler.DeleteMatHangAsync(conn, maChuSoHuu, maMH, ct);
+        await _audit.WriteAsync(
+            maChuSoHuu,
+            null,
+            null,
+            AuditModules.GiaBan,
+            res.DeletedPermanently ? "XOA_MAT_HANG" : "NGUNG_KINH_DOANH",
+            $"MH-{maMH}",
+            res.Message,
+            res.DeletedPermanently ? AuditLevels.Warn : AuditLevels.Info,
+            ct);
+        return res;
     }
 
     public async Task UpdatePriceAsync(int maChuSoHuu, int maMH, UpdatePriceRequest request, CancellationToken ct = default)
