@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -16,8 +15,6 @@ public partial class winQuanLyNhomHang : Window
     public winQuanLyNhomHang()
     {
         InitializeComponent();
-        AttachDecimalFilter(txt_NguongKg);
-        AttachDecimalFilter(txt_PhanTramGiam);
         NapDanhSach();
         PreviewKeyDown += (_, e) =>
         {
@@ -40,67 +37,7 @@ public partial class winQuanLyNhomHang : Window
         if (dg_NhomHang.SelectedItem is NhomHangDTO nhom)
         {
             txt_TenNhom.Text = nhom.TenNhom;
-            txt_NguongKg.Text = nhom.NguongKgGiaSi?.ToString("0.###", CultureInfo.InvariantCulture) ?? string.Empty;
-            txt_PhanTramGiam.Text = nhom.PhanTramGiamGia.ToString("0.##", CultureInfo.InvariantCulture);
         }
-    }
-
-    private static void AttachDecimalFilter(TextBox tb)
-    {
-        InputMethod.SetIsInputMethodEnabled(tb, false);
-        tb.PreviewKeyDown += (_, e) => { if (e.Key == Key.Space) e.Handled = true; };
-        tb.PreviewTextInput += (_, e) =>
-        {
-            string next = tb.Text.Remove(tb.SelectionStart, tb.SelectionLength).Insert(tb.SelectionStart, e.Text);
-            if (!IsValidDecimalText(next)) e.Handled = true;
-        };
-        DataObject.AddPastingHandler(tb, (_, e) =>
-        {
-            if (!e.DataObject.GetDataPresent(DataFormats.UnicodeText)) { e.CancelCommand(); return; }
-            string pasted = e.DataObject.GetData(DataFormats.UnicodeText) as string ?? string.Empty;
-            string next = tb.Text.Remove(tb.SelectionStart, tb.SelectionLength).Insert(tb.SelectionStart, pasted);
-            if (!IsValidDecimalText(next)) e.CancelCommand();
-        });
-    }
-
-    private static bool IsValidDecimalText(string text)
-    {
-        bool seenSep = false;
-        foreach (char c in text)
-        {
-            if (char.IsAsciiDigit(c)) continue;
-            if ((c is '.' or ',') && !seenSep) { seenSep = true; continue; }
-            return false;
-        }
-        return true;
-    }
-
-    private static bool TryParseNguongSi(string? input, out decimal? nguongSi)
-    {
-        nguongSi = null;
-        if (string.IsNullOrWhiteSpace(input)) return true;
-
-        string clean = input.Trim().Replace(',', '.');
-        if (decimal.TryParse(clean, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal val) && val > 0m)
-        {
-            nguongSi = val;
-            return true;
-        }
-        return false;
-    }
-
-    private static bool TryParsePhanTram(string? input, out decimal phanTram)
-    {
-        phanTram = 0m;
-        if (string.IsNullOrWhiteSpace(input)) return true;
-
-        string clean = input.Trim().Replace(',', '.');
-        if (decimal.TryParse(clean, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal val) && val >= 0m && val <= 100m)
-        {
-            phanTram = Math.Round(val, 2, MidpointRounding.AwayFromZero);
-            return true;
-        }
-        return false;
     }
 
     private async void btn_ThemMoi_Click(object sender, RoutedEventArgs e)
@@ -113,29 +50,13 @@ public partial class winQuanLyNhomHang : Window
             return;
         }
 
-        if (!TryParseNguongSi(txt_NguongKg.Text, out decimal? nguongSi))
-        {
-            MessageBox.Show("Ngưỡng giảm (kg) phải là số dương (hoặc để trống).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_NguongKg.Focus();
-            return;
-        }
-
-        if (!TryParsePhanTram(txt_PhanTramGiam.Text, out decimal phanTram))
-        {
-            MessageBox.Show("Phần trăm giảm phải nằm trong khoảng từ 0 đến 100.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_PhanTramGiam.Focus();
-            return;
-        }
-
         btn_ThemMoi.IsEnabled = false;
         try
         {
-            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(null, ten, nguongSi, null, true, phanTram));
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(null, ten, null, null, true));
             await KhoDuLieuChung.NapTuApiAsync();
             DaThayDoi = true;
             txt_TenNhom.Clear();
-            txt_NguongKg.Clear();
-            txt_PhanTramGiam.Clear();
             NapDanhSach();
             lbl_TrangThai.Text = $"Đã thêm nhóm hàng '{ten}'.";
         }
@@ -165,24 +86,10 @@ public partial class winQuanLyNhomHang : Window
             return;
         }
 
-        if (!TryParseNguongSi(txt_NguongKg.Text, out decimal? nguongSi))
-        {
-            MessageBox.Show("Ngưỡng giảm (kg) phải là số dương (hoặc để trống).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_NguongKg.Focus();
-            return;
-        }
-
-        if (!TryParsePhanTram(txt_PhanTramGiam.Text, out decimal phanTram))
-        {
-            MessageBox.Show("Phần trăm giảm phải nằm trong khoảng từ 0 đến 100.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txt_PhanTramGiam.Focus();
-            return;
-        }
-
         btn_CapNhat.IsEnabled = false;
         try
         {
-            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(nhomChon.MaNhomId, ten, nguongSi, nhomChon.MoTa, true, phanTram));
+            await ApiClient.Instance.SaveCategoryAsync(new SaveNhomHangRequest(nhomChon.MaNhomId, ten, nhomChon.NguongKgGiaSi, nhomChon.MoTa, true));
             await KhoDuLieuChung.NapTuApiAsync();
             DaThayDoi = true;
             NapDanhSach();
@@ -230,8 +137,6 @@ public partial class winQuanLyNhomHang : Window
             await KhoDuLieuChung.NapTuApiAsync();
             DaThayDoi = true;
             txt_TenNhom.Clear();
-            txt_NguongKg.Clear();
-            txt_PhanTramGiam.Clear();
             NapDanhSach();
             lbl_TrangThai.Text = $"Đã xóa nhóm hàng '{nhomChon.TenNhom}'.";
         }

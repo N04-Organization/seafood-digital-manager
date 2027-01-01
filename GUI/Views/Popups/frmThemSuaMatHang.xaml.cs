@@ -478,7 +478,6 @@ public partial class frmThemSuaMatHang : Window
             MaNhom = nhomChon?.MaNhom ?? string.Empty,
             TenNhom = nhomChon?.TenNhom ?? string.Empty,
             NguongKgGiaSi = nhomChon?.NguongKgGiaSi,
-            PhanTramGiamGiaNhom = nhomChon?.PhanTramGiamGia ?? 0m,
             MaBeId = maBeId,
             MaKhoBe = maKhoBe,
             TenKhoBe = maKhoBe is null ? "Chưa gán" : khoChon!.TenKhoBe,

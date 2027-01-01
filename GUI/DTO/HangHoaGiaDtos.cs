@@ -10,20 +10,10 @@ public class NhomHangDTO
     public string MaNhom { get; set; } = string.Empty;
     public string TenNhom { get; set; } = string.Empty;
     public decimal? NguongKgGiaSi { get; set; }
-    public decimal PhanTramGiamGia { get; set; }
     public string MoTa { get; set; } = string.Empty;
     public int SoLuongSKU { get; set; }
 
-    public string NguongSiHienThi => NguongKgGiaSi.HasValue
-        ? $"≥ {NguongKgGiaSi.Value:0.#} kg"
-        : "Không áp";
-
-    public string GiamGiaHienThi => PhanTramGiamGia > 0m ? $"-{PhanTramGiamGia:0.##}%" : "0%";
-    public bool CoGiamGia => PhanTramGiamGia > 0m;
-
-    public string TenKemNguong => NguongKgGiaSi.HasValue && PhanTramGiamGia > 0m
-        ? $"{TenNhom} (≥ {NguongKgGiaSi.Value:0.#} kg: -{PhanTramGiamGia:0.##}%)"
-        : TenNhom;
+    public string TenKemNguong => TenNhom;
 }
 
 public class KhoBeDTO
@@ -55,7 +45,6 @@ public class MatHangDTO : INotifyPropertyChanged
     public string MaNhom { get; set; } = string.Empty;
     public string TenNhom { get; set; } = string.Empty;
     public decimal? NguongKgGiaSi { get; set; }
-    public decimal PhanTramGiamGiaNhom { get; set; }
     public int? MaBeId { get; set; }
     public string? MaKhoBe { get; set; }
     public string TenKhoBe { get; set; } = "Chưa gán";

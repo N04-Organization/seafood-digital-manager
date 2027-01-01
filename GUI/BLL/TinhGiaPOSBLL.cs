@@ -98,110 +98,23 @@ public static class TinhGiaPOSBLL
         return Math.Min(tonToiDa, Math.Round(soLuongHienTai + buocTang, 3));
     }
 
-    public static bool LaChuoiNhapPhanTramHopLe(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return true;
-
-        string chuanHoa = text.Replace(',', '.');
-        int soDauCham = 0;
-        foreach (char c in chuanHoa)
-        {
-            if (c == '.')
-            {
-                soDauCham++;
-                if (soDauCham > 1) return false;
-            }
-            else if (c < '0' || c > '9')
-            {
-                return false;
-            }
-        }
-
-        string[] phan = chuanHoa.Split('.');
-        string phanNguyen = phan[0];
-        string phanThapPhan = phan.Length > 1 ? phan[1] : string.Empty;
-        return phanNguyen.Length <= 3 && phanThapPhan.Length <= 2;
-    }
-
-    public static bool TryParsePhanTramGiamGia(string? text, out decimal phanTram)
-    {
-        phanTram = 0m;
-        if (string.IsNullOrWhiteSpace(text)) return true;
-
-        string chuanHoa = text.Trim().Replace(',', '.');
-        if (chuanHoa == "." || !LaChuoiNhapPhanTramHopLe(chuanHoa)) return false;
-
-        if (!decimal.TryParse(chuanHoa, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal giaTri))
-            return false;
-
-        if (giaTri < 0m || giaTri > 100m) return false;
-
-        phanTram = Math.Round(giaTri, 2, MidpointRounding.AwayFromZero);
-        return true;
-    }
-
-    public static (decimal ThanhTienGoc, decimal TienGiamGia, decimal ThanhTien) TinhTienDong(
-        decimal soLuongKg,
-        decimal donGiaApDung,
-        decimal phanTramGiamGia)
-    {
-        decimal phanTram = Math.Round(Math.Clamp(phanTramGiamGia, 0m, 100m), 2, MidpointRounding.AwayFromZero);
-        decimal thanhTienGoc = Math.Round(soLuongKg * donGiaApDung, 0, MidpointRounding.AwayFromZero);
-        decimal tienGiam = Math.Round(thanhTienGoc * phanTram / 100m, 0, MidpointRounding.AwayFromZero);
-        return (thanhTienGoc, tienGiam, thanhTienGoc - tienGiam);
-    }
+    public static decimal TinhTienDong(decimal soLuongKg, decimal donGiaApDung)
+        => Math.Round(soLuongKg * donGiaApDung, 0, MidpointRounding.AwayFromZero);
 
     /// <summary>
-    /// Đồng bộ 100% quy tắc định giá phía Backend / SQL Server:
-    /// - Khách sỉ (Đại lý / Nhà hàng): luôn áp GiaBanSi, không giảm giá % từng dòng.
-    /// - Khách lẻ: luôn giữ nguyên GiaBanLe; gom tổng kg theo MaNhom, nếu đạt NguongKgGiaSi
-    ///   và nhóm có PhanTramGiamGia > 0 thì tự động giảm % trên thành tiền từng dòng (Chủ sở hữu có thể ghi đè tay).
+    /// Đồng bộ quy tắc định giá phía Backend:
+    /// - Khách sỉ (Đại lý / Nhà hàng): áp GiaBanSi.
+    /// - Khách lẻ: áp GiaBanLe.
     /// </summary>
-    public static void TinhLaiGiaTheoNhom(IList<DongGioHangDTO> gioHang, bool laKhachSi = false, bool laChuSoHuu = false)
+    public static void TinhLaiGiaTheoNhom(IList<DongGioHangDTO> gioHang, bool laKhachSi = false)
     {
-        Dictionary<string, decimal> tongKgTheoNhom = new(StringComparer.OrdinalIgnoreCase);
-
-        foreach (DongGioHangDTO dong in gioHang)
-        {
-            tongKgTheoNhom.TryGetValue(dong.MaNhom, out decimal hienTai);
-            tongKgTheoNhom[dong.MaNhom] = hienTai + dong.SoLuongKg;
-        }
-
         for (int i = 0; i < gioHang.Count; i++)
         {
             DongGioHangDTO dong = gioHang[i];
             dong.STT = i + 1;
-            dong.LaCheDoBanSi = laKhachSi;
-            dong.ChoPhepSuaGiamGia = laChuSoHuu && !laKhachSi;
             dong.DangApGiaSi = laKhachSi;
             dong.DonGiaApDung = laKhachSi ? dong.GiaBanSi : dong.GiaBanLe;
-
-            decimal tongNhom = tongKgTheoNhom[dong.MaNhom];
-            decimal phanTramTuDong = (!laKhachSi
-                && dong.NguongKgGiaSi.HasValue
-                && tongNhom >= dong.NguongKgGiaSi.Value
-                && dong.PhanTramGiamGiaNhom > 0m)
-                ? Math.Round(Math.Clamp(dong.PhanTramGiamGiaNhom, 0m, 100m), 2, MidpointRounding.AwayFromZero)
-                : 0m;
-            dong.PhanTramGiamTuDong = phanTramTuDong;
-
-            if (laKhachSi)
-            {
-                dong.DaChinhTayGiamGia = false;
-                dong.PhanTramGiamGia = 0m;
-            }
-            else if (!laChuSoHuu || !dong.DaChinhTayGiamGia)
-            {
-                dong.DaChinhTayGiamGia = false;
-                dong.PhanTramGiamGia = phanTramTuDong;
-            }
-
-            (decimal thanhTienGoc, _, decimal thanhTienSauGiam) = TinhTienDong(
-                dong.SoLuongKg,
-                dong.DonGiaApDung,
-                dong.PhanTramGiamGia);
-            dong.ThanhTienGoc = thanhTienGoc;
-            dong.ThanhTien = thanhTienSauGiam;
+            dong.ThanhTien = TinhTienDong(dong.SoLuongKg, dong.DonGiaApDung);
         }
     }
 

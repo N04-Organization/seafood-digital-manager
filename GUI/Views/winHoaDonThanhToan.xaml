@@ -14,6 +14,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Cuộn phần tờ hóa đơn nếu danh sách hàng dài -->
@@ -81,95 +82,62 @@
                                 </Grid>
                             </Border>
 
-                            <!-- Danh sách chi tiết mặt hàng (T.Tiền trước giảm để cộng khớp Tổng cộng) -->
+                            <!-- Danh sách chi tiết mặt hàng -->
                             <ItemsControl x:Name="ic_ChiTietIn" Margin="0,6,0,4">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Margin="0,0,0,5">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="44" />
-                                                    <ColumnDefinition Width="58" />
-                                                    <ColumnDefinition Width="68" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0"
-                                                           Text="{Binding TenSKU}"
-                                                           FontSize="11.5"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#1E293B"
-                                                           TextWrapping="Wrap"
-                                                           Margin="0,0,4,0" />
-                                                <TextBlock Grid.Column="1"
-                                                           Text="{Binding SoLuongHienThi}"
-                                                           FontSize="11"
-                                                           Foreground="#334155"
-                                                           HorizontalAlignment="Right"
-                                                           VerticalAlignment="Top" />
-                                                <TextBlock Grid.Column="2"
-                                                           Text="{Binding DonGiaHienThi}"
-                                                           FontSize="11"
-                                                           Foreground="#334155"
-                                                           HorizontalAlignment="Right"
-                                                           VerticalAlignment="Top" />
-                                                <TextBlock Grid.Column="3"
-                                                           Text="{Binding ThanhTienGocHienThi}"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#0F172A"
-                                                           HorizontalAlignment="Right"
-                                                           VerticalAlignment="Top" />
-                                            </Grid>
-                                            <TextBlock Text="{Binding ThongTinGiamGiaIn}"
-                                                       Margin="8,1,0,0"
-                                                       FontSize="10.5"
+                                        <Grid Margin="0,0,0,5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="44" />
+                                                <ColumnDefinition Width="58" />
+                                                <ColumnDefinition Width="68" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding TenSKU}"
+                                                       FontSize="11.5"
                                                        FontWeight="SemiBold"
-                                                       Foreground="#DC2626">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding CoGiamGia}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </StackPanel>
+                                                       Foreground="#1E293B"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,0,4,0" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding SoLuongHienThi}"
+                                                       FontSize="11"
+                                                       Foreground="#334155"
+                                                       HorizontalAlignment="Right"
+                                                       VerticalAlignment="Top" />
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding DonGiaHienThi}"
+                                                       FontSize="11"
+                                                       Foreground="#334155"
+                                                       HorizontalAlignment="Right"
+                                                       VerticalAlignment="Top" />
+                                            <TextBlock Grid.Column="3"
+                                                       Text="{Binding ThanhTienHienThi}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#0F172A"
+                                                       HorizontalAlignment="Right"
+                                                       VerticalAlignment="Top" />
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- Khối Giảm giá (khi có) -> Tổng tiền duy nhất -->
+                            <!-- Tổng tiền -->
                             <Border BorderBrush="#1E293B" BorderThickness="0,1,0,0" Padding="0,6,0,6">
-                                <StackPanel>
-                                    <DockPanel x:Name="pnl_DongGiamGiaIn" Margin="0,0,0,4" Visibility="Collapsed">
-                                        <TextBlock DockPanel.Dock="Right"
-                                                   x:Name="lbl_TongGiamGiaIn"
-                                                   Text="-0 VNĐ"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="#DC2626" />
-                                        <TextBlock x:Name="lbl_NhanGiamGiaIn"
-                                                   Text="Giảm giá:"
-                                                   FontSize="12"
-                                                   Foreground="#DC2626" />
-                                    </DockPanel>
-
-                                    <DockPanel Margin="0,1,0,0">
-                                        <TextBlock DockPanel.Dock="Right"
-                                                   x:Name="lbl_TongThanhToan"
-                                                   Text="0 VNĐ"
-                                                   FontSize="16"
-                                                   FontWeight="Bold"
-                                                   Foreground="#0F172A" />
-                                        <TextBlock Text="Tổng tiền:"
-                                                   FontSize="16"
-                                                   FontWeight="Bold"
-                                                   Foreground="#0F172A" />
-                                    </DockPanel>
-                                </StackPanel>
+                                <DockPanel Margin="0,1,0,0">
+                                    <TextBlock DockPanel.Dock="Right"
+                                               x:Name="lbl_TongThanhToan"
+                                               Text="0 VNĐ"
+                                               FontSize="16"
+                                               FontWeight="Bold"
+                                               Foreground="#0F172A" />
+                                    <TextBlock Text="Tổng tiền:"
+                                               FontSize="16"
+                                               FontWeight="Bold"
+                                               Foreground="#0F172A" />
+                                </DockPanel>
                             </Border>
 
                             <!-- Đường kẻ ngang ngăn cách phương thức thanh toán -->
@@ -253,22 +221,6 @@
                             </StackPanel>
 
                             <Border x:Name="bd_DuongKeVietQr" Height="1" Background="#1E293B" Margin="0,10,0,12" />
-
-                            <!-- Thông báo chờ sinh số hóa đơn thật trước khi quét QR / in -->
-                            <Border x:Name="bd_GhiChuChoLuu"
-                                    Visibility="Collapsed"
-                                    Background="#FFFBEB"
-                                    BorderBrush="#F59E0B"
-                                    BorderThickness="1"
-                                    CornerRadius="6"
-                                    Padding="10,8"
-                                    Margin="0,0,0,8">
-                                <TextBlock Text="Nhấn xác nhận lưu hóa đơn bên dưới để cấp số hóa đơn thật, hiện mã QR chuyển khoản và mở nút In."
-                                           FontSize="11.5"
-                                           Foreground="#B45309"
-                                           TextWrapping="Wrap"
-                                           TextAlignment="Center" />
-                            </Border>
 
                             <!-- Mã QR VietQR thật quét được + Mã số hóa đơn & Nội dung chuyển khoản -->
                             <Grid x:Name="pnl_KhoiVietQr">
@@ -361,8 +313,193 @@
             </StackPanel>
         </ScrollViewer>
 
+        <!-- Footer: Thanh chọn phương thức thanh toán tại quầy cho đơn sỉ (Selection Cards, ngoài vùng in) -->
+        <Border x:Name="pnl_ChonPhuongThucTT"
+                Grid.Row="1"
+                Visibility="Collapsed"
+                Background="#FFFFFF"
+                BorderBrush="#CBD5E1"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="10,10"
+                Margin="4,10,4,0">
+            <Border.Resources>
+                <Style x:Key="PaymentCardRadioStyle" TargetType="RadioButton">
+                    <Setter Property="GroupName" Value="PhuongThucThanhToan" />
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="Background" Value="#FFFFFF" />
+                    <Setter Property="BorderBrush" Value="#CBD5E1" />
+                    <Setter Property="Foreground" Value="#334155" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Border x:Name="CardBd"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="1.2"
+                                        CornerRadius="8"
+                                        Padding="6,9"
+                                        SnapsToDevicePixels="True">
+                                    <Grid>
+                                        <Border x:Name="CheckDot"
+                                                Width="16"
+                                                Height="16"
+                                                CornerRadius="8"
+                                                Background="#0070F4"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Top"
+                                                Margin="0,-3,0,0"
+                                                Visibility="Collapsed">
+                                            <Path Data="M3.5,8.2 L6.5,11.2 L12.5,5.0"
+                                                  Stroke="#FFFFFF"
+                                                  StrokeThickness="1.8"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  StrokeLineJoin="Round" />
+                                        </Border>
+                                        <ContentPresenter HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="CardBd" Property="BorderBrush" Value="#94A3B8" />
+                                        <Setter TargetName="CardBd" Property="Background" Value="#F8FAFC" />
+                                    </Trigger>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="CardBd" Property="Background" Value="#EFF6FF" />
+                                        <Setter TargetName="CardBd" Property="BorderBrush" Value="#0070F4" />
+                                        <Setter TargetName="CardBd" Property="BorderThickness" Value="1.6" />
+                                        <Setter Property="Foreground" Value="#0070F4" />
+                                        <Setter TargetName="CheckDot" Property="Visibility" Value="Visible" />
+                                    </Trigger>
+                                    <MultiTrigger>
+                                        <MultiTrigger.Conditions>
+                                            <Condition Property="IsChecked" Value="True" />
+                                            <Condition Property="Tag" Value="Debt" />
+                                        </MultiTrigger.Conditions>
+                                        <Setter TargetName="CardBd" Property="Background" Value="#FFFBEB" />
+                                        <Setter TargetName="CardBd" Property="BorderBrush" Value="#D97706" />
+                                        <Setter Property="Foreground" Value="#B45309" />
+                                        <Setter TargetName="CheckDot" Property="Background" Value="#D97706" />
+                                    </MultiTrigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Border.Resources>
+            <StackPanel>
+                <TextBlock Text="Hình thức thanh toán"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="#475569"
+                           Margin="2,0,0,8" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Thẻ 1: Tiền mặt -->
+                    <RadioButton x:Name="rb_TienMat"
+                                 Grid.Column="0"
+                                 Style="{StaticResource PaymentCardRadioStyle}"
+                                 IsChecked="True"
+                                 Checked="rb_PhuongThucTT_Checked">
+                        <StackPanel HorizontalAlignment="Center">
+                            <Viewbox Width="20" Height="20" HorizontalAlignment="Center" Margin="0,0,0,5">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M3,6 H21 A1.5,1.5 0 0 1 22.5,7.5 V16.5 A1.5,1.5 0 0 1 21,18 H3 A1.5,1.5 0 0 1 1.5,16.5 V7.5 A1.5,1.5 0 0 1 3,6 Z"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          StrokeThickness="1.8"
+                                          Fill="Transparent" />
+                                    <Ellipse Canvas.Left="9" Canvas.Top="9" Width="6" Height="6"
+                                             Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                             StrokeThickness="1.8" />
+                                    <Line X1="5" Y1="12" X2="6.5" Y2="12"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    <Line X1="17.5" Y1="12" X2="19" Y2="12"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="Tiền mặt"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <!-- Thẻ 2: Chuyển khoản -->
+                    <RadioButton x:Name="rb_ChuyenKhoan"
+                                 Grid.Column="2"
+                                 Style="{StaticResource PaymentCardRadioStyle}"
+                                 Checked="rb_PhuongThucTT_Checked">
+                        <StackPanel HorizontalAlignment="Center">
+                            <Viewbox Width="20" Height="20" HorizontalAlignment="Center" Margin="0,0,0,5">
+                                <Canvas Width="24" Height="24">
+                                    <Rectangle Canvas.Left="3" Canvas.Top="3" Width="7" Height="7" RadiusX="1" RadiusY="1"
+                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                               StrokeThickness="1.8" />
+                                    <Rectangle Canvas.Left="14" Canvas.Top="3" Width="7" Height="7" RadiusX="1" RadiusY="1"
+                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                               StrokeThickness="1.8" />
+                                    <Rectangle Canvas.Left="3" Canvas.Top="14" Width="7" Height="7" RadiusX="1" RadiusY="1"
+                                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                               StrokeThickness="1.8" />
+                                    <Path Data="M14,14 H17 V17 M17,20 H21 V14 M14,19 V21"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="Chuyển khoản"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <!-- Thẻ 3: Ghi nợ -->
+                    <RadioButton x:Name="rb_GhiNo"
+                                 Grid.Column="4"
+                                 Tag="Debt"
+                                 Style="{StaticResource PaymentCardRadioStyle}"
+                                 Checked="rb_PhuongThucTT_Checked">
+                        <StackPanel HorizontalAlignment="Center">
+                            <Viewbox Width="20" Height="20" HorizontalAlignment="Center" Margin="0,0,0,5">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M5,3 H16 L19,6 V21 H5 Z"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          StrokeThickness="1.8" StrokeLineJoin="Round" Fill="Transparent" />
+                                    <Line X1="8.5" Y1="10" X2="15.5" Y2="10"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    <Line X1="8.5" Y1="14" X2="15.5" Y2="14"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    <Line X1="8.5" Y1="18" X2="12.5" Y2="18"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="Ghi nợ"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </Grid>
+            </StackPanel>
+        </Border>
+
         <!-- Cụm nút thao tác ở đáy hộp thoại -->
-        <DockPanel Grid.Row="1" Margin="0,12,0,0" LastChildFill="False">
+        <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">
             <Button x:Name="btn_InChungTu"
                     DockPanel.Dock="Left"
                     Content="In hóa đơn"
@@ -376,7 +513,7 @@
                         Margin="0,0,8,0"
                         Click="btn_HuyBo_Click" />
                 <Button x:Name="btn_XacNhanThanhToan"
-                        Content="Hoàn tất thanh toán"
+                        Content="Lưu và tạo hoá đơn"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Click="btn_XacNhanThanhToan_Click" />
                 <Button x:Name="btn_Dong"

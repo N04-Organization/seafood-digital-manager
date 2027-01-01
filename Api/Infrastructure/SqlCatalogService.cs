@@ -41,7 +41,7 @@ public sealed class SqlCatalogService : ICatalogService
     {
         await using var conn = _dbFactory.CreateConnection();
         var rows = await conn.QueryAsync<NhomHangDto>(new CommandDefinition(
-            "SELECT MaNhom, TenNhom, NguongKgGiaSi, PhanTramGiamGia, MoTa, TrangThai FROM dbo.NhomHang ORDER BY MaNhom;",
+            "SELECT MaNhom, TenNhom, NguongKgGiaSi, MoTa, TrangThai FROM dbo.NhomHang ORDER BY MaNhom;",
             cancellationToken: ct));
         return rows.AsList();
     }
@@ -72,7 +72,7 @@ public sealed class SqlCatalogService : ICatalogService
     {
         await using var conn = _dbFactory.CreateConnection();
         const string sql = """
-            SELECT MaMH, MaSKU, TenMH, MaNhom, TenNhom, NguongKgGiaSi, PhanTramGiamGia,
+            SELECT MaMH, MaSKU, TenMH, MaNhom, TenNhom, NguongKgGiaSi,
                    MaBe, TenBe, SoLuongTon, NguongTonToiThieu,
                    GiaBanSi, GiaBanLe, CanhBaoSapHet
             FROM dbo.vw_MatHang_BanHang

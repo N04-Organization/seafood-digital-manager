@@ -118,11 +118,6 @@
                                     <Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="Giảm giá" Binding="{Binding GiamGiaHienThi}" Width="66">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="Foreground" Value="#DC2626" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
                             <DataGridTextColumn Header="Thành tiền" Binding="{Binding ThanhTienHienThi}" Width="108">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock"><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="FontWeight" Value="Bold" /></Style>
@@ -145,14 +140,6 @@
                                 <TextBlock x:Name="lbl_DaTraConNoIn" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                <TextBlock x:Name="lbl_GiamGiaIn"
-                                           Text="Giảm giá: -0 VNĐ"
-                                           FontSize="12.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#DC2626"
-                                           HorizontalAlignment="Right"
-                                           Margin="0,0,0,2"
-                                           Visibility="Collapsed" />
                                 <TextBlock x:Name="lbl_TongTienIn"
                                            Text="Tổng tiền: 0 VNĐ"
                                            FontSize="16"

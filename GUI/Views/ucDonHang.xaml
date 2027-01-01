@@ -234,9 +234,6 @@
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
                                 <DataGridTextColumn Header="Đơn giá bán" Binding="{Binding DonGiaHienThi}" HeaderStyle="{StaticResource RightHeaderStyle}" Width="105" ElementStyle="{StaticResource TabularRightTextStyle}" />
-                                <DataGridTextColumn Header="Giảm giá" Binding="{Binding GiamGiaHienThi}" HeaderStyle="{StaticResource RightHeaderStyle}" Width="76">
-                                    <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource TabularRightTextStyle}"><Setter Property="Foreground" Value="{StaticResource DangerStrongBrush}" /><Setter Property="FontWeight" Value="SemiBold" /></Style></DataGridTextColumn.ElementStyle>
-                                </DataGridTextColumn>
                                 <DataGridTextColumn x:Name="col_GiaVon" Header="Giá vốn" Binding="{Binding GiaVonHienThi}" HeaderStyle="{StaticResource RightHeaderStyle}" Width="100">
                                     <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource TabularRightTextStyle}"><Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" /></Style></DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>

@@ -33,39 +33,17 @@ public partial class frmXemTruocHoaDon : Window
         lbl_GhiChuIn.Text = string.IsNullOrWhiteSpace(h.GhiChu) ? string.Empty : $"Ghi chú: {h.GhiChu}";
         lbl_GhiChuIn.Visibility = string.IsNullOrWhiteSpace(h.GhiChu) ? Visibility.Collapsed : Visibility.Visible;
 
-        string tenHttt = h.TrangThai == 3 && h.TongTien == 0m && string.IsNullOrWhiteSpace(h.HinhThucTT)
-            ? "Miễn thanh toán (Giảm 100%)"
-            : h.HinhThucTT switch
-            {
-                "TienMat" => "Tiền mặt",
-                "VietQR" => "Chuyển khoản (VietQR)",
-                "ChuyenKhoan" => "Chuyển khoản",
-                "GhiNo" => "Ghi nợ",
-                _ => string.IsNullOrWhiteSpace(h.HinhThucTT) ? "Chưa chốt" : h.HinhThucTT
-            };
-
-        decimal tongGiam = 0m;
-        foreach (ChiTietHoaDonDto c in detail.ChiTiet)
+        string tenHttt = h.HinhThucTT switch
         {
-            (_, decimal giam, _) = TinhGiaPOSBLL.TinhTienDong(c.SoLuongThucNhan, c.DonGiaBan, c.PhanTramGiamGia);
-            tongGiam += giam;
-        }
+            "TienMat" => "Tiền mặt",
+            "VietQR" => "Chuyển khoản (VietQR)",
+            "ChuyenKhoan" => "Chuyển khoản",
+            "GhiNo" => "Ghi nợ",
+            _ => string.IsNullOrWhiteSpace(h.HinhThucTT) ? "Chưa chốt" : h.HinhThucTT
+        };
 
         lbl_ThanhToanIn.Text = $"Hình thức thanh toán: {tenHttt}";
         lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} VNĐ  •  Còn nợ: {h.ConNo:N0} VNĐ";
-        if (tongGiam > 0m)
-        {
-            List<decimal> mucGiam = detail.ChiTiet.Select(c => c.PhanTramGiamGia).Distinct().ToList();
-            bool dongMucGiam = mucGiam.Count == 1 && mucGiam[0] > 0m;
-            lbl_GiamGiaIn.Text = dongMucGiam
-                ? $"Giảm giá ({mucGiam[0]:0.##}%): -{tongGiam:N0} VNĐ"
-                : $"Giảm giá: -{tongGiam:N0} VNĐ";
-            lbl_GiamGiaIn.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            lbl_GiamGiaIn.Visibility = Visibility.Collapsed;
-        }
         lbl_TongTienIn.Text = $"Tổng tiền: {h.TongTien:N0} VNĐ";
 
         (string text, Color bg, Color fg) = h.TrangThai switch
@@ -87,7 +65,6 @@ public partial class frmXemTruocHoaDon : Window
             SlXuatHienThi = $"{c.SoLuongXuat:0.###} kg",
             SlThucNhanHienThi = $"{c.SoLuongThucNhan:0.###} kg",
             DonGiaHienThi = $"{c.DonGiaBan:N0} VNĐ",
-            GiamGiaHienThi = c.PhanTramGiamGia > 0m ? $"-{c.PhanTramGiamGia:0.##}%" : "—",
             ThanhTienHienThi = $"{c.ThanhTienThucTe:N0} VNĐ"
         }).ToList();
 
