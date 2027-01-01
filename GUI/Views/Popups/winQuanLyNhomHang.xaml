@@ -47,6 +47,8 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -93,6 +95,15 @@
                         Content="Lưu sửa"
                         Style="{StaticResource SecondaryButtonStyle}"
                         Click="btn_CapNhat_Click" />
+
+                <Button x:Name="btn_XoaNhom"
+                        Grid.Row="1" Grid.Column="10"
+                        Content="Xóa"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Foreground="#DC2626"
+                        BorderBrush="#FCA5A5"
+                        ToolTip="Xóa nhóm hàng đang chọn (chỉ xóa được khi không còn mặt hàng nào thuộc nhóm)"
+                        Click="btn_XoaNhom_Click" />
             </Grid>
         </Border>
 

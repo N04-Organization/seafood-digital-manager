@@ -16,6 +16,8 @@ public partial class winQuanLyNhomHang : Window
     public winQuanLyNhomHang()
     {
         InitializeComponent();
+        AttachDecimalFilter(txt_NguongKg);
+        AttachDecimalFilter(txt_PhanTramGiam);
         NapDanhSach();
         PreviewKeyDown += (_, e) =>
         {
@@ -41,6 +43,36 @@ public partial class winQuanLyNhomHang : Window
             txt_NguongKg.Text = nhom.NguongKgGiaSi?.ToString("0.###", CultureInfo.InvariantCulture) ?? string.Empty;
             txt_PhanTramGiam.Text = nhom.PhanTramGiamGia.ToString("0.##", CultureInfo.InvariantCulture);
         }
+    }
+
+    private static void AttachDecimalFilter(TextBox tb)
+    {
+        InputMethod.SetIsInputMethodEnabled(tb, false);
+        tb.PreviewKeyDown += (_, e) => { if (e.Key == Key.Space) e.Handled = true; };
+        tb.PreviewTextInput += (_, e) =>
+        {
+            string next = tb.Text.Remove(tb.SelectionStart, tb.SelectionLength).Insert(tb.SelectionStart, e.Text);
+            if (!IsValidDecimalText(next)) e.Handled = true;
+        };
+        DataObject.AddPastingHandler(tb, (_, e) =>
+        {
+            if (!e.DataObject.GetDataPresent(DataFormats.UnicodeText)) { e.CancelCommand(); return; }
+            string pasted = e.DataObject.GetData(DataFormats.UnicodeText) as string ?? string.Empty;
+            string next = tb.Text.Remove(tb.SelectionStart, tb.SelectionLength).Insert(tb.SelectionStart, pasted);
+            if (!IsValidDecimalText(next)) e.CancelCommand();
+        });
+    }
+
+    private static bool IsValidDecimalText(string text)
+    {
+        bool seenSep = false;
+        foreach (char c in text)
+        {
+            if (char.IsAsciiDigit(c)) continue;
+            if ((c is '.' or ',') && !seenSep) { seenSep = true; continue; }
+            return false;
+        }
+        return true;
     }
 
     private static bool TryParseNguongSi(string? input, out decimal? nguongSi)
@@ -163,6 +195,53 @@ public partial class winQuanLyNhomHang : Window
         finally
         {
             btn_CapNhat.IsEnabled = true;
+        }
+    }
+
+    private async void btn_XoaNhom_Click(object sender, RoutedEventArgs e)
+    {
+        if (dg_NhomHang.SelectedItem is not NhomHangDTO nhomChon)
+        {
+            MessageBox.Show("Vui lòng chọn một nhóm hàng trong danh sách để xóa.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (nhomChon.SoLuongSKU > 0)
+        {
+            MessageBox.Show(
+                $"Không thể xóa nhóm \"{nhomChon.TenNhom}\" vì vẫn còn {nhomChon.SoLuongSKU} mặt hàng thuộc nhóm này.\nVui lòng chuyển các mặt hàng sang nhóm khác trước.",
+                "Nhóm hàng đang được sử dụng",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        if (MessageBox.Show(
+                $"Bạn có chắc chắn muốn xóa nhóm hàng \"{nhomChon.TenNhom}\" ({nhomChon.MaNhom})?",
+                "Xác nhận xóa nhóm hàng",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        btn_XoaNhom.IsEnabled = false;
+        try
+        {
+            await ApiClient.Instance.DeleteCategoryAsync(nhomChon.MaNhomId);
+            await KhoDuLieuChung.NapTuApiAsync();
+            DaThayDoi = true;
+            txt_TenNhom.Clear();
+            txt_NguongKg.Clear();
+            txt_PhanTramGiam.Clear();
+            NapDanhSach();
+            lbl_TrangThai.Text = $"Đã xóa nhóm hàng '{nhomChon.TenNhom}'.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể xóa nhóm hàng", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            btn_XoaNhom.IsEnabled = true;
         }
     }
 

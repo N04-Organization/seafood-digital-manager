@@ -98,6 +98,11 @@ public sealed record UpdatePriceRequest(
     decimal GiaBanLe
 );
 
+public sealed record DeleteMatHangResponse(
+    bool DeletedPermanently,
+    string Message
+);
+
 public sealed class LichSuBangGiaDto
 {
     public long MaLSG { get; set; }

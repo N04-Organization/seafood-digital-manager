@@ -14,6 +14,7 @@ public partial class MainWindow : Window
 {
     private readonly Dictionary<Button, (Type ViewType, Func<UserControl> Factory)> _dsManHinh;
     private readonly Dictionary<Type, UserControl> _cacheManHinh = new();
+    private readonly HashSet<string> _thongBaoDaAn = new();
     private Button? _btnDangChon;
     private Button? _btnTruocKhiPOS;
     private string _vaiTroHienTai = UserRoles.NhanVien;
@@ -232,10 +233,14 @@ public partial class MainWindow : Window
             Dispatcher.Invoke(CapNhatCanhBaoTuKhoChung);
             return;
         }
-        int soTon = KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Count;
-        int soDangGiao = KhoDuLieuChung.SoDonSiDangGiao;
-        int soHoan = SessionContext.IsOwner ? KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Count : 0;
+        int soTon = KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Count(x => !_thongBaoDaAn.Contains($"TON:{x.MaMH}"));
+        int soDangGiao = KhoDuLieuChung.DsDonSiDangGiao.Count(x => !_thongBaoDaAn.Contains($"GIAO:{x.MaHD}"));
+        int soHoan = SessionContext.IsOwner
+            ? KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Count(x => !_thongBaoDaAn.Contains($"HOAN:{x.MaHD}"))
+            : 0;
         CapNhatCanhBaoTon(soTon + soDangGiao + soHoan);
+        if (pop_ThongBao.IsOpen)
+            NapDanhSachThongBao();
     }
 
     public void ChuyenManHinh(UserControl viewMoi, Button? btnActive)
@@ -408,72 +413,341 @@ public partial class MainWindow : Window
         bd_CanhBaoBadge.Visibility = soLuong > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void pop_ThongBao_Opened(object? sender, EventArgs e)
+    {
+        // Disable hit-testing while open so clicking the bell closes via StaysOpen="False" without re-firing Click
+        btn_CanhBaoTon.IsHitTestVisible = false;
+        btn_CanhBaoTon.Background = new SolidColorBrush(Color.FromRgb(219, 234, 254));
+        ico_ChuongThongBao.Fill = (Brush)FindResource("PrimaryBlueBrush");
+    }
+
+    private void pop_ThongBao_Closed(object? sender, EventArgs e)
+    {
+        btn_CanhBaoTon.ClearValue(BackgroundProperty);
+        ico_ChuongThongBao.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "TextSecondaryBrush");
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input,
+            () => btn_CanhBaoTon.IsHitTestVisible = true);
+    }
+
     private void btn_CanhBaoTon_Click(object sender, RoutedEventArgs e)
     {
-        int soTon = KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Count;
-        int soDangGiao = KhoDuLieuChung.SoDonSiDangGiao;
-        int soHoan = SessionContext.IsOwner ? KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Count : 0;
-
-        mnu_CanhBao.Items.Clear();
-
-        if (soTon == 0 && soDangGiao == 0 && soHoan == 0)
+        if (pop_ThongBao.IsOpen)
         {
-            mnu_CanhBao.Items.Add(new MenuItem
+            pop_ThongBao.IsOpen = false;
+            return;
+        }
+
+        NapDanhSachThongBao();
+        pop_ThongBao.IsOpen = true;
+    }
+
+    private void btn_XoaTatCaThongBao_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in KhoDuLieuChung.LayDanhSachCanhBaoTonKho())
+            _thongBaoDaAn.Add($"TON:{item.MaMH}");
+        foreach (var item in KhoDuLieuChung.DsDonSiDangGiao)
+            _thongBaoDaAn.Add($"GIAO:{item.MaHD}");
+        if (SessionContext.IsOwner)
+        {
+            foreach (var item in KhoDuLieuChung.LayDanhSachChoDuyetHoanHang())
+                _thongBaoDaAn.Add($"HOAN:{item.MaHD}");
+        }
+        CapNhatCanhBaoTuKhoChung();
+        NapDanhSachThongBao();
+    }
+
+    private void NapDanhSachThongBao()
+    {
+        pnl_DanhSachThongBao.Children.Clear();
+
+        var dsTon = btn_NavHangHoa.Visibility == Visibility.Visible
+            ? KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Where(x => !_thongBaoDaAn.Contains($"TON:{x.MaMH}")).ToList()
+            : new();
+        var dsGiao = btn_NavDonHang.Visibility == Visibility.Visible
+            ? KhoDuLieuChung.DsDonSiDangGiao.Where(x => !_thongBaoDaAn.Contains($"GIAO:{x.MaHD}")).ToList()
+            : new();
+        var dsHoan = SessionContext.IsOwner && btn_NavDonHang.Visibility == Visibility.Visible
+            ? KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Where(x => !_thongBaoDaAn.Contains($"HOAN:{x.MaHD}")).ToList()
+            : new();
+
+        int tongHien = dsTon.Count + dsGiao.Count + dsHoan.Count;
+        btn_XoaTatCaThongBao.IsEnabled = tongHien > 0;
+
+        if (tongHien == 0)
+        {
+            StackPanel empty = new()
             {
-                Header = "✓ Không có cảnh báo vận hành",
-                IsEnabled = false
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 28, 0, 24)
+            };
+            empty.Children.Add(new TextBlock
+            {
+                Text = "Không có thông báo mới",
+                FontSize = 13.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("TextSecondaryBrush"),
+                HorizontalAlignment = HorizontalAlignment.Center
             });
+
+            if (_thongBaoDaAn.Count > 0)
+            {
+                Button btnKhoiPhuc = new()
+                {
+                    Content = "Hiện lại thông báo đã xoá",
+                    Margin = new Thickness(0, 10, 0, 0),
+                    Height = 28,
+                    Padding = new Thickness(12, 0, 12, 0),
+                    FontSize = 12,
+                    Style = (Style)FindResource("SecondaryButtonStyle"),
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+                btnKhoiPhuc.Click += (_, _) =>
+                {
+                    _thongBaoDaAn.Clear();
+                    CapNhatCanhBaoTuKhoChung();
+                    NapDanhSachThongBao();
+                };
+                empty.Children.Add(btnKhoiPhuc);
+            }
+
+            pnl_DanhSachThongBao.Children.Add(empty);
+            return;
         }
-        else
+
+        if (dsTon.Count > 0)
         {
-            if (soTon > 0 && btn_NavHangHoa.Visibility == Visibility.Visible)
+            ThemTieuDeNhomThongBao("Kho hàng • Sắp hết tồn", "#DC2626");
+            foreach (var ton in dsTon)
             {
-                MenuItem itemTon = new() { Header = $"📦 Mặt hàng sắp hết tồn ({soTon})  →" };
-                itemTon.Click += (_, _) =>
-                {
-                    pnl_NavBar.Visibility = Visibility.Visible;
-                    cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
-                    ChuyenManHinh(LayManHinh(_dsManHinh[btn_NavHangHoa]), btn_NavHangHoa);
-                };
-                mnu_CanhBao.Items.Add(itemTon);
-            }
-
-            if (soDangGiao > 0 && btn_NavDonHang.Visibility == Visibility.Visible)
-            {
-                MenuItem itemGiao = new() { Header = $"🚚 Đơn sỉ chờ nghiệm thu ({soDangGiao})  →" };
-                itemGiao.Click += (_, _) =>
-                {
-                    pnl_NavBar.Visibility = Visibility.Visible;
-                    cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
-                    if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh)
+                string key = $"TON:{ton.MaMH}";
+                ThemTheThongBao(
+                    key,
+                    "Hiện tại",
+                    "M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16",
+                    "#FEE2E2", "#DC2626",
+                    ton.TenSKU,
+                    $"Tồn còn {ton.SoLuongTon:0.###} kg (ngưỡng {ton.NguongTonToiThieu:0.###} kg)",
+                    $"{ton.MaSKU} • {ton.KhoBeMacDinh}",
+                    () =>
                     {
-                        ChuyenManHinh(dh, btn_NavDonHang);
-                        dh.MoTab(1);
-                    }
-                };
-                mnu_CanhBao.Items.Add(itemGiao);
-            }
-
-            if (soHoan > 0 && SessionContext.IsOwner && btn_NavDonHang.Visibility == Visibility.Visible)
-            {
-                MenuItem itemHoan = new() { Header = $"↩ Đơn sỉ chờ duyệt hoàn ({soHoan})  →" };
-                itemHoan.Click += (_, _) =>
-                {
-                    pnl_NavBar.Visibility = Visibility.Visible;
-                    cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
-                    if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh)
-                    {
-                        ChuyenManHinh(dh, btn_NavDonHang);
-                        dh.MoTab(1);
-                    }
-                };
-                mnu_CanhBao.Items.Add(itemHoan);
+                        pop_ThongBao.IsOpen = false;
+                        pnl_NavBar.Visibility = Visibility.Visible;
+                        cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
+                        ChuyenManHinh(LayManHinh(_dsManHinh[btn_NavHangHoa]), btn_NavHangHoa);
+                    });
             }
         }
 
-        mnu_CanhBao.PlacementTarget = btn_CanhBaoTon;
-        mnu_CanhBao.Placement = PlacementMode.Bottom;
-        mnu_CanhBao.IsOpen = true;
+        if (dsGiao.Count > 0)
+        {
+            ThemTieuDeNhomThongBao("Đơn hàng • Chờ nghiệm thu", "#0070F4");
+            foreach (var don in dsGiao)
+            {
+                string key = $"GIAO:{don.MaHD}";
+                ThemTheThongBao(
+                    key,
+                    don.NgayLap.ToString("HH:mm dd/MM"),
+                    "M18,18.5A1.5,1.5 0 0,1 16.5,17A1.5,1.5 0 0,1 18,15.5A1.5,1.5 0 0,1 19.5,17A1.5,1.5 0 0,1 18,18.5M19.5,9.5L21.46,12H17V9.5M6,18.5A1.5,1.5 0 0,1 4.5,17A1.5,1.5 0 0,1 6,15.5A1.5,1.5 0 0,1 7.5,17A1.5,1.5 0 0,1 6,18.5M20,8H17V4H3C1.89,4 1,4.89 1,6V17H3A3,3 0 0,0 6,20A3,3 0 0,0 9,17H15A3,3 0 0,0 18,20A3,3 0 0,0 21,17H23V12L20,8Z",
+                    "#DBEAFE", "#0070F4",
+                    $"{don.SoHoaDon} — {don.TenKH}",
+                    $"Đơn sỉ đang giao • Tổng: {don.TongTien:N0} VNĐ",
+                    "Nhấn để mở danh sách chờ nghiệm thu",
+                    () => MoTabDonHangChoXuLy());
+            }
+        }
+
+        if (dsHoan.Count > 0)
+        {
+            ThemTieuDeNhomThongBao("Đơn hàng • Chờ duyệt hoàn", "#D97706");
+            foreach (var hoan in dsHoan)
+            {
+                string key = $"HOAN:{hoan.MaHD}";
+                ThemTheThongBao(
+                    key,
+                    hoan.NgayGui.ToString("HH:mm dd/MM"),
+                    "M12.5,8C9.85,8 7.45,9 5.6,10.6L2,7V16H11L7.38,12.38C8.77,11.22 10.54,10.5 12.5,10.5C16.04,10.5 19.05,12.81 20.1,16L22.47,15.22C21.08,11.03 17.15,8 12.5,8Z",
+                    "#FEF3C7", "#D97706",
+                    $"{hoan.MaHoaDon} — {hoan.TenKhachHang}",
+                    $"Hoàn {hoan.SoLuongHoanKg:0.###} kg • Giá trị: {hoan.GiaTriDuKien:N0} VNĐ",
+                    hoan.LyDoHoan,
+                    () => MoTabDonHangChoXuLy());
+            }
+        }
+    }
+
+    private void MoTabDonHangChoXuLy()
+    {
+        pop_ThongBao.IsOpen = false;
+        pnl_NavBar.Visibility = Visibility.Visible;
+        cc_MainContent.Margin = new Thickness(16, 14, 16, 14);
+        if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh)
+        {
+            ChuyenManHinh(dh, btn_NavDonHang);
+            dh.MoTab(1);
+        }
+    }
+
+    private void ThemTieuDeNhomThongBao(string tieuDe, string hexDot)
+    {
+        StackPanel header = new()
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(2, pnl_DanhSachThongBao.Children.Count == 0 ? 2 : 10, 2, 6)
+        };
+        header.Children.Add(new Border
+        {
+            Width = 8,
+            Height = 8,
+            CornerRadius = new CornerRadius(4),
+            Background = (Brush)new BrushConverter().ConvertFromString(hexDot)!,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 7, 0)
+        });
+        header.Children.Add(new TextBlock
+        {
+            Text = tieuDe,
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        pnl_DanhSachThongBao.Children.Add(header);
+    }
+
+    private void ThemTheThongBao(
+        string key,
+        string thoiGian,
+        string iconPathData,
+        string iconBgHex,
+        string iconFgHex,
+        string tieuDe,
+        string noiDung,
+        string phuDe,
+        Action onClick)
+    {
+        Brush normalBg = new SolidColorBrush(Color.FromRgb(248, 250, 252));
+        Brush hoverBg = new SolidColorBrush(Color.FromRgb(239, 246, 255));
+
+        Border card = new()
+        {
+            Background = normalBg,
+            BorderBrush = (Brush)FindResource("BorderLightBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(12, 9, 10, 10),
+            Margin = new Thickness(0, 0, 0, 8),
+            Cursor = Cursors.Hand
+        };
+        card.MouseEnter += (_, _) => card.Background = hoverBg;
+        card.MouseLeave += (_, _) => card.Background = normalBg;
+
+        StackPanel body = new();
+
+        DockPanel topRow = new() { LastChildFill = false, Margin = new Thickness(0, 0, 0, 6) };
+        topRow.Children.Add(new TextBlock
+        {
+            Text = thoiGian,
+            FontSize = 11,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+
+        Button btnClose = new()
+        {
+            Content = "✕",
+            Width = 22,
+            Height = 22,
+            FontSize = 11,
+            Padding = new Thickness(0),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            Cursor = Cursors.Hand,
+            ToolTip = "Ẩn thông báo này"
+        };
+        DockPanel.SetDock(btnClose, Dock.Right);
+        btnClose.Click += (_, e) =>
+        {
+            e.Handled = true;
+            _thongBaoDaAn.Add(key);
+            CapNhatCanhBaoTuKhoChung();
+            NapDanhSachThongBao();
+        };
+        topRow.Children.Add(btnClose);
+        body.Children.Add(topRow);
+
+        Grid contentRow = new();
+        contentRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        contentRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        Border iconBadge = new()
+        {
+            Width = 34,
+            Height = 34,
+            CornerRadius = new CornerRadius(8),
+            Background = (Brush)new BrushConverter().ConvertFromString(iconBgHex)!,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 1, 10, 0),
+            Child = new System.Windows.Shapes.Path
+            {
+                Width = 17,
+                Height = 17,
+                Stretch = Stretch.Uniform,
+                Fill = (Brush)new BrushConverter().ConvertFromString(iconFgHex)!,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Data = Geometry.Parse(iconPathData)
+            }
+        };
+        Grid.SetColumn(iconBadge, 0);
+        contentRow.Children.Add(iconBadge);
+
+        StackPanel textCol = new();
+        textCol.Children.Add(new TextBlock
+        {
+            Text = tieuDe,
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextPrimaryBrush"),
+            TextWrapping = TextWrapping.Wrap
+        });
+        textCol.Children.Add(new TextBlock
+        {
+            Text = noiDung,
+            FontSize = 12,
+            Foreground = (Brush)FindResource("TextPrimaryBrush"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 2, 0, 0)
+        });
+        textCol.Children.Add(new TextBlock
+        {
+            Text = phuDe,
+            FontSize = 11,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 3, 0, 0)
+        });
+        Grid.SetColumn(textCol, 1);
+        contentRow.Children.Add(textCol);
+
+        body.Children.Add(contentRow);
+        card.Child = body;
+
+        card.MouseLeftButtonUp += (_, e) =>
+        {
+            if (e.OriginalSource is DependencyObject dep)
+            {
+                DependencyObject? cur = dep;
+                while (cur is not null)
+                {
+                    if (cur == btnClose) return;
+                    cur = VisualTreeHelper.GetParent(cur);
+                }
+            }
+            onClick();
+        };
+
+        pnl_DanhSachThongBao.Children.Add(card);
     }
 
     private void btn_HoTro_Click(object sender, RoutedEventArgs e)

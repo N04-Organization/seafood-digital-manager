@@ -108,16 +108,6 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="Biên lãi"
-                                            Binding="{Binding BienLaiLeHienThi}"
-                                            HeaderStyle="{StaticResource CenterHeaderStyle}"
-                                            Width="72">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="HorizontalAlignment" Value="Center" />
-                                </Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
                         <DataGridTextColumn Header="Người sửa"
                                             Binding="{Binding NguoiCapNhat}"
                                             Width="92" />
