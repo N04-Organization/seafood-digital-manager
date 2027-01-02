@@ -50,6 +50,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChiTietHoaDon_MaMH' A
         ON dbo.ChiTietHoaDon(MaMH)
         INCLUDE (MaHD, SoLuongThucNhan, DonGiaBan, LoaiGiaApDung, GiaVonLucBan, ThanhTienThucTe);
 
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_HoaDon_NgayLap' AND object_id = OBJECT_ID(N'dbo.HoaDon'))
+    CREATE NONCLUSTERED INDEX IX_HoaDon_NgayLap
+        ON dbo.HoaDon(NgayLap DESC)
+        INCLUDE (SoHoaDon, MaKH, LoaiDon, TongTien, DaThanhToan, ConNo, TrangThai);
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_XuLyHangHoan_MaCTHD' AND object_id = OBJECT_ID(N'dbo.XuLyHangHoan'))
     CREATE NONCLUSTERED INDEX IX_XuLyHangHoan_MaCTHD
         ON dbo.XuLyHangHoan(MaCTHD) INCLUDE (SoLuong, HuongXuLy, MaMHDich, GiaTriThietHai, NgayXuLy);
@@ -67,6 +72,12 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PhieuThu_KH_Ngay' AND
     CREATE NONCLUSTERED INDEX IX_PhieuThu_KH_Ngay
         ON dbo.PhieuThu(MaKH, NgayThu DESC) INCLUDE (MaHD, SoTien, HinhThucTT, TrangThai);
 
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PhieuThu_NgayThu_HieuLuc' AND object_id = OBJECT_ID(N'dbo.PhieuThu'))
+    CREATE NONCLUSTERED INDEX IX_PhieuThu_NgayThu_HieuLuc
+        ON dbo.PhieuThu(NgayThu DESC)
+        INCLUDE (MaKH, MaHD, SoTien, HinhThucTT, DaXacNhanSaoKe)
+        WHERE TrangThai = 1;
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PhieuThu_VietQR_ChuaDoiSoat' AND object_id = OBJECT_ID(N'dbo.PhieuThu'))
     CREATE NONCLUSTERED INDEX IX_PhieuThu_VietQR_ChuaDoiSoat
         ON dbo.PhieuThu(NgayThu DESC)
@@ -80,6 +91,12 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PhieuChi_NCC_Ngay' AN
     CREATE NONCLUSTERED INDEX IX_PhieuChi_NCC_Ngay
         ON dbo.PhieuChi(MaNCC, NgayChi DESC) INCLUDE (MaPTM, SoTien, HinhThucTT, TrangThai);
 
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PhieuChi_NgayChi_HieuLuc' AND object_id = OBJECT_ID(N'dbo.PhieuChi'))
+    CREATE NONCLUSTERED INDEX IX_PhieuChi_NgayChi_HieuLuc
+        ON dbo.PhieuChi(NgayChi DESC)
+        INCLUDE (MaNCC, MaPTM, SoTien, HinhThucTT)
+        WHERE TrangThai = 1;
+
 -- Sổ cái Thẻ kho & Sổ công nợ (Tối ưu cả đối soát theo kỳ lẫn kiểm toán chuỗi LAG)
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_TheKho_MH_MaTK' AND object_id = OBJECT_ID(N'dbo.TheKho'))
     CREATE NONCLUSTERED INDEX IX_TheKho_MH_MaTK
@@ -89,22 +106,26 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_TheKho_MH_MaTK' AND o
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SoCongNo_KH_Ngay_MaSCN' AND object_id = OBJECT_ID(N'dbo.SoCongNo'))
     CREATE NONCLUSTERED INDEX IX_SoCongNo_KH_Ngay_MaSCN
         ON dbo.SoCongNo(MaKH, NgayGhiNhan DESC, MaSCN DESC)
-        INCLUDE (LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau);
+        INCLUDE (LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau)
+        WHERE MaKH IS NOT NULL;
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SoCongNo_KH_MaSCN' AND object_id = OBJECT_ID(N'dbo.SoCongNo'))
     CREATE NONCLUSTERED INDEX IX_SoCongNo_KH_MaSCN
         ON dbo.SoCongNo(MaKH, MaSCN DESC)
-        INCLUDE (DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau);
+        INCLUDE (DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau)
+        WHERE MaKH IS NOT NULL;
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SoCongNo_NCC_Ngay_MaSCN' AND object_id = OBJECT_ID(N'dbo.SoCongNo'))
     CREATE NONCLUSTERED INDEX IX_SoCongNo_NCC_Ngay_MaSCN
         ON dbo.SoCongNo(MaNCC, NgayGhiNhan DESC, MaSCN DESC)
-        INCLUDE (LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau);
+        INCLUDE (LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau)
+        WHERE MaNCC IS NOT NULL;
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SoCongNo_NCC_MaSCN' AND object_id = OBJECT_ID(N'dbo.SoCongNo'))
     CREATE NONCLUSTERED INDEX IX_SoCongNo_NCC_MaSCN
         ON dbo.SoCongNo(MaNCC, MaSCN DESC)
-        INCLUDE (DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau);
+        INCLUDE (DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau)
+        WHERE MaNCC IS NOT NULL;
 
 IF OBJECT_ID(N'dbo.NhatKyHeThong', N'U') IS NOT NULL
    AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_NhatKyHeThong_ThoiGian_PhanHe' AND object_id = OBJECT_ID(N'dbo.NhatKyHeThong'))

@@ -1,13 +1,3 @@
-/* TODO - Vấn đề 4 (Để test phá lỗi ở Lab 05 rồi mới vá):
-   1. Test usp_NghiemThuDonSi:
-      - Truyền trùng 2 dòng cùng MaCTHD -> xem SQL tự chọn cập nhật số nào.
-      - Hóa đơn có 2 món nhưng chỉ truyền 1 món -> xem món bị thiếu có tự hiểu là giao đủ không.
-      - Truyền SoLuongThucNhan âm hoặc lớn hơn số xuất -> xem lỗi SQL báo ra có khó hiểu không.
-   2. Test usp_DuyetHoanHangDonSi_ChuSoHuu:
-      - Chọn HuongXuLy = 2 nhưng MaMHDich = đúng MaMH gốc -> xem tồn kho và thiệt hại có bị vô lý không.
-      - Truyền SoLuong <= 0 hoặc HuongXuLy = 9 -> xem hệ thống chặn ở đâu.
-*/
-
 USE QuanLyThuyHaiSan;
 GO
 
@@ -90,6 +80,7 @@ GRANT SELECT ON dbo.PhieuThu            TO role_Owner;
 GRANT SELECT ON dbo.PhieuChi            TO role_Owner;
 GRANT SELECT ON dbo.TheKho              TO role_Owner;
 GRANT SELECT ON dbo.SoCongNo            TO role_Owner;
+GRANT SELECT ON dbo.NhatKyHeThong       TO role_Owner;
 
 GRANT EXECUTE ON TYPE::dbo.UDT_ChiTietThuMua    TO role_Owner;
 GRANT EXECUTE ON TYPE::dbo.UDT_ChiTietBanHang   TO role_Owner;

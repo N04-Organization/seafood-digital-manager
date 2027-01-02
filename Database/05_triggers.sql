@@ -115,6 +115,20 @@ BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 50210, N'Không được sửa số tiền hoặc thông tin gốc của Phiếu thu đã lưu.', 1;
     END
+    
+    IF EXISTS (
+        SELECT 1 FROM deleted d INNER JOIN inserted i ON d.MaPT = i.MaPT
+        WHERE d.DaXacNhanSaoKe = 1
+          AND (
+              i.DaXacNhanSaoKe = 0
+              OR ISNULL(d.NguoiXacNhanSaoKe, -1) <> ISNULL(i.NguoiXacNhanSaoKe, -1)
+              OR ISNULL(d.NgayXacNhanSaoKe, '1900-01-01') <> ISNULL(i.NgayXacNhanSaoKe, '1900-01-01')
+          )
+    )
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 50223, N'Phiếu thu đã xác nhận sao kê không được gỡ ngược hoặc sửa dấu vết xác nhận.', 1;
+    END
 END;
 GO
 

@@ -424,3 +424,8 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+
+# Local per-machine API config & macOS metadata
+Api/appsettings.Local.json
+.DS_Store
