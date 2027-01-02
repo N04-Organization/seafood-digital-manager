@@ -72,7 +72,6 @@ public partial class winHoaDonThanhToan : Window
             _laGhiNo = false;
             HinhThucTTChon = PaymentMethods.VietQR;
             _chungTu.PhuongThucTT = "Chuyển khoản";
-            _chungTu.TrangThai = "Hoàn tất";
             _chungTu.TienKhachDua = _chungTu.TongTien;
             _chungTu.TienThua = 0m;
         }
@@ -82,7 +81,6 @@ public partial class winHoaDonThanhToan : Window
             _laGhiNo = true;
             HinhThucTTChon = PaymentMethods.GhiNo;
             _chungTu.PhuongThucTT = "Ghi nợ";
-            _chungTu.TrangThai = "Hoàn tất";
             _chungTu.TienKhachDua = 0m;
             _chungTu.TienThua = 0m;
         }
@@ -92,7 +90,6 @@ public partial class winHoaDonThanhToan : Window
             _laGhiNo = false;
             HinhThucTTChon = PaymentMethods.TienMat;
             _chungTu.PhuongThucTT = "Tiền mặt";
-            _chungTu.TrangThai = "Hoàn tất";
             if (_chungTu.TienKhachDua <= 0m)
                 _chungTu.TienKhachDua = _chungTu.TongTien;
         }
@@ -242,8 +239,8 @@ public partial class winHoaDonThanhToan : Window
 
         if (choLuu)
         {
-            lbl_KhSoHoaDon.Text = "KH - Số HĐ: (Tự sinh khi lưu hóa đơn)";
-            lbl_NoiDungCK.Text = "(Tự sinh theo số hóa đơn thật)";
+            lbl_KhSoHoaDon.Text = "KH - Số HĐ: PSKT";
+            lbl_NoiDungCK.Text = "PSKT";
             pnl_KhoiVietQr.Visibility = Visibility.Collapsed;
             btn_InChungTu.IsEnabled = false;
             btn_InChungTu.ToolTip = "Hãy nhấn lưu hóa đơn trước để cấp số hóa đơn thật và mã QR chuyển khoản.";

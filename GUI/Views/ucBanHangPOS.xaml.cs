@@ -146,9 +146,11 @@ public partial class ucBanHangPOS : UserControl
             : KhoDuLieuChung.DsKhachHang
                 .Where(k => k.TrangThai && k.LoaiKhachHang == CustomerTypes.KhachLe)
                 .OrderByDescending(k => k.LaMacDinh)
+                .Take(1)
                 .ToList();
 
         int? maKhCu = _hoaDonHienTai?.MaKH;
+        cbo_KhachHang.IsEditable = _cheDoBanSi;
         cbo_KhachHang.ItemsSource = dsKh;
 
         KhachHangDto? chon = maKhCu.HasValue
@@ -157,6 +159,7 @@ public partial class ucBanHangPOS : UserControl
         chon ??= dsKh.FirstOrDefault(x => x.LaMacDinh) ?? dsKh.FirstOrDefault();
 
         cbo_KhachHang.SelectedItem = chon;
+        cbo_KhachHang.Text = chon?.TenKH ?? string.Empty;
         if (_hoaDonHienTai is not null && chon is not null)
         {
             _hoaDonHienTai.MaKH = chon.MaKH;
@@ -456,17 +459,14 @@ public partial class ucBanHangPOS : UserControl
         if (laXuatDiGiao)
         {
             btn_ThanhToan.Content = "XUẤT GIAO SỈ";
-            lbl_GhiChuCheDo.Text = "Áp giá sỉ ngay từ kg đầu. Trạng thái Đang giao (chờ nghiệm thu thực nhận).";
         }
         else if (_cheDoBanSi)
         {
             btn_ThanhToan.Content = "THANH TOÁN TẠI QUẦY";
-            lbl_GhiChuCheDo.Text = "Áp giá sỉ đại lý/nhà hàng, hoàn tất ngay (chọn Tiền mặt / Chuyển khoản / Ghi nợ trên hóa đơn).";
         }
         else
         {
             btn_ThanhToan.Content = "THANH TOÁN";
-            lbl_GhiChuCheDo.Text = "Áp giá bán lẻ niêm yết, thanh toán đủ 100% tại quầy.";
         }
     }
 
@@ -719,11 +719,59 @@ public partial class ucBanHangPOS : UserControl
             return;
         }
 
-        if (cbo_KhachHang.SelectedItem is not KhachHangDto khChon)
+        KhachHangDto? khChon = cbo_KhachHang.SelectedItem as KhachHangDto;
+        if (_cheDoBanSi)
+        {
+            string tenNhap = cbo_KhachHang.Text.Trim();
+            if (!string.IsNullOrEmpty(tenNhap)
+                && (khChon is null || !string.Equals(khChon.TenKH, tenNhap, StringComparison.OrdinalIgnoreCase)))
+            {
+                khChon = KhoDuLieuChung.DsKhachHang.FirstOrDefault(k =>
+                    k.TrangThai
+                    && (k.LoaiKhachHang == CustomerTypes.DaiLy || k.LoaiKhachHang == CustomerTypes.NhaHang)
+                    && string.Equals(k.TenKH, tenNhap, StringComparison.OrdinalIgnoreCase));
+
+                if (khChon is null)
+                {
+                    if (!SessionContext.IsOwner)
+                    {
+                        MessageBox.Show(
+                            "Nhân viên chỉ được chọn khách sỉ có sẵn. Việc thêm Đại lý / Nhà hàng mới thuộc quyền Chủ sở hữu.",
+                            "Không đủ quyền",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Warning);
+                        return;
+                    }
+
+                    try
+                    {
+                        CreatedIdResponse createdKh = await ApiClient.Instance.SaveCustomerAsync(
+                            new SaveKhachHangRequest(null, tenNhap, CustomerTypes.DaiLy, null, null, true));
+                        await KhoDuLieuChung.NapTuApiAsync();
+                        khChon = KhoDuLieuChung.DsKhachHang.FirstOrDefault(k => k.MaKH == createdKh.Id);
+                        if (khChon is not null)
+                        {
+                            _hoaDonHienTai.MaKH = khChon.MaKH;
+                            _hoaDonHienTai.KhachHang = khChon.TenKH;
+                            _dangDongBoUI = true;
+                            try { NapDanhSachKhachHangTheoCheDo(); }
+                            finally { _dangDongBoUI = false; }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message, "Không thể thêm khách sỉ mới", MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
+                }
+            }
+        }
+
+        if (khChon is null)
         {
             MessageBox.Show(
                 _cheDoBanSi
-                    ? "Chưa có Đại lý / Nhà hàng nào được chọn. Vui lòng báo Chủ sở hữu tạo khách sỉ trước."
+                    ? "Chưa có Đại lý / Nhà hàng nào được chọn. Vui lòng chọn hoặc nhập tên khách sỉ."
                     : "Chưa tìm thấy thông tin Khách lẻ mặc định.",
                 "Thiếu khách hàng",
                 MessageBoxButton.OK,
@@ -772,8 +820,8 @@ public partial class ucBanHangPOS : UserControl
         ChungTuGanNhatDTO chungTu = new()
         {
             MaChungTu = "HD-CHO-LUU",
-            LoaiChungTu = !giaoNgayTaiQuay ? "Phiếu giao hàng sỉ (A4/A5)" : (_cheDoBanSi ? "Hóa đơn bán sỉ tại quầy" : "Hóa đơn bán lẻ"),
-            TrangThai = !giaoNgayTaiQuay ? "Đang giao (chờ nghiệm thu thực nhận)" : "Hoàn tất (thanh toán 100%)",
+            LoaiChungTu = !giaoNgayTaiQuay ? "Phiếu giao hàng sỉ" : (_cheDoBanSi ? "Hóa đơn bán sỉ" : "Hóa đơn bán lẻ"),
+            TrangThai = !giaoNgayTaiQuay ? "Đang giao (chờ nghiệm thu thực nhận)" : "",
             KhachHang = khChon.TenKH,
             PhuongThucTT = phuongThucMacDinh,
             ThoiGian = DateTime.Now,
