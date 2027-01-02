@@ -183,8 +183,6 @@ public partial class ucDonHang : UserControl
         IEnumerable<HoaDonPendingRowView> q = _dsChoXuLyGoc.Where(x => x.TrangThai == _locTrangThaiChoXuLy);
 
         bool laCheDoDuyetHoan = SessionContext.IsOwner && _locTrangThaiChoXuLy == 2;
-        col_ChoSlHoan.Visibility = laCheDoDuyetHoan ? Visibility.Visible : Visibility.Collapsed;
-        col_ChoLyDoTraLai.Visibility = laCheDoDuyetHoan ? Visibility.Collapsed : Visibility.Visible;
 
         List<HoaDonPendingRowView> ds = q.OrderByDescending(x => x.TrangThai).ThenByDescending(x => x.NgayLap).ToList();
         dg_ChoXuLy.ItemsSource = ds;
@@ -461,11 +459,22 @@ public partial class ucDonHang : UserControl
         }
     }
 
+    private void CapNhatLichSuHoan(IReadOnlyList<LichSuNghiemThuDto>? lichSu)
+    {
+        List<LichSuNghiemThuRowView> rows = (lichSu ?? Array.Empty<LichSuNghiemThuDto>())
+            .Select(x => new LichSuNghiemThuRowView(x))
+            .ToList();
+        ic_LichSuHoan.ItemsSource = rows;
+        lbl_SoLanLichSu.Text = $"{rows.Count} lần";
+        lbl_TrongLichSuHoan.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     // --- TAB 2: ĐƠN SỈ CHỜ XỬ LÝ (Gộp Nghiệm thu & Duyệt hoàn theo trạng thái) ---
     private async void dg_ChoXuLy_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         _dsChiTietNghiemThu.Clear();
         dg_ChiTietHoan.ItemsSource = null;
+        CapNhatLichSuHoan(null);
 
         if (dg_ChoXuLy.SelectedItem is not HoaDonPendingRowView don)
         {
@@ -485,7 +494,7 @@ public partial class ucDonHang : UserControl
         if (laChoDuyetHoan)
         {
             lbl_TieuDeChiTietCho.Text = "Hàng hoàn chờ thẩm định";
-            lbl_TomTatNghiemThu.Text = $"Tiền thực nhận: {don.TongTienHienThi}";
+            lbl_TomTatNghiemThu.Text = string.Empty;
             lbl_LyDoHoanNhanVien.Text = "Đang tải lý do hao hụt từ nhân viên...";
             btn_DuyetHoanHang.IsEnabled = true;
             btn_TuChoiNghiemThu.IsEnabled = true;
@@ -494,6 +503,7 @@ public partial class ucDonHang : UserControl
                 HoaDonDetailDto detail = await ApiClient.Instance.GetOrderDetailAsync(don.MaHD);
                 if (!ReferenceEquals(dg_ChoXuLy.SelectedItem, don)) return;
                 dg_ChiTietHoan.ItemsSource = detail.ChiTiet.Select(c => new ChiTietHoaDonRowView(c)).ToList();
+                CapNhatLichSuHoan(detail.LichSuNghiemThu);
 
                 LichSuNghiemThuDto? lanMoiNhat = detail.LichSuNghiemThu
                     .FirstOrDefault(x => x.HanhDong == "NGHIEM_THU");
@@ -526,6 +536,7 @@ public partial class ucDonHang : UserControl
             {
                 _dsChiTietNghiemThu.Add(new NghiemThuLineItem(ct));
             }
+            CapNhatLichSuHoan(detail.LichSuNghiemThu);
             btn_XacNhanNghiemThu.IsEnabled = _dsChiTietNghiemThu.Count > 0;
             CapNhatTongNghiemThu();
         }
@@ -541,6 +552,22 @@ public partial class ucDonHang : UserControl
         if (SessionContext.IsOwner && dg_ChoXuLy.SelectedItem is HoaDonPendingRowView { TrangThai: 2 })
         {
             await MoPopupDuyetHoanAsync();
+        }
+    }
+
+    private void txt_SlThucNhan_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is TextBox tb)
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => tb.CaretIndex = tb.Text.Length);
+    }
+
+    private void txt_SlThucNhan_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is TextBox tb && !tb.IsKeyboardFocusWithin)
+        {
+            tb.Focus();
+            tb.CaretIndex = tb.Text.Length;
+            e.Handled = true;
         }
     }
 
@@ -759,7 +786,7 @@ public partial class ucDonHang : UserControl
                 .Where(m => m.DangKinhDoanh && m.GiaNhapGanNhat > 0m)
                 .ToList();
 
-            winThamDinhHoanHang popup = new(dtoPopup, dongHoan, dsMaThanhLy) { Owner = Window.GetWindow(this) };
+            winThamDinhHoanHang popup = new(dtoPopup, dongHoan, dsMaThanhLy, choPhepTuChoiTrongPopup: false) { Owner = Window.GetWindow(this) };
             if (popup.ShowDialog() != true) return;
 
             if (popup.LaTuChoiNghiemThu)
@@ -1598,4 +1625,40 @@ public sealed class NghiemThuLineItem : INotifyPropertyChanged
 
     private void OnPropertyChanged(string propName) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propName));
+}
+
+public sealed class LichSuNghiemThuRowView
+{
+    private static readonly Brush NtBg = new SolidColorBrush(Color.FromRgb(219, 234, 254));
+    private static readonly Brush NtFg = new SolidColorBrush(Color.FromRgb(29, 78, 216));
+    private static readonly Brush TcBg = new SolidColorBrush(Color.FromRgb(254, 226, 226));
+    private static readonly Brush TcFg = new SolidColorBrush(Color.FromRgb(185, 28, 28));
+    private static readonly Brush DhBg = new SolidColorBrush(Color.FromRgb(220, 252, 231));
+    private static readonly Brush DhFg = new SolidColorBrush(Color.FromRgb(21, 128, 61));
+
+    public string HanhDongHienThi { get; }
+    public Brush HanhDongBg { get; }
+    public Brush HanhDongFg { get; }
+    public string ThoiGianHienThi { get; }
+    public string NguoiVaSoLuongHienThi { get; }
+    public string GhiChuHienThi { get; }
+    public Visibility CoGhiChu { get; }
+
+    public LichSuNghiemThuRowView(LichSuNghiemThuDto dto)
+    {
+        (string ten, Brush bg, Brush fg) = dto.HanhDong switch
+        {
+            "TU_CHOI" => ($"Lần #{dto.LanThu} • Từ chối", TcBg, TcFg),
+            "DUYET_HOAN" => ($"Lần #{dto.LanThu} • Đã duyệt hoàn", DhBg, DhFg),
+            _ => ($"Lần #{dto.LanThu} • Nghiệm thu", NtBg, NtFg)
+        };
+        HanhDongHienThi = ten;
+        HanhDongBg = bg;
+        HanhDongFg = fg;
+        ThoiGianHienThi = dto.ThoiGian.ToString("dd/MM HH:mm");
+        string nguoi = string.IsNullOrWhiteSpace(dto.TenNguoiThucHien) ? "Nhân viên" : dto.TenNguoiThucHien;
+        NguoiVaSoLuongHienThi = $"{nguoi} • Nhận {dto.TongKgThucNhan:0.###} kg / Hoàn {dto.TongKgHoan:0.###} kg";
+        GhiChuHienThi = string.IsNullOrWhiteSpace(dto.GhiChu) ? string.Empty : $"Lý do: {dto.GhiChu.Trim()}";
+        CoGhiChu = string.IsNullOrWhiteSpace(dto.GhiChu) ? Visibility.Collapsed : Visibility.Visible;
+    }
 }

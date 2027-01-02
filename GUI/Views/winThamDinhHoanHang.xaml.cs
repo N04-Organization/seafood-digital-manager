@@ -21,17 +21,24 @@ public partial class winThamDinhHoanHang : Window
     public winThamDinhHoanHang(
         ChoDuyetHoanHangDTO donHoan,
         IReadOnlyList<ChiTietHoaDonDto> dongHoan,
-        IEnumerable<MatHangDTO>? dsMaThanhLy = null)
+        IEnumerable<MatHangDTO>? dsMaThanhLy = null,
+        bool choPhepTuChoiTrongPopup = true)
     {
         InitializeComponent();
+
+        btn_TuChoiNghiemThu.Visibility = choPhepTuChoiTrongPopup ? Visibility.Visible : Visibility.Collapsed;
+        lbl_GhiChuThamDinh.Text = choPhepTuChoiTrongPopup
+            ? "Ghi chú thẩm định / Lý do từ chối nghiệm thu:"
+            : "Ghi chú thẩm định:";
 
         lbl_ThongTinHoaDon.Text = $"{donHoan.MaHoaDon} • {donHoan.TenKhachHang} ({donHoan.SoLuongHoanHienThi})";
         lbl_ChiTietSanPham.Text = $"Tổng thực nhận: {donHoan.GiaTriDuKien:N0} VNĐ • Số mặt hàng hoàn: {dongHoan.Count}";
         lbl_LyDoHoan.Text = donHoan.LyDoHoan;
 
+        // Chỉ hiển thị mặt hàng phân loại Thanh lý (loại bỏ hàng Tươi sống)
         _dsMaThanhLy = (dsMaThanhLy ?? Array.Empty<MatHangDTO>())
-            .OrderByDescending(m => m.LaHangThanhLy)
-            .ThenBy(m => m.MaSKU)
+            .Where(m => m.LaHangThanhLy)
+            .OrderBy(m => m.MaSKU)
             .ToList();
 
         int? maDichMacDinh = _dsMaThanhLy.FirstOrDefault()?.MaMH;
@@ -51,23 +58,6 @@ public partial class winThamDinhHoanHang : Window
             }
         };
     }
-
-    private void ApNhanhHuong(byte huong)
-    {
-        int? maDichMacDinh = _dsMaThanhLy.FirstOrDefault()?.MaMH;
-        foreach (DongThamDinhHoanVM row in _dsDongHoan)
-        {
-            row.HuongXuLy = huong;
-            if (huong == 2 && !row.MaMHDich.HasValue)
-            {
-                row.MaMHDich = maDichMacDinh;
-            }
-        }
-    }
-
-    private void btn_ApNhanhTaiNhap_Click(object sender, RoutedEventArgs e) => ApNhanhHuong(1);
-    private void btn_ApNhanhThanhLy_Click(object sender, RoutedEventArgs e) => ApNhanhHuong(2);
-    private void btn_ApNhanhXuatHuy_Click(object sender, RoutedEventArgs e) => ApNhanhHuong(3);
 
     private void btn_XacNhanThamDinh_Click(object sender, RoutedEventArgs e)
     {
@@ -141,6 +131,7 @@ public sealed class DongThamDinhHoanVM : INotifyPropertyChanged
 
     private byte _huongXuLy = 1;
     private int? _maMHDich;
+    private readonly int? _maDichMacDinh;
 
     public long MaCTHD { get; }
     public string TenMH { get; }
@@ -156,12 +147,15 @@ public sealed class DongThamDinhHoanVM : INotifyPropertyChanged
         {
             if (_huongXuLy == value) return;
             _huongXuLy = value;
+            MaMHDich = _huongXuLy == 2 ? (_maMHDich ?? _maDichMacDinh) : null;
             OnPropertyChanged();
             OnPropertyChanged(nameof(LaHaCapThanhLy));
+            OnPropertyChanged(nameof(HienChonThanhLy));
         }
     }
 
     public bool LaHaCapThanhLy => _huongXuLy == 2;
+    public Visibility HienChonThanhLy => _huongXuLy == 2 ? Visibility.Visible : Visibility.Collapsed;
 
     public int? MaMHDich
     {
@@ -180,7 +174,8 @@ public sealed class DongThamDinhHoanVM : INotifyPropertyChanged
         TenMH = ct.TenMH;
         SoLuongHoan = ct.SoLuongHoan;
         DsMaThanhLy = dsMaThanhLy;
-        _maMHDich = maDichMacDinh;
+        _maDichMacDinh = maDichMacDinh;
+        _maMHDich = null;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
