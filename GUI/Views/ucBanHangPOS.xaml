@@ -3,722 +3,1417 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FontFamily="{StaticResource AppFontFamily}"
              FontSize="12.5"
-             Background="{StaticResource WorkspaceBgBrush}"
+             Background="{DynamicResource PosWorkspaceBgBrush}"
              PreviewKeyDown="UserControl_PreviewKeyDown">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../Styles/PosThemeTet.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="48" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Thanh Top xanh dương (#0070F4): không nút quét mã vạch, cụm phải chỉ giữ btn_InLai và btn_QuayLaiQuanLy -->
-        <Border Grid.Row="0"
-                Background="{StaticResource PrimaryBlueBrush}"
-                Padding="12,0">
-            <DockPanel LastChildFill="True">
-                <!-- Cụm tiện ích bên phải: chỉ 2 nút -->
-                <StackPanel DockPanel.Dock="Right"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center">
-                    <Button x:Name="btn_InLai"
-                            Content="In lại"
-                            Style="{StaticResource PosTopIconButtonStyle}"
-                            ToolTip="In lại chứng từ gần nhất"
-                            Click="btn_InLai_Click" />
-                    <Button x:Name="btn_QuayLaiQuanLy"
-                            Content="← Quay lại quản lý"
-                            Style="{StaticResource PosTopIconButtonStyle}"
-                            Margin="6,0,0,0"
-                            ToolTip="Quay lại giao diện quản lý (Esc)"
-                            Click="btn_QuayLaiQuanLy_Click" />
-                </StackPanel>
-
-                <!-- Cụm tìm hàng + kg mặc định + tab hóa đơn tạm -->
-                <StackPanel Orientation="Horizontal"
-                            VerticalAlignment="Center">
-                    <!-- Ô tìm kiếm hàng hóa (F3) -->
-                    <Border Width="290"
-                            Height="34"
-                            Background="{StaticResource SurfaceWhiteBrush}"
-                            CornerRadius="6"
-                            Padding="10,0">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Path Grid.Column="0"
-                                  Width="14" Height="14"
-                                  Stretch="Uniform"
-                                  Fill="{StaticResource TextSecondaryBrush}"
-                                  VerticalAlignment="Center"
-                                  Margin="0,0,8,0"
-                                  Data="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z" />
-                            <Grid Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock x:Name="lbl_PlaceholderTimHang"
-                                           Text="Tìm hàng hóa (F3)"
-                                           Foreground="#94A3B8"
-                                           FontSize="13"
-                                           IsHitTestVisible="False"
-                                           VerticalAlignment="Center" />
-                                <TextBox x:Name="txt_TimHangHoa"
-                                         BorderThickness="0"
-                                         Background="Transparent"
-                                         FontSize="13"
-                                         Foreground="{StaticResource TextPrimaryBrush}"
-                                         VerticalContentAlignment="Center"
-                                         TextChanged="txt_TimHangHoa_TextChanged"
-                                         KeyDown="txt_TimHangHoa_KeyDown" />
-                            </Grid>
-                        </Grid>
-                    </Border>
-
-                    <!-- Ô nhập số kg mặc định (không có nút mã vạch bên cạnh) -->
-                    <Border Width="88"
-                            Height="34"
-                            Margin="8,0,0,0"
-                            Background="{StaticResource SurfaceWhiteBrush}"
-                            CornerRadius="6"
-                            Padding="8,0"
-                            ToolTip="Số kg mặc định mỗi lần chọn mặt hàng (hỗ trợ số lẻ như 0.5, 1.5 kg)">
-                        <DockPanel VerticalAlignment="Center">
-                            <TextBlock DockPanel.Dock="Right"
-                                       Text="kg"
-                                       FontSize="12"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="4,0,0,0" />
-                            <TextBox x:Name="txt_SoLuongMacDinh"
-                                     Text="1.0"
-                                     BorderThickness="0"
-                                     Background="Transparent"
-                                     FontSize="13"
-                                     FontWeight="SemiBold"
-                                     HorizontalContentAlignment="Right"
-                                     VerticalContentAlignment="Center"
-                                     Loaded="txt_SoLuongDecimal_Loaded"
-                                     PreviewTextInput="txt_SoLuongDecimal_PreviewTextInput"
-                                     LostFocus="txt_SoLuongMacDinh_LostFocus" />
-                        </DockPanel>
-                    </Border>
-
-                    <!-- Danh sách tab hóa đơn tạm -->
-                    <StackPanel x:Name="pnl_TabHoaDon"
-                                Orientation="Horizontal"
-                                Margin="12,0,0,0"
-                                VerticalAlignment="Center" />
-
-                    <Button x:Name="btn_ThemHoaDon"
-                            Content="+"
-                            Width="28"
-                            Height="28"
-                            Margin="6,0,0,0"
-                            FontSize="15"
-                            FontWeight="Bold"
-                            Foreground="{StaticResource SurfaceWhiteBrush}"
-                            Background="#26FFFFFF"
-                            BorderThickness="0"
-                            Cursor="Hand"
-                            ToolTip="Tạo hóa đơn tạm mới (F8)"
-                            Click="btn_ThemHoaDon_Click">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd"
-                                        Background="{TemplateBinding Background}"
-                                        CornerRadius="14">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Background" Value="#40FFFFFF" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
-        <!-- Vùng làm việc 2 cột -->
-        <Grid Grid.Row="1" Margin="10,10,10,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.35*" />
-                <ColumnDefinition Width="10" />
-                <ColumnDefinition Width="1*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="44" />
-            </Grid.RowDefinitions>
-
-            <!-- Cột trái, Hàng 0: Danh sách thẻ giỏ hàng + thanh tổng tiền -->
-            <Grid Grid.Column="0" Grid.Row="0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,2,0">
-                        <ItemsControl x:Name="ic_GioHang">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{StaticResource SurfaceWhiteBrush}"
-                                            BorderBrush="{StaticResource BorderLightBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Padding="12,10"
-                                            Margin="0,0,0,8">
-                                        <Grid>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="8" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
-
-                                            <!-- Hàng trên: STT, nút xóa, Mã SKU, Tên mặt hàng, Badge Giá lẻ/Giá sỉ, nút +0.5kg -->
-                                            <Grid Grid.Row="0">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="22" />
-                                                    <ColumnDefinition Width="28" />
-                                                    <ColumnDefinition Width="112" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-
-                                                <TextBlock Grid.Column="0"
-                                                           Text="{Binding STT}"
-                                                           FontSize="12.5"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                                           VerticalAlignment="Center" />
-
-                                                <Button Grid.Column="1"
-                                                        Content="🗑"
-                                                        Tag="{Binding}"
-                                                        Width="24"
-                                                        Height="24"
-                                                        Background="Transparent"
-                                                        BorderThickness="0"
-                                                        Foreground="{StaticResource DangerRedBrush}"
-                                                        Cursor="Hand"
-                                                        ToolTip="Xóa dòng hàng"
-                                                        Click="btn_XoaDong_Click" />
-
-                                                <TextBlock Grid.Column="2"
-                                                           Text="{Binding MaSKU}"
-                                                           FontSize="12"
-                                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                                           VerticalAlignment="Center"
-                                                           Margin="4,0,6,0" />
-
-                                                <StackPanel Grid.Column="3"
-                                                            Orientation="Vertical"
-                                                            VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding TenSKU}"
-                                                               FontSize="13.5"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{StaticResource TextPrimaryBrush}"
-                                                               TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding TenNhom}"
-                                                               FontSize="11"
-                                                               Foreground="{StaticResource TextSecondaryBrush}" />
-                                                </StackPanel>
-
-                                                <!-- Nhãn Giá sỉ / Giá lẻ -->
-                                                <Border Grid.Column="4"
-                                                        CornerRadius="10"
-                                                        Padding="8,3"
-                                                        Margin="8,0,0,0"
-                                                        VerticalAlignment="Center">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="#F1F5F9" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding DangApGiaSi}" Value="True">
-                                                                    <Setter Property="Background" Value="#DCFCE7" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <TextBlock Text="{Binding NhanGiaApDung}"
-                                                               FontSize="11.5"
-                                                               FontWeight="SemiBold">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Foreground" Value="#475569" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding DangApGiaSi}" Value="True">
-                                                                        <Setter Property="Foreground" Value="#15803D" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Border>
-                                            </Grid>
-
-                                            <!-- Hàng dưới: Số lượng kg (DECIMAL 10,3), nút ±0.5 kg, Đơn giá khóa cứng, Thành tiền -->
-                                            <Grid Grid.Row="2">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="126" />
-                                                </Grid.ColumnDefinitions>
-
-                                                <StackPanel Grid.Column="0"
-                                                            Orientation="Horizontal"
-                                                            Margin="50,0,0,0"
-                                                            VerticalAlignment="Center">
-                                                    <Border BorderBrush="#CBD5E1"
-                                                            BorderThickness="1"
-                                                            CornerRadius="5"
-                                                            Background="{StaticResource SurfaceWhiteBrush}"
-                                                            Padding="6,0"
-                                                            Height="30">
-                                                        <TextBox x:Name="txt_SoLuongKg"
-                                                                 Tag="{Binding}"
-                                                                 Width="84"
-                                                                 BorderThickness="0"
-                                                                 Background="Transparent"
-                                                                 FontSize="13"
-                                                                 FontWeight="SemiBold"
-                                                                 Foreground="{StaticResource TextPrimaryBrush}"
-                                                                 HorizontalContentAlignment="Right"
-                                                                 VerticalContentAlignment="Center"
-                                                                 Text="{Binding SoLuongKg, Mode=OneTime, StringFormat=0.###}"
-                                                                 Loaded="txt_SoLuongKg_Loaded"
-                                                                 PreviewTextInput="txt_SoLuongDecimal_PreviewTextInput"
-                                                                 TextChanged="txt_SoLuongKg_TextChanged"
-                                                                 LostFocus="txt_SoLuongKg_LostFocus" />
-                                                    </Border>
-                                                    <TextBlock Text="kg"
-                                                               FontSize="12.5"
-                                                               Foreground="{StaticResource TextSecondaryBrush}"
-                                                               VerticalAlignment="Center"
-                                                               Margin="6,0,0,0" />
-                                                    <Button Content="−"
-                                                            Tag="{Binding}"
-                                                            Width="28"
-                                                            Height="28"
-                                                            Margin="10,0,0,0"
-                                                            VerticalAlignment="Center"
-                                                            FontSize="14"
-                                                            FontWeight="Bold"
-                                                            Foreground="#475569"
-                                                            Background="#F1F5F9"
-                                                            BorderThickness="0"
-                                                            Cursor="Hand"
-                                                            ToolTip="Giảm 0.5 kg"
-                                                            Click="btn_GiamNuaKg_Click">
-                                                        <Button.Template>
-                                                            <ControlTemplate TargetType="Button">
-                                                                <Border Background="{TemplateBinding Background}"
-                                                                        CornerRadius="5">
-                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                                </Border>
-                                                            </ControlTemplate>
-                                                        </Button.Template>
-                                                    </Button>
-                                                    <Button Content="+"
-                                                            Tag="{Binding}"
-                                                            IsEnabled="{Binding CoTheTangSoLuong}"
-                                                            Width="28"
-                                                            Height="28"
-                                                            Margin="4,0,0,0"
-                                                            VerticalAlignment="Center"
-                                                            FontSize="14"
-                                                            FontWeight="Bold"
-                                                            Foreground="{StaticResource PrimaryBlueBrush}"
-                                                            Background="#EFF6FF"
-                                                            BorderThickness="0"
-                                                            Cursor="Hand"
-                                                            ToolTip="Tăng 0.5 kg (không vượt tồn kho)"
-                                                            Click="btn_TangNuaKg_Click">
-                                                        <Button.Template>
-                                                            <ControlTemplate TargetType="Button">
-                                                                <Border x:Name="Bd"
-                                                                        Background="{TemplateBinding Background}"
-                                                                        CornerRadius="5">
-                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                                </Border>
-                                                                <ControlTemplate.Triggers>
-                                                                    <Trigger Property="IsEnabled" Value="False">
-                                                                        <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
-                                                                    </Trigger>
-                                                                </ControlTemplate.Triggers>
-                                                            </ControlTemplate>
-                                                        </Button.Template>
-                                                    </Button>
-                                                </StackPanel>
-
-                                                <!-- Đơn giá khóa cứng hoàn toàn, bỏ gạch chân sửa tay -->
-                                                <StackPanel Grid.Column="2"
-                                                            Orientation="Horizontal"
-                                                            VerticalAlignment="Center"
-                                                            Margin="0,0,12,0">
-                                                    <TextBlock Text="Đơn giá:"
-                                                               FontSize="12"
-                                                               Foreground="{StaticResource TextSecondaryBrush}"
-                                                               VerticalAlignment="Center"
-                                                               Margin="0,0,6,0" />
-                                                    <TextBox x:Name="txt_DonGiaBan"
-                                                             Width="88"
-                                                             IsReadOnly="True"
-                                                             IsTabStop="False"
-                                                             Focusable="False"
-                                                             BorderThickness="0"
-                                                             Background="#F8FAFC"
-                                                             Padding="8,5"
-                                                             FontSize="13"
-                                                             FontWeight="SemiBold"
-                                                             Foreground="{StaticResource TextPrimaryBrush}"
-                                                             HorizontalContentAlignment="Right"
-                                                             VerticalContentAlignment="Center"
-                                                             ToolTip="Đơn giá niêm yết (Giá lẻ cho khách lẻ; Giá sỉ cho Đại lý/Nhà hàng)"
-                                                             Text="{Binding DonGiaHienThi, Mode=OneWay}" />
-                                                </StackPanel>
-
-                                                <!-- Thành tiền -->
-                                                <TextBlock Grid.Column="3"
-                                                           Text="{Binding ThanhTien, StringFormat={}{0:N0} VNĐ}"
-                                                           FontSize="14.5"
-                                                           FontWeight="Bold"
-                                                           Foreground="{StaticResource TextPrimaryBrush}"
-                                                           HorizontalAlignment="Right"
-                                                           VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-
-                    <StackPanel x:Name="pnl_GioHangTrong"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center">
-                        <TextBlock Text="Chưa có mặt hàng nào trong hóa đơn"
-                                   FontSize="15"
-                                   FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   HorizontalAlignment="Center" />
-                        <TextBlock Text="Chọn mặt hàng bên phải hoặc gõ tìm kiếm (F3) → Enter để thêm nhanh vào hóa đơn"
-                                   FontSize="12.5"
-                                   Foreground="#94A3B8"
-                                   HorizontalAlignment="Center"
-                                   Margin="0,6,0,0" />
-                    </StackPanel>
+        <!-- Hàng 0: Thanh Top -->
+        <Border Grid.Row="0" Background="{DynamicResource PosTopBarBrush}">
+            <Grid ClipToBounds="True">
+                <!-- Hoa mai vàng nền mờ trên thanh Top (chỉ hiện ở chủ đề Tết) -->
+                <Grid IsHitTestVisible="False" Opacity="0.24" Visibility="{DynamicResource PosTetVisibility}">
+                    <Canvas Width="40" Height="40" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="165,-6,0,0">
+                        <Ellipse Canvas.Left="10" Canvas.Top="0" Width="11" Height="11" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="18" Canvas.Top="7" Width="11" Height="11" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="15" Canvas.Top="16" Width="11" Height="11" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="5" Canvas.Top="16" Width="11" Height="11" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="2" Canvas.Top="7" Width="11" Height="11" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="12" Canvas.Top="10" Width="7" Height="7" Fill="#991B1B" />
+                    </Canvas>
+                    <Canvas Width="34" Height="34" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,390,-4">
+                        <Ellipse Canvas.Left="8" Canvas.Top="0" Width="9" Height="9" Fill="#FACC15" />
+                        <Ellipse Canvas.Left="14" Canvas.Top="6" Width="9" Height="9" Fill="#FACC15" />
+                        <Ellipse Canvas.Left="12" Canvas.Top="13" Width="9" Height="9" Fill="#FACC15" />
+                        <Ellipse Canvas.Left="4" Canvas.Top="13" Width="9" Height="9" Fill="#FACC15" />
+                        <Ellipse Canvas.Left="2" Canvas.Top="6" Width="9" Height="9" Fill="#FACC15" />
+                        <Ellipse Canvas.Left="9" Canvas.Top="8" Width="5" Height="5" Fill="#991B1B" />
+                    </Canvas>
+                    <Canvas Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,18,0">
+                        <Ellipse Canvas.Left="7" Canvas.Top="0" Width="8" Height="8" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="12" Canvas.Top="5" Width="8" Height="8" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="10" Canvas.Top="11" Width="8" Height="8" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="3" Canvas.Top="11" Width="8" Height="8" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="1" Canvas.Top="5" Width="8" Height="8" Fill="#FDE047" />
+                        <Ellipse Canvas.Left="8" Canvas.Top="7" Width="4" Height="4" Fill="#991B1B" />
+                    </Canvas>
                 </Grid>
 
-                <!-- Thanh tổng hợp đáy giỏ hàng -->
-                <Border Grid.Row="1"
-                        Background="{StaticResource SurfaceWhiteBrush}"
-                        BorderBrush="{StaticResource BorderLightBrush}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="14,10"
-                        Margin="0,4,0,8">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                <DockPanel LastChildFill="True" Margin="12,0">
+                    <!-- Cụm tiện ích bên phải: Nút đổi chủ đề + In lại + Quay lại -->
+                    <StackPanel DockPanel.Dock="Right"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <Button x:Name="btn_ChuyenChuDe"
+                                Content="🌸 Chủ đề: Tết"
+                                Width="142"
+                                FocusVisualStyle="{x:Null}"
+                                Style="{DynamicResource PosTopActionButtonStyle}"
+                                ToolTip="Chuyển đổi giao diện Tết Việt / Bình thường"
+                                Click="btn_ChuyenChuDe_Click" />
+                        <Button x:Name="btn_InLai"
+                                Content="In lại"
+                                Style="{DynamicResource PosTopActionButtonStyle}"
+                                Margin="6,0,0,0"
+                                ToolTip="In lại chứng từ gần nhất"
+                                Click="btn_InLai_Click" />
+                        <Button x:Name="btn_QuayLaiQuanLy"
+                                Content="← Quay lại quản lý"
+                                Style="{DynamicResource PosTopActionButtonStyle}"
+                                Margin="6,0,0,0"
+                                ToolTip="Quay lại giao diện quản lý (Esc)"
+                                Click="btn_QuayLaiQuanLy_Click" />
+                    </StackPanel>
 
-                        <Grid Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock x:Name="lbl_PlaceholderGhiChu"
-                                       Text="Ghi chú đơn hàng..."
-                                       Foreground="#94A3B8"
-                                       FontSize="13"
-                                       IsHitTestVisible="False"
-                                       VerticalAlignment="Center" />
-                            <TextBox x:Name="txt_GhiChuDonHang"
-                                     BorderThickness="0"
-                                     Background="Transparent"
-                                     FontSize="13"
-                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                     TextChanged="txt_GhiChuDonHang_TextChanged" />
-                        </Grid>
+                    <!-- Cụm tìm hàng + kg mặc định + tab hóa đơn tạm -->
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <!-- Bông hoa mai vàng đung đưa trên thanh Top (chỉ hiện ở chủ đề Tết) -->
+                        <Viewbox Width="30" Height="30" Margin="0,0,10,0"
+                                 IsHitTestVisible="False"
+                                 Visibility="{DynamicResource PosTetVisibility}"
+                                 RenderTransformOrigin="0.5,0.5">
+                            <Viewbox.RenderTransform>
+                                <RotateTransform Angle="-10" />
+                            </Viewbox.RenderTransform>
+                            <Viewbox.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                             From="-10" To="10" Duration="0:0:2.6">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <SineEase EasingMode="EaseInOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Viewbox.Triggers>
+                            <Canvas Width="32" Height="32">
+                                <Ellipse Canvas.Left="10" Canvas.Top="1" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.9" />
+                                <Ellipse Canvas.Left="19" Canvas.Top="8" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.9" />
+                                <Ellipse Canvas.Left="16" Canvas.Top="18" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.9" />
+                                <Ellipse Canvas.Left="4" Canvas.Top="18" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.9" />
+                                <Ellipse Canvas.Left="1" Canvas.Top="8" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.9" />
+                                <Ellipse Canvas.Left="11.5" Canvas.Top="11.5" Width="9" Height="9" Fill="#B91C1C" />
+                                <Ellipse Canvas.Left="14" Canvas.Top="14" Width="4" Height="4" Fill="#FDE047" />
+                            </Canvas>
+                        </Viewbox>
 
-                        <StackPanel Grid.Column="1"
-                                    Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-                            <TextBlock x:Name="lbl_TongSoLuong"
-                                       Text="0 dòng • 0.0 kg"
-                                       FontSize="13"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,14,0" />
-                            <TextBlock Text="Tổng tiền"
-                                       FontSize="13.5"
-                                       FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextPrimaryBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,10,0" />
-                            <TextBlock x:Name="lbl_TongTienHang"
-                                       Text="0 VNĐ"
-                                       FontSize="18"
-                                       FontWeight="Bold"
-                                       Foreground="{StaticResource PrimaryBlueBrush}"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- Cột trái, Hàng 1: Thanh chuyển chế độ đáy màn hình (xóa Bán nhanh, chỉ giữ btn_CheDoBanLe và btn_CheDoBanSi) -->
-            <Border Grid.Column="0"
-                    Grid.Row="1"
-                    Background="{StaticResource SurfaceWhiteBrush}"
-                    BorderBrush="{StaticResource BorderLightBrush}"
-                    BorderThickness="0,1,0,0"
-                    Margin="-10,0,0,0"
-                    Padding="10,0">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="btn_CheDoBanLe"
-                            Content="Bán lẻ"
-                            Style="{StaticResource PosModeTabStyle}"
-                            Tag="Active"
-                            ToolTip="Đổi chế độ Bán lẻ / Bán sỉ (F2)"
-                            Click="btn_CheDoBanLe_Click" />
-                    <Button x:Name="btn_CheDoBanSi"
-                            Content="Bán sỉ"
-                            Style="{StaticResource PosModeTabStyle}"
-                            Margin="6,0,0,0"
-                            ToolTip="Đổi chế độ Bán lẻ / Bán sỉ (F2)"
-                            Click="btn_CheDoBanSi_Click" />
-                </StackPanel>
-            </Border>
-
-            <!-- Cột phải kéo dài hết chiều cao: bỏ hoàn toàn cụm hotline 1900 6522, dấu ? và bàn phím ảo -->
-            <Border Grid.Column="2"
-                    Grid.Row="0"
-                    Grid.RowSpan="2"
-                    Background="{StaticResource SurfaceWhiteBrush}"
-                    BorderBrush="{StaticResource BorderLightBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Margin="0,0,0,10"
-                    Padding="12">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <!-- Bộ lọc khách hàng & nhóm hàng -->
-                    <Grid Grid.Row="0" Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.2*" />
-                            <ColumnDefinition Width="8" />
-                            <ColumnDefinition Width="1*" />
-                        </Grid.ColumnDefinitions>
-
-                        <ComboBox x:Name="cbo_KhachHang"
-                                  Grid.Column="0"
-                                  Height="34"
-                                  IsEditable="False"
-                                  DisplayMemberPath="TenKH"
-                                  TextSearch.TextPath="TenKH"
-                                  SelectedValuePath="MaKH"
-                                  FontSize="13"
-                                  VerticalContentAlignment="Center"
-                                  ToolTip="Chọn khách hàng (F4). Chế độ bán sỉ cho phép nhập tên khách mới."
-                                  SelectionChanged="cbo_KhachHang_SelectionChanged" />
-
-                        <ComboBox x:Name="cbo_NhomHang"
-                                  Grid.Column="2"
-                                  Height="34"
-                                  FontSize="13"
-                                  VerticalContentAlignment="Center"
-                                  ToolTip="Lọc theo nhóm thủy hải sản"
-                                  SelectionChanged="cbo_NhomHang_SelectionChanged" />
-                    </Grid>
-
-                    <!-- Lưới thẻ mặt hàng mở rộng hết chiều cao -->
-                    <Grid Grid.Row="1">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                      Padding="0,0,2,0">
-                            <ItemsControl x:Name="ic_DanhSachHang">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <UniformGrid Columns="3" VerticalAlignment="Top" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button Tag="{Binding}"
-                                                Margin="4"
-                                                Cursor="Hand"
-                                                FocusVisualStyle="{x:Null}"
-                                                Click="btn_ChonSanPham_Click">
-                                            <Button.Template>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="CardBd"
-                                                            Background="{StaticResource SurfaceWhiteBrush}"
-                                                            BorderBrush="{StaticResource BorderLightBrush}"
-                                                            BorderThickness="1"
-                                                            CornerRadius="8"
-                                                            Padding="10">
-                                                        <Grid>
-                                                            <Grid.RowDefinitions>
-                                                                <RowDefinition Height="Auto" />
-                                                                <RowDefinition Height="Auto" />
-                                                                <RowDefinition Height="Auto" />
-                                                            </Grid.RowDefinitions>
-
-                                                            <!-- Thẻ màu giá theo chế độ Bán lẻ / Bán sỉ -->
-                                                            <DockPanel Grid.Row="0" LastChildFill="False">
-                                                                <Border CornerRadius="4"
-                                                                        Padding="6,2">
-                                                                    <Border.Style>
-                                                                        <Style TargetType="Border">
-                                                                            <Setter Property="Background" Value="#EFF6FF" />
-                                                                            <Style.Triggers>
-                                                                                <DataTrigger Binding="{Binding DangCheDoBanSi}" Value="True">
-                                                                                    <Setter Property="Background" Value="#DCFCE7" />
-                                                                                </DataTrigger>
-                                                                            </Style.Triggers>
-                                                                        </Style>
-                                                                    </Border.Style>
-                                                                    <TextBlock Text="{Binding GiaHienThi, StringFormat={}{0:N0}}"
-                                                                               FontSize="12"
-                                                                               FontWeight="Bold">
-                                                                        <TextBlock.Style>
-                                                                            <Style TargetType="TextBlock">
-                                                                                <Setter Property="Foreground" Value="{StaticResource PrimaryBlueBrush}" />
-                                                                                <Style.Triggers>
-                                                                                    <DataTrigger Binding="{Binding DangCheDoBanSi}" Value="True">
-                                                                                        <Setter Property="Foreground" Value="#15803D" />
-                                                                                    </DataTrigger>
-                                                                                </Style.Triggers>
-                                                                            </Style>
-                                                                        </TextBlock.Style>
-                                                                    </TextBlock>
-                                                                </Border>
-                                                                <TextBlock DockPanel.Dock="Right"
-                                                                           Text="{Binding TonKhoHienThi}"
-                                                                           FontSize="11"
-                                                                           VerticalAlignment="Center">
-                                                                    <TextBlock.Style>
-                                                                        <Style TargetType="TextBlock">
-                                                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                                                                            <Style.Triggers>
-                                                                                <DataTrigger Binding="{Binding TonKhoHienThi}" Value="0 kg">
-                                                                                    <Setter Property="Foreground" Value="#DC2626" />
-                                                                                    <Setter Property="FontWeight" Value="Bold" />
-                                                                                </DataTrigger>
-                                                                            </Style.Triggers>
-                                                                        </Style>
-                                                                    </TextBlock.Style>
-                                                                </TextBlock>
-                                                            </DockPanel>
-
-                                                            <TextBlock Grid.Row="1"
-                                                                       Text="{Binding TenSKU}"
-                                                                       FontSize="12.5"
-                                                                       FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource TextPrimaryBrush}"
-                                                                       TextWrapping="Wrap"
-                                                                       Margin="0,8,0,4"
-                                                                       MinHeight="34" />
-                                                        </Grid>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="CardBd" Property="BorderBrush" Value="{StaticResource PrimaryBlueBrush}" />
-                                                            <Setter TargetName="CardBd" Property="Background" Value="#F8FBFF" />
-                                                        </Trigger>
-                                                        <Trigger Property="IsFocused" Value="True">
-                                                            <Setter TargetName="CardBd" Property="BorderBrush" Value="#0070F4" />
-                                                            <Setter TargetName="CardBd" Property="BorderThickness" Value="1.8" />
-                                                            <Setter TargetName="CardBd" Property="Background" Value="#EFF6FF" />
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Button.Template>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-
-                        <TextBlock x:Name="lbl_KhongTimThaySP"
-                                   Text="Không tìm thấy mặt hàng phù hợp."
-                                   FontSize="13.5"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   IsHitTestVisible="False"
-                                   Visibility="Collapsed" />
-                    </Grid>
-
-                    <!-- Khu vực người giao hàng (đơn sỉ), phương thức thanh toán & nút Thanh toán -->
-                    <StackPanel Grid.Row="2" Margin="0,10,0,0">
-                        <Grid x:Name="pnl_NguoiGiaoHang" Margin="0,0,0,8" Visibility="Collapsed">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0"
-                                       Text="Người giao:"
-                                       FontSize="13"
-                                       FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextPrimaryBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,10,0" />
-                            <TextBox x:Name="txt_NguoiGiaoHang"
-                                     Grid.Column="1"
-                                     Height="30"
-                                     Padding="8,0"
-                                     FontSize="13"
-                                     VerticalContentAlignment="Center"
-                                     BorderBrush="{StaticResource BorderLightBrush}"
-                                     ToolTip="Bắt buộc khi xuất đơn sỉ đi giao nghiệm thu sau"
-                                     TextChanged="txt_NguoiGiaoHang_TextChanged" />
-                        </Grid>
-
-                        <Border BorderBrush="{StaticResource BorderLightBrush}"
-                                BorderThickness="0,1,0,0"
-                                Padding="0,10,0,8">
+                        <!-- Ô tìm kiếm hàng hóa (F3) -->
+                        <Border Width="270"
+                                Height="34"
+                                Background="{DynamicResource PosSearchBoxBgBrush}"
+                                BorderBrush="{DynamicResource PosSearchBoxBorderBrush}"
+                                BorderThickness="1.2"
+                                CornerRadius="6"
+                                Padding="10,0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0"
-                                           Text="Thanh toán:"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextPrimaryBrush}"
-                                           VerticalAlignment="Center"
-                                           Margin="0,0,10,0" />
-                                <ComboBox x:Name="cbo_PhuongThucTT"
-                                          Grid.Column="1"
-                                          Height="32"
-                                          FontSize="13"
-                                          VerticalContentAlignment="Center"
-                                          SelectionChanged="cbo_PhuongThucTT_SelectionChanged" />
+                                <Path Grid.Column="0"
+                                      Width="14" Height="14"
+                                      Stretch="Uniform"
+                                      Fill="{DynamicResource PosSearchIconBrush}"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,8,0"
+                                      Data="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z" />
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="lbl_PlaceholderTimHang"
+                                               Text="Tìm hàng hóa (F3)"
+                                               Foreground="{DynamicResource PosSearchPlaceholderBrush}"
+                                               FontSize="13"
+                                               IsHitTestVisible="False"
+                                               VerticalAlignment="Center" />
+                                    <TextBox x:Name="txt_TimHangHoa"
+                                             BorderThickness="0"
+                                             Background="Transparent"
+                                             FontSize="13"
+                                             Foreground="{StaticResource TextPrimaryBrush}"
+                                             VerticalContentAlignment="Center"
+                                             TextChanged="txt_TimHangHoa_TextChanged"
+                                             KeyDown="txt_TimHangHoa_KeyDown" />
+                                </Grid>
                             </Grid>
                         </Border>
 
-                       
+                        <!-- Ô nhập số kg mặc định -->
+                        <Border Width="88"
+                                Height="34"
+                                Margin="8,0,0,0"
+                                Background="{DynamicResource PosSearchBoxBgBrush}"
+                                BorderBrush="{DynamicResource PosSearchBoxBorderBrush}"
+                                BorderThickness="1.2"
+                                CornerRadius="6"
+                                Padding="8,0"
+                                ToolTip="Số kg mặc định mỗi lần chọn mặt hàng (hỗ trợ số lẻ như 0.5, 1.5 kg)">
+                            <DockPanel VerticalAlignment="Center">
+                                <TextBlock DockPanel.Dock="Right"
+                                           Text="kg"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource PosKgTextBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="4,0,0,0" />
+                                <TextBox x:Name="txt_SoLuongMacDinh"
+                                         Text="1.0"
+                                         BorderThickness="0"
+                                         Background="Transparent"
+                                         FontSize="13"
+                                         FontWeight="SemiBold"
+                                         Foreground="{DynamicResource PosKgTextBrush}"
+                                         HorizontalContentAlignment="Right"
+                                         VerticalContentAlignment="Center"
+                                         Loaded="txt_SoLuongDecimal_Loaded"
+                                         PreviewTextInput="txt_SoLuongDecimal_PreviewTextInput"
+                                         LostFocus="txt_SoLuongMacDinh_LostFocus" />
+                            </DockPanel>
+                        </Border>
 
-                        <Button x:Name="btn_ThanhToan"
-                                Content="THANH TOÁN"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                Height="44"
+                        <!-- Danh sách tab hóa đơn tạm -->
+                        <StackPanel x:Name="pnl_TabHoaDon"
+                                    Orientation="Horizontal"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center" />
+
+                        <Button x:Name="btn_ThemHoaDon"
+                                Content="+"
+                                Width="28"
+                                Height="28"
+                                Margin="6,0,0,0"
                                 FontSize="15"
                                 FontWeight="Bold"
-                                ToolTip="Thanh toán hóa đơn hiện tại (F9)"
-                                Click="btn_ThanhToan_Click" />
+                                Foreground="{DynamicResource PosAddTabFgBrush}"
+                                Background="{DynamicResource PosAddTabBgBrush}"
+                                BorderBrush="{DynamicResource PosAddTabBorderBrush}"
+                                BorderThickness="1.2"
+                                Cursor="Hand"
+                                ToolTip="Tạo hóa đơn tạm mới (F8)"
+                                Click="btn_ThemHoaDon_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                            CornerRadius="14">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PosAddTabHoverBgBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                     </StackPanel>
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <!-- Hàng 1: Dải viền hồi văn vàng kim liên tục (tự ẩn khi chuyển về chủ đề Bình thường) -->
+        <Border Grid.Row="1"
+                Height="10"
+                Background="{DynamicResource PosFretworkPatternBrush}"
+                BorderBrush="#FACC15"
+                BorderThickness="0,1,0,1"
+                IsHitTestVisible="False"
+                Visibility="{DynamicResource PosTetVisibility}" />
+
+        <!-- Hàng 2: Không gian làm việc 2 cột -->
+        <Grid Grid.Row="2">
+            <Rectangle Fill="{DynamicResource PosWavePatternBrush}"
+                       IsHitTestVisible="False"
+                       Visibility="{DynamicResource PosTetVisibility}" />
+
+            <Grid Margin="10,10,10,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.35*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="44" />
+                </Grid.RowDefinitions>
+
+                <!-- Cột trái, Hàng 0: Giỏ hàng + Họa tiết động Tết Việt + Thanh tổng tiền -->
+                <Grid Grid.Column="0" Grid.Row="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" ClipToBounds="True">
+                        <!-- LỚP TRANG TRÍ ĐỘNG TẾT VIỆT (chỉ hiện ở chủ đề Tết, không chặn thao tác) -->
+                        <Grid IsHitTestVisible="False" ClipToBounds="True" Visibility="{DynamicResource PosTetVisibility}">
+
+                            <!-- Pháo hoa vàng nở liên tục 1 (trên trái) -->
+                            <Viewbox Width="100" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="68,18,0,0" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Viewbox.RenderTransform>
+                                    <ScaleTransform ScaleX="0.25" ScaleY="0.25" />
+                                </Viewbox.RenderTransform>
+                                <Viewbox.Triggers>
+                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard RepeatBehavior="Forever">
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.25" To="1.15" Duration="0:0:2.2" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.25" To="1.15" Duration="0:0:2.2" />
+                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:3.2">
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:0.4" Value="0.72" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:1.6" Value="0.45" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:2.2" Value="0" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:3.2" Value="0" />
+                                                </DoubleAnimationUsingKeyFrames>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Viewbox.Triggers>
+                                <Canvas Width="100" Height="100">
+                                    <Path Stroke="#FDE047" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M50,50 L50,12 M50,50 L50,88 M50,50 L12,50 M50,50 L88,50 M50,50 L23,23 M50,50 L77,77 M50,50 L77,23 M50,50 L23,77 M50,50 L36,15 M50,50 L64,85 M50,50 L85,36 M50,50 L15,64" />
+                                    <Ellipse Canvas.Left="47" Canvas.Top="4" Width="6" Height="6" Fill="#FEF08A" />
+                                    <Ellipse Canvas.Left="90" Canvas.Top="47" Width="6" Height="6" Fill="#FACC15" />
+                                    <Ellipse Canvas.Left="4" Canvas.Top="47" Width="6" Height="6" Fill="#FEF08A" />
+                                    <Ellipse Canvas.Left="47" Canvas.Top="90" Width="6" Height="6" Fill="#FACC15" />
+                                    <Ellipse Canvas.Left="16" Canvas.Top="16" Width="5" Height="5" Fill="#FDE047" />
+                                    <Ellipse Canvas.Left="79" Canvas.Top="16" Width="5" Height="5" Fill="#FDE047" />
+                                    <Ellipse Canvas.Left="16" Canvas.Top="79" Width="5" Height="5" Fill="#FDE047" />
+                                    <Ellipse Canvas.Left="79" Canvas.Top="79" Width="5" Height="5" Fill="#FDE047" />
+                                </Canvas>
+                            </Viewbox>
+
+                            <!-- Pháo hoa vàng nở liên tục 2 (trên phải) -->
+                            <Viewbox Width="92" Height="92" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,24,148,0" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Viewbox.RenderTransform>
+                                    <ScaleTransform ScaleX="0.25" ScaleY="0.25" />
+                                </Viewbox.RenderTransform>
+                                <Viewbox.Triggers>
+                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard RepeatBehavior="Forever" BeginTime="0:0:1.1">
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.25" To="1.15" Duration="0:0:2.4" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.25" To="1.15" Duration="0:0:2.4" />
+                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:3.6">
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:0.45" Value="0.68" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:1.8" Value="0.4" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:2.4" Value="0" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:3.6" Value="0" />
+                                                </DoubleAnimationUsingKeyFrames>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Viewbox.Triggers>
+                                <Canvas Width="100" Height="100">
+                                    <Path Stroke="#FACC15" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M50,50 L50,14 M50,50 L50,86 M50,50 L14,50 M50,50 L86,50 M50,50 L25,25 M50,50 L75,75 M50,50 L75,25 M50,50 L25,75 M50,50 L36,16 M50,50 L64,84 M50,50 L84,36 M50,50 L16,64" />
+                                    <Ellipse Canvas.Left="47" Canvas.Top="6" Width="5" Height="5" Fill="#FEF08A" />
+                                    <Ellipse Canvas.Left="88" Canvas.Top="47" Width="5" Height="5" Fill="#FDE047" />
+                                    <Ellipse Canvas.Left="6" Canvas.Top="47" Width="5" Height="5" Fill="#FEF08A" />
+                                    <Ellipse Canvas.Left="47" Canvas.Top="88" Width="5" Height="5" Fill="#FDE047" />
+                                </Canvas>
+                            </Viewbox>
+
+                            <!-- Pháo hoa vàng nở liên tục 3 (giữa phải) -->
+                            <Viewbox Width="82" Height="82" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,20,24,0" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Viewbox.RenderTransform>
+                                    <ScaleTransform ScaleX="0.25" ScaleY="0.25" />
+                                </Viewbox.RenderTransform>
+                                <Viewbox.Triggers>
+                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard RepeatBehavior="Forever" BeginTime="0:0:2.0">
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.25" To="1.12" Duration="0:0:2.0" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.25" To="1.12" Duration="0:0:2.0" />
+                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:3.8">
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:0.4" Value="0.62" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:1.4" Value="0.35" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:2.0" Value="0" />
+                                                    <LinearDoubleKeyFrame KeyTime="0:0:3.8" Value="0" />
+                                                </DoubleAnimationUsingKeyFrames>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Viewbox.Triggers>
+                                <Canvas Width="100" Height="100">
+                                    <Path Stroke="#FDE68A" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M50,50 L50,15 M50,50 L50,85 M50,50 L15,50 M50,50 L85,50 M50,50 L25,25 M50,50 L75,75 M50,50 L75,25 M50,50 L25,75" />
+                                    <Ellipse Canvas.Left="47" Canvas.Top="8" Width="5" Height="5" Fill="#FACC15" />
+                                    <Ellipse Canvas.Left="86" Canvas.Top="47" Width="5" Height="5" Fill="#FACC15" />
+                                    <Ellipse Canvas.Left="8" Canvas.Top="47" Width="5" Height="5" Fill="#FACC15" />
+                                    <Ellipse Canvas.Left="47" Canvas.Top="86" Width="5" Height="5" Fill="#FACC15" />
+                                </Canvas>
+                            </Viewbox>
+
+                            <!-- Cành mai vàng góc trên phải đung đưa nhẹ -->
+                            <Viewbox Width="185" Height="115" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,0,0" RenderTransformOrigin="1,0">
+                                <Viewbox.RenderTransform>
+                                    <RotateTransform Angle="-3" />
+                                </Viewbox.RenderTransform>
+                                <Viewbox.Triggers>
+                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                 From="-3" To="3" Duration="0:0:3.0">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <SineEase EasingMode="EaseInOut" />
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Viewbox.Triggers>
+                                <Canvas Width="185" Height="115">
+                                    <Path Stroke="#3B1D0A" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M188,12 Q125,22 65,68 M132,26 Q104,8 72,14 M110,44 Q82,42 52,32 M148,22 Q132,54 114,82" />
+                                    <!-- Lá non xanh -->
+                                    <Ellipse Canvas.Left="58" Canvas.Top="24" Width="12" Height="6" Fill="#22C55E" RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform><RotateTransform Angle="-28" /></Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <Ellipse Canvas.Left="118" Canvas.Top="68" Width="11" Height="5" Fill="#16A34A" RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform><RotateTransform Angle="35" /></Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <!-- Cụm hoa mai vàng -->
+                                    <Canvas Canvas.Left="50" Canvas.Top="52">
+                                        <Ellipse Canvas.Left="8" Canvas.Top="0" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="16" Canvas.Top="6" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="13" Canvas.Top="15" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="3" Canvas.Top="15" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="6" Width="12" Height="12" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="10" Canvas.Top="10" Width="8" Height="8" Fill="#B91C1C" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="68" Canvas.Top="2">
+                                        <Ellipse Canvas.Left="7" Canvas.Top="0" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="14" Canvas.Top="5" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="12" Canvas.Top="13" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="2" Canvas.Top="13" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="5" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="8" Canvas.Top="8" Width="6" Height="6" Fill="#991B1B" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="104" Canvas.Top="22">
+                                        <Ellipse Canvas.Left="8" Canvas.Top="0" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="15" Canvas.Top="6" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="13" Canvas.Top="14" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="3" Canvas.Top="14" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="6" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="9" Canvas.Top="9" Width="7" Height="7" Fill="#B91C1C" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="106" Canvas.Top="68">
+                                        <Ellipse Canvas.Left="6" Canvas.Top="0" Width="9" Height="9" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="12" Canvas.Top="4" Width="9" Height="9" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="10" Canvas.Top="11" Width="9" Height="9" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="2" Canvas.Top="11" Width="9" Height="9" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="4" Width="9" Height="9" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="7" Canvas.Top="7" Width="5" Height="5" Fill="#991B1B" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="138" Canvas.Top="2">
+                                        <Ellipse Canvas.Left="7" Canvas.Top="0" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="13" Canvas.Top="5" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="11" Canvas.Top="12" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="3" Canvas.Top="12" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="5" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="8" Canvas.Top="8" Width="6" Height="6" Fill="#B91C1C" />
+                                    </Canvas>
+                                    <!-- Bao lì xì đỏ treo trên cành mai -->
+                                    <Canvas Canvas.Left="136" Canvas.Top="42">
+                                        <Line X1="8" Y1="0" X2="8" Y2="8" Stroke="#FACC15" StrokeThickness="1.3" />
+                                        <Rectangle Canvas.Left="1" Canvas.Top="7" Width="14" Height="22" RadiusX="2" RadiusY="2" Fill="#DC2626" Stroke="#FACC15" StrokeThickness="1.2" />
+                                        <Path Data="M1,9 L8,15 L15,9" Stroke="#FDE047" StrokeThickness="1" />
+                                        <Ellipse Canvas.Left="5.5" Canvas.Top="16" Width="5" Height="5" Fill="#FACC15" />
+                                    </Canvas>
+                                </Canvas>
+                            </Viewbox>
+
+                            <!-- CÂY MAI VÀNG ĐỘNG LẮC QUA LẠI (chậu gốm đỏ vàng, gốc to, tán rộng, hoa mai & bao lì xì) -->
+                            <Viewbox Width="168" Height="220" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8,0,0,0" RenderTransformOrigin="0.5,0.92">
+                                <Viewbox.RenderTransform>
+                                    <RotateTransform Angle="-4.5" />
+                                </Viewbox.RenderTransform>
+                                <Viewbox.Triggers>
+                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                 From="-4.5" To="4.5" Duration="0:0:3.4">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <SineEase EasingMode="EaseInOut" />
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Viewbox.Triggers>
+                                <Canvas Width="168" Height="220">
+                                    <!-- Thân cây mai & các nhánh -->
+                                    <Path Stroke="#4A2511" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M84,170 C74,140 94,116 80,82" />
+                                    <Path Stroke="#4A2511" StrokeThickness="5.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M82,130 C58,116 40,104 22,82 M84,116 C108,104 128,94 146,72 M80,84 C64,62 52,44 40,22 M80,84 C98,58 112,42 126,22 M80,84 C80,62 82,38 82,18" />
+                                    <Path Stroke="#4A2511" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Data="M48,106 C38,116 26,120 14,118 M116,96 C128,108 140,114 152,112 M62,56 C48,54 34,48 24,40 M106,54 C120,52 134,46 144,36" />
+
+                                    <!-- Lá non xanh -->
+                                    <Ellipse Canvas.Left="28" Canvas.Top="68" Width="13" Height="6" Fill="#22C55E" RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform><RotateTransform Angle="-30" /></Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <Ellipse Canvas.Left="124" Canvas.Top="58" Width="13" Height="6" Fill="#16A34A" RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform><RotateTransform Angle="26" /></Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <Ellipse Canvas.Left="58" Canvas.Top="34" Width="11" Height="5" Fill="#4ADE80" RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform><RotateTransform Angle="-45" /></Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <Ellipse Canvas.Left="96" Canvas.Top="34" Width="11" Height="5" Fill="#22C55E" RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform><RotateTransform Angle="38" /></Ellipse.RenderTransform>
+                                    </Ellipse>
+
+                                    <!-- 2 bao lì xì đỏ treo trên cây mai -->
+                                    <Canvas Canvas.Left="32" Canvas.Top="92">
+                                        <Line X1="7" Y1="0" X2="7" Y2="8" Stroke="#FACC15" StrokeThickness="1.3" />
+                                        <Rectangle Canvas.Left="0" Canvas.Top="7" Width="14" Height="22" RadiusX="2" RadiusY="2" Fill="#DC2626" Stroke="#FACC15" StrokeThickness="1.2" />
+                                        <Ellipse Canvas.Left="4.5" Canvas.Top="15" Width="5" Height="5" Fill="#FACC15" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="122" Canvas.Top="84">
+                                        <Line X1="7" Y1="0" X2="7" Y2="8" Stroke="#FACC15" StrokeThickness="1.3" />
+                                        <Rectangle Canvas.Left="0" Canvas.Top="7" Width="14" Height="22" RadiusX="2" RadiusY="2" Fill="#DC2626" Stroke="#FACC15" StrokeThickness="1.2" />
+                                        <Ellipse Canvas.Left="4.5" Canvas.Top="15" Width="5" Height="5" Fill="#FACC15" />
+                                    </Canvas>
+
+                                    <!-- 9 bông hoa mai vàng 5 cánh nở rộ -->
+                                    <Canvas Canvas.Left="68" Canvas.Top="2">
+                                        <Ellipse Canvas.Left="9" Canvas.Top="0" Width="13" Height="13" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="18" Canvas.Top="7" Width="13" Height="13" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="15" Canvas.Top="17" Width="13" Height="13" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="3" Canvas.Top="17" Width="13" Height="13" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="7" Width="13" Height="13" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="11.5" Canvas.Top="11.5" Width="8" Height="8" Fill="#B91C1C" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="28" Canvas.Top="14">
+                                        <Ellipse Canvas.Left="8" Canvas.Top="0" Width="11" Height="11" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="16" Canvas.Top="6" Width="11" Height="11" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="13" Canvas.Top="14" Width="11" Height="11" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="3" Canvas.Top="14" Width="11" Height="11" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="6" Width="11" Height="11" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="10" Canvas.Top="9" Width="7" Height="7" Fill="#991B1B" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="112" Canvas.Top="14">
+                                        <Ellipse Canvas.Left="8" Canvas.Top="0" Width="11" Height="11" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="16" Canvas.Top="6" Width="11" Height="11" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="13" Canvas.Top="14" Width="11" Height="11" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="3" Canvas.Top="14" Width="11" Height="11" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="6" Width="11" Height="11" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="10" Canvas.Top="9" Width="7" Height="7" Fill="#991B1B" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="10" Canvas.Top="34">
+                                        <Ellipse Canvas.Left="7" Canvas.Top="0" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="14" Canvas.Top="5" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="12" Canvas.Top="13" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="2" Canvas.Top="13" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="5" Width="10" Height="10" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="8" Canvas.Top="8" Width="6" Height="6" Fill="#B91C1C" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="130" Canvas.Top="30">
+                                        <Ellipse Canvas.Left="7" Canvas.Top="0" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="14" Canvas.Top="5" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="12" Canvas.Top="13" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="2" Canvas.Top="13" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="5" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="8" Canvas.Top="8" Width="6" Height="6" Fill="#B91C1C" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="4" Canvas.Top="70">
+                                        <Ellipse Canvas.Left="8" Canvas.Top="0" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                        <Ellipse Canvas.Left="15" Canvas.Top="6" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                        <Ellipse Canvas.Left="13" Canvas.Top="14" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                        <Ellipse Canvas.Left="3" Canvas.Top="14" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="6" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                        <Ellipse Canvas.Left="9" Canvas.Top="9" Width="7" Height="7" Fill="#991B1B" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="134" Canvas.Top="62">
+                                        <Ellipse Canvas.Left="8" Canvas.Top="0" Width="11" Height="11" Fill="#FDE047" Stroke="#FEF08A" />
+                                        <Ellipse Canvas.Left="15" Canvas.Top="6" Width="11" Height="11" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="13" Canvas.Top="14" Width="11" Height="11" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="3" Canvas.Top="14" Width="11" Height="11" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="6" Width="11" Height="11" Fill="#FDE047" />
+                                        <Ellipse Canvas.Left="9" Canvas.Top="9" Width="7" Height="7" Fill="#991B1B" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="68" Canvas.Top="66">
+                                        <Ellipse Canvas.Left="8" Canvas.Top="0" Width="12" Height="12" Fill="#FDE047" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="16" Canvas.Top="6" Width="12" Height="12" Fill="#FDE047" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="13" Canvas.Top="15" Width="12" Height="12" Fill="#FDE047" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="3" Canvas.Top="15" Width="12" Height="12" Fill="#FDE047" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="6" Width="12" Height="12" Fill="#FDE047" Stroke="#FEF08A" StrokeThickness="0.8" />
+                                        <Ellipse Canvas.Left="10" Canvas.Top="10" Width="8" Height="8" Fill="#B91C1C" />
+                                    </Canvas>
+                                    <Canvas Canvas.Left="88" Canvas.Top="96">
+                                        <Ellipse Canvas.Left="7" Canvas.Top="0" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="14" Canvas.Top="5" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="12" Canvas.Top="13" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="2" Canvas.Top="13" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="0" Canvas.Top="5" Width="10" Height="10" Fill="#FACC15" />
+                                        <Ellipse Canvas.Left="8" Canvas.Top="8" Width="6" Height="6" Fill="#991B1B" />
+                                    </Canvas>
+
+                                    <!-- Chậu gốm đỏ viền vàng -->
+                                    <Path Stroke="#FACC15" StrokeThickness="2" Data="M50,168 L118,168 L110,214 Q84,220 58,214 Z">
+                                        <Path.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#991B1B" Offset="0" />
+                                                <GradientStop Color="#DC2626" Offset="0.45" />
+                                                <GradientStop Color="#7F1D1D" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Path.Fill>
+                                    </Path>
+                                    <Rectangle Canvas.Left="46" Canvas.Top="162" Width="76" Height="9" RadiusX="3" RadiusY="3" Fill="#EAB308" Stroke="#FEF08A" StrokeThickness="1" />
+                                    <Polygon Points="84,180 94,191 84,202 74,191" Fill="#FACC15" Opacity="0.9" />
+                                </Canvas>
+                            </Viewbox>
+
+                            <!-- MÂM BÁNH CHƯNG, BÁNH TÉT, TRẦU CAU, DƯA HẤU & BÁNH TRÁI NGÀY TẾT (góc dưới phải) -->
+                            <Viewbox Width="246" Height="132" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,2">
+                                <Canvas Width="246" Height="132">
+                                    <!-- Mâm đồng vàng hình bầu dục -->
+                                    <Ellipse Canvas.Left="8" Canvas.Top="92" Width="230" Height="32" Fill="#CA8A04" Stroke="#FEF08A" StrokeThickness="2" />
+                                    <Ellipse Canvas.Left="20" Canvas.Top="96" Width="206" Height="22" Fill="#854D0E" Opacity="0.45" />
+
+                                    <!-- Hộp mứt Tết lục giác đỏ vàng (phía sau trái) -->
+                                    <Polygon Points="36,36 72,36 86,56 72,76 36,76 22,56" Fill="#DC2626" Stroke="#FACC15" StrokeThickness="2" />
+                                    <Polygon Points="42,42 66,42 76,56 66,70 42,70 32,56" Fill="#FDE047" Opacity="0.28" />
+                                    <Ellipse Canvas.Left="48" Canvas.Top="50" Width="12" Height="12" Fill="#FACC15" />
+
+                                    <!-- Dưa hấu Tết (tròn sọc xanh dán giấy đỏ hình thoi) -->
+                                    <Ellipse Canvas.Left="150" Canvas.Top="36" Width="62" Height="62" Fill="#15803D" Stroke="#14532D" StrokeThickness="1.5" />
+                                    <Path Stroke="#4ADE80" StrokeThickness="3" Opacity="0.5"
+                                          Data="M168,38 Q160,67 168,96 M181,36 L181,98 M194,38 Q202,67 194,96" />
+                                    <Polygon Points="181,52 195,66 181,80 167,66" Fill="#DC2626" Stroke="#FEF08A" />
+                                    <Polygon Points="181,56 191,66 181,76 171,66" Fill="Transparent" Stroke="#FDE047" StrokeThickness="1" />
+
+                                    <!-- Bánh chưng xanh buộc lạt vàng -->
+                                    <Rectangle Canvas.Left="58" Canvas.Top="56" Width="56" Height="50" RadiusX="4" RadiusY="4" Fill="#16A34A" Stroke="#14532D" StrokeThickness="1.6" />
+                                    <Path Stroke="#FDE047" StrokeThickness="2.2" Data="M58,72 L114,72 M58,90 L114,90 M76,56 L76,106 M96,56 L96,106" />
+
+                                    <!-- Bánh tét trụ dài buộc lạt vàng -->
+                                    <Rectangle Canvas.Left="104" Canvas.Top="78" Width="76" Height="30" RadiusX="14" RadiusY="14" Fill="#15803D" Stroke="#14532D" StrokeThickness="1.5" />
+                                    <Path Stroke="#FDE047" StrokeThickness="2" Data="M122,78 L122,108 M142,78 L142,108 M162,78 L162,108" />
+                                    <!-- Lát cắt bánh tét (xanh nếp - vàng đậu - đỏ thịt) -->
+                                    <Ellipse Canvas.Left="162" Canvas.Top="79" Width="28" Height="28" Fill="#16A34A" Stroke="#FDE047" StrokeThickness="1.5" />
+                                    <Ellipse Canvas.Left="167" Canvas.Top="84" Width="18" Height="18" Fill="#E2F0CB" />
+                                    <Ellipse Canvas.Left="170" Canvas.Top="87" Width="12" Height="12" Fill="#FACC15" />
+                                    <Ellipse Canvas.Left="173.5" Canvas.Top="90.5" Width="5" Height="5" Fill="#B91C1C" />
+
+                                    <!-- TRẦU CAU: Lá trầu xanh hình tim & chùm quả cau -->
+                                    <Path Fill="#15803D" Stroke="#4ADE80" StrokeThickness="1.2"
+                                          Data="M24,108 C10,96 14,74 28,76 C32,76 34,82 34,82 C34,82 36,76 40,76 C54,74 58,96 44,108 L34,118 Z" />
+                                    <Path Stroke="#86EFAC" StrokeThickness="0.9" Opacity="0.7"
+                                          Data="M34,82 L34,116 M34,92 L22,88 M34,92 L46,88 M34,101 L23,98 M34,101 L45,98" />
+                                    <!-- Chùm 3 quả cau xanh bóng -->
+                                    <Ellipse Canvas.Left="18" Canvas.Top="86" Width="13" Height="17" Fill="#22C55E" Stroke="#14532D" StrokeThickness="1" />
+                                    <Ellipse Canvas.Left="30" Canvas.Top="88" Width="13" Height="17" Fill="#16A34A" Stroke="#14532D" StrokeThickness="1" />
+                                    <Ellipse Canvas.Left="24" Canvas.Top="95" Width="13" Height="17" Fill="#4ADE80" Stroke="#14532D" StrokeThickness="1" />
+
+                                    <!-- Quýt vàng ngày Tết + lá xanh -->
+                                    <Ellipse Canvas.Left="196" Canvas.Top="84" Width="22" Height="20" Fill="#F97316" Stroke="#FDBA74" StrokeThickness="1" />
+                                    <Ellipse Canvas.Left="210" Canvas.Top="90" Width="20" Height="18" Fill="#EA580C" Stroke="#FDE047" StrokeThickness="1" />
+                                    <Ellipse Canvas.Left="206" Canvas.Top="79" Width="9" Height="5" Fill="#22C55E" RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform><RotateTransform Angle="-25" /></Ellipse.RenderTransform>
+                                    </Ellipse>
+
+                                    <!-- Sao vàng lấp lánh quanh mâm Tết -->
+                                    <Polygon Points="118,32 121,40 129,43 121,46 118,54 115,46 107,43 115,40" Fill="#FEF08A" Opacity="0.85">
+                                        <Polygon.Triggers>
+                                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                <BeginStoryboard>
+                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.2" To="1" Duration="0:0:1.6" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </EventTrigger>
+                                        </Polygon.Triggers>
+                                    </Polygon>
+                                    <Polygon Points="224,26 226,32 232,34 226,36 224,42 222,36 216,34 222,32" Fill="#FACC15" Opacity="0.6">
+                                        <Polygon.Triggers>
+                                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                <BeginStoryboard>
+                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True" BeginTime="0:0:0.7">
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.15" To="0.95" Duration="0:0:1.8" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </EventTrigger>
+                                        </Polygon.Triggers>
+                                    </Polygon>
+                                </Canvas>
+                            </Viewbox>
+
+                            <!-- 6 cánh hoa mai vàng rơi xoay nhẹ -->
+                            <Ellipse Width="10" Height="6" Fill="#FACC15" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="140,-16,0,0" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Ellipse.RenderTransform><TransformGroup><RotateTransform Angle="0" /><TranslateTransform X="0" Y="0" /></TransformGroup></Ellipse.RenderTransform>
+                                <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever">
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="0" To="560" Duration="0:0:7.5" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" From="0" To="45" Duration="0:0:7.5" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" From="0" To="360" Duration="0:0:7.5" />
+                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:7.5">
+                                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" /><LinearDoubleKeyFrame KeyTime="0:0:1" Value="0.85" />
+                                        <LinearDoubleKeyFrame KeyTime="0:0:6" Value="0.75" /><LinearDoubleKeyFrame KeyTime="0:0:7.5" Value="0" />
+                                    </DoubleAnimationUsingKeyFrames>
+                                </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                            </Ellipse>
+                            <Ellipse Width="9" Height="6" Fill="#FDE047" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="280,-16,0,0" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Ellipse.RenderTransform><TransformGroup><RotateTransform Angle="0" /><TranslateTransform X="0" Y="0" /></TransformGroup></Ellipse.RenderTransform>
+                                <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:1.6">
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="0" To="580" Duration="0:0:8.5" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" From="0" To="-50" Duration="0:0:8.5" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" From="0" To="-320" Duration="0:0:8.5" />
+                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:8.5">
+                                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" /><LinearDoubleKeyFrame KeyTime="0:0:1" Value="0.82" />
+                                        <LinearDoubleKeyFrame KeyTime="0:0:6.8" Value="0.7" /><LinearDoubleKeyFrame KeyTime="0:0:8.5" Value="0" />
+                                    </DoubleAnimationUsingKeyFrames>
+                                </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                            </Ellipse>
+                            <Ellipse Width="11" Height="6" Fill="#FACC15" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="40,-16,0,0" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Ellipse.RenderTransform><TransformGroup><RotateTransform Angle="0" /><TranslateTransform X="0" Y="0" /></TransformGroup></Ellipse.RenderTransform>
+                                <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:3.0">
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="0" To="560" Duration="0:0:7.0" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" From="0" To="60" Duration="0:0:7.0" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" From="0" To="300" Duration="0:0:7.0" />
+                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:7.0">
+                                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" /><LinearDoubleKeyFrame KeyTime="0:0:1" Value="0.85" />
+                                        <LinearDoubleKeyFrame KeyTime="0:0:5.5" Value="0.7" /><LinearDoubleKeyFrame KeyTime="0:0:7.0" Value="0" />
+                                    </DoubleAnimationUsingKeyFrames>
+                                </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                            </Ellipse>
+                            <Ellipse Width="9" Height="5" Fill="#FEF08A" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-16,180,0" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Ellipse.RenderTransform><TransformGroup><RotateTransform Angle="0" /><TranslateTransform X="0" Y="0" /></TransformGroup></Ellipse.RenderTransform>
+                                <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:2.2">
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="0" To="570" Duration="0:0:8.0" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" From="0" To="-42" Duration="0:0:8.0" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" From="0" To="380" Duration="0:0:8.0" />
+                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:8.0">
+                                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" /><LinearDoubleKeyFrame KeyTime="0:0:1" Value="0.82" />
+                                        <LinearDoubleKeyFrame KeyTime="0:0:6.5" Value="0.7" /><LinearDoubleKeyFrame KeyTime="0:0:8.0" Value="0" />
+                                    </DoubleAnimationUsingKeyFrames>
+                                </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                            </Ellipse>
+                            <Ellipse Width="10" Height="6" Fill="#FACC15" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-16,80,0" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Ellipse.RenderTransform><TransformGroup><RotateTransform Angle="0" /><TranslateTransform X="0" Y="0" /></TransformGroup></Ellipse.RenderTransform>
+                                <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:4.2">
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="0" To="580" Duration="0:0:6.8" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" From="0" To="-55" Duration="0:0:6.8" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" From="0" To="-360" Duration="0:0:6.8" />
+                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:6.8">
+                                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" /><LinearDoubleKeyFrame KeyTime="0:0:0.9" Value="0.85" />
+                                        <LinearDoubleKeyFrame KeyTime="0:0:5.5" Value="0.7" /><LinearDoubleKeyFrame KeyTime="0:0:6.8" Value="0" />
+                                    </DoubleAnimationUsingKeyFrames>
+                                </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                            </Ellipse>
+                            <Ellipse Width="8" Height="5" Fill="#FDE047" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="60,-16,0,0" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                <Ellipse.RenderTransform><TransformGroup><RotateTransform Angle="0" /><TranslateTransform X="0" Y="0" /></TransformGroup></Ellipse.RenderTransform>
+                                <Ellipse.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:5.0">
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" From="0" To="560" Duration="0:0:9.0" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)" From="0" To="70" Duration="0:0:9.0" />
+                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(RotateTransform.Angle)" From="0" To="420" Duration="0:0:9.0" />
+                                    <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:9.0">
+                                        <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" /><LinearDoubleKeyFrame KeyTime="0:0:1.2" Value="0.8" />
+                                        <LinearDoubleKeyFrame KeyTime="0:0:7.2" Value="0.65" /><LinearDoubleKeyFrame KeyTime="0:0:9.0" Value="0" />
+                                    </DoubleAnimationUsingKeyFrames>
+                                </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                            </Ellipse>
+                        </Grid>
+
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,2,0">
+                            <ItemsControl x:Name="ic_GioHang">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource PosCartItemBgBrush}"
+                                                BorderBrush="{DynamicResource PosCartItemBorderBrush}"
+                                                BorderThickness="1.2"
+                                                CornerRadius="8"
+                                                Margin="0,0,0,8"
+                                                ClipToBounds="True">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Left"
+                                                        Width="{DynamicResource PosCartItemAccentWidth}"
+                                                        Background="{DynamicResource PosCartItemAccentBrush}" />
+                                                <Grid Margin="12,10">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="8" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+
+                                                    <!-- Hàng trên -->
+                                                    <Grid Grid.Row="0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="22" />
+                                                            <ColumnDefinition Width="28" />
+                                                            <ColumnDefinition Width="112" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <TextBlock Grid.Column="0"
+                                                                   Text="{Binding STT}"
+                                                                   FontSize="12.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource PosCartMutedTextBrush}"
+                                                                   VerticalAlignment="Center" />
+
+                                                        <Button Grid.Column="1"
+                                                                Content="🗑"
+                                                                Tag="{Binding}"
+                                                                Width="24"
+                                                                Height="24"
+                                                                Background="Transparent"
+                                                                BorderThickness="0"
+                                                                Foreground="{StaticResource DangerRedBrush}"
+                                                                Cursor="Hand"
+                                                                ToolTip="Xóa dòng hàng"
+                                                                Click="btn_XoaDong_Click" />
+
+                                                        <TextBlock Grid.Column="2"
+                                                                   Text="{Binding MaSKU}"
+                                                                   FontSize="12"
+                                                                   Foreground="{DynamicResource PosCartMutedTextBrush}"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="4,0,6,0" />
+
+                                                        <StackPanel Grid.Column="3"
+                                                                    Orientation="Vertical"
+                                                                    VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding TenSKU}"
+                                                                       FontSize="13.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding TenNhom}"
+                                                                       FontSize="11"
+                                                                       Foreground="{DynamicResource PosCartMutedTextBrush}" />
+                                                        </StackPanel>
+
+                                                        <!-- Nhãn Giá sỉ / Giá lẻ -->
+                                                        <Border Grid.Column="4"
+                                                                CornerRadius="10"
+                                                                Padding="8,3"
+                                                                Margin="8,0,0,0"
+                                                                VerticalAlignment="Center">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background" Value="{DynamicResource PosCartRetailBadgeBgBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding DangApGiaSi}" Value="True">
+                                                                            <Setter Property="Background" Value="#DCFCE7" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="{Binding NhanGiaApDung}"
+                                                                       FontSize="11.5"
+                                                                       FontWeight="SemiBold">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource PosCartRetailBadgeFgBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding DangApGiaSi}" Value="True">
+                                                                                <Setter Property="Foreground" Value="#15803D" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Border>
+                                                    </Grid>
+
+                                                    <!-- Hàng dưới -->
+                                                    <Grid Grid.Row="2">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="126" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <StackPanel Grid.Column="0"
+                                                                    Orientation="Horizontal"
+                                                                    Margin="50,0,0,0"
+                                                                    VerticalAlignment="Center">
+                                                            <Border BorderBrush="{DynamicResource PosCartQtyBorderBrush}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="5"
+                                                                    Background="{StaticResource SurfaceWhiteBrush}"
+                                                                    Padding="6,0"
+                                                                    Height="30">
+                                                                <TextBox x:Name="txt_SoLuongKg"
+                                                                         Tag="{Binding}"
+                                                                         Width="84"
+                                                                         BorderThickness="0"
+                                                                         Background="Transparent"
+                                                                         FontSize="13"
+                                                                         FontWeight="SemiBold"
+                                                                         Foreground="{StaticResource TextPrimaryBrush}"
+                                                                         HorizontalContentAlignment="Right"
+                                                                         VerticalContentAlignment="Center"
+                                                                         Text="{Binding SoLuongKg, Mode=OneTime, StringFormat=0.###}"
+                                                                         Loaded="txt_SoLuongKg_Loaded"
+                                                                         PreviewTextInput="txt_SoLuongDecimal_PreviewTextInput"
+                                                                         TextChanged="txt_SoLuongKg_TextChanged"
+                                                                         LostFocus="txt_SoLuongKg_LostFocus" />
+                                                            </Border>
+                                                            <TextBlock Text="kg"
+                                                                       FontSize="12.5"
+                                                                       Foreground="{DynamicResource PosCartMutedTextBrush}"
+                                                                       VerticalAlignment="Center"
+                                                                       Margin="6,0,0,0" />
+                                                            <Button Content="−"
+                                                                    Tag="{Binding}"
+                                                                    Width="28"
+                                                                    Height="28"
+                                                                    Margin="10,0,0,0"
+                                                                    VerticalAlignment="Center"
+                                                                    FontSize="14"
+                                                                    FontWeight="Bold"
+                                                                    Foreground="{DynamicResource PosCartMinusFgBrush}"
+                                                                    Background="{DynamicResource PosCartMinusBgBrush}"
+                                                                    BorderThickness="0"
+                                                                    Cursor="Hand"
+                                                                    ToolTip="Giảm 0.5 kg"
+                                                                    Click="btn_GiamNuaKg_Click">
+                                                                <Button.Template>
+                                                                    <ControlTemplate TargetType="Button">
+                                                                        <Border Background="{TemplateBinding Background}"
+                                                                                CornerRadius="5">
+                                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                        </Border>
+                                                                    </ControlTemplate>
+                                                                </Button.Template>
+                                                            </Button>
+                                                            <Button Content="+"
+                                                                    Tag="{Binding}"
+                                                                    IsEnabled="{Binding CoTheTangSoLuong}"
+                                                                    Width="28"
+                                                                    Height="28"
+                                                                    Margin="4,0,0,0"
+                                                                    VerticalAlignment="Center"
+                                                                    FontSize="14"
+                                                                    FontWeight="Bold"
+                                                                    Foreground="{DynamicResource PosCartPlusFgBrush}"
+                                                                    Background="{DynamicResource PosCartPlusBgBrush}"
+                                                                    BorderThickness="0"
+                                                                    Cursor="Hand"
+                                                                    ToolTip="Tăng 0.5 kg (không vượt tồn kho)"
+                                                                    Click="btn_TangNuaKg_Click">
+                                                                <Button.Template>
+                                                                    <ControlTemplate TargetType="Button">
+                                                                        <Border x:Name="Bd"
+                                                                                Background="{TemplateBinding Background}"
+                                                                                CornerRadius="5">
+                                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsEnabled" Value="False">
+                                                                                <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
+                                                                            </Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </Button.Template>
+                                                            </Button>
+                                                        </StackPanel>
+
+                                                        <StackPanel Grid.Column="2"
+                                                                    Orientation="Horizontal"
+                                                                    VerticalAlignment="Center"
+                                                                    Margin="0,0,12,0">
+                                                            <TextBlock Text="Đơn giá:"
+                                                                       FontSize="12"
+                                                                       Foreground="{DynamicResource PosCartMutedTextBrush}"
+                                                                       VerticalAlignment="Center"
+                                                                       Margin="0,0,6,0" />
+                                                            <TextBox x:Name="txt_DonGiaBan"
+                                                                     Width="88"
+                                                                     IsReadOnly="True"
+                                                                     IsTabStop="False"
+                                                                     Focusable="False"
+                                                                     BorderThickness="0"
+                                                                     Background="{DynamicResource PosCartUnitPriceBgBrush}"
+                                                                     Padding="8,5"
+                                                                     FontSize="13"
+                                                                     FontWeight="SemiBold"
+                                                                     Foreground="{StaticResource TextPrimaryBrush}"
+                                                                     HorizontalContentAlignment="Right"
+                                                                     VerticalContentAlignment="Center"
+                                                                     ToolTip="Đơn giá niêm yết (Giá lẻ cho khách lẻ; Giá sỉ cho Đại lý/Nhà hàng)"
+                                                                     Text="{Binding DonGiaHienThi, Mode=OneWay}" />
+                                                        </StackPanel>
+
+                                                        <TextBlock Grid.Column="3"
+                                                                   Text="{Binding ThanhTien, StringFormat={}{0:N0} VNĐ}"
+                                                                   FontSize="14.5"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{DynamicResource PosCartLineTotalFgBrush}"
+                                                                   HorizontalAlignment="Right"
+                                                                   VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Grid>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!-- Trạng thái giỏ hàng trống -->
+                        <StackPanel x:Name="pnl_GioHangTrong"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
+                            <!-- Huy chương Tết Việt (Bánh chưng + Hoa mai + Trầu cau) -->
+                            <Grid Width="170" Height="156"
+                                  HorizontalAlignment="Center"
+                                  Margin="0,0,0,8"
+                                  Visibility="{DynamicResource PosTetVisibility}">
+                                <Ellipse Width="144" Height="144"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Stroke="#FACC15" StrokeThickness="4" Opacity="0.55"
+                                         RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform>
+                                        <ScaleTransform ScaleX="1" ScaleY="1" />
+                                    </Ellipse.RenderTransform>
+                                    <Ellipse.Triggers>
+                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard RepeatBehavior="Forever">
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.96" To="1.12" Duration="0:0:2.2" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.96" To="1.12" Duration="0:0:2.2" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.65" To="0.08" Duration="0:0:2.2" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Ellipse.Triggers>
+                                </Ellipse>
+                                <Ellipse Width="132" Height="132" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Fill="{DynamicResource PosGoldMetallicBrush}" Stroke="#FEF08A" StrokeThickness="2" />
+                                <Ellipse Width="118" Height="118" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Stroke="#991B1B" StrokeThickness="1.5" StrokeDashArray="3 2" />
+                                <Ellipse Width="106" Height="106" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Fill="#B91C1C" Stroke="#FDE047" StrokeThickness="1.5" />
+
+                                <Viewbox Width="78" Height="74" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Canvas Width="80" Height="76">
+                                        <!-- Bánh chưng nhỏ ở giữa -->
+                                        <Rectangle Canvas.Left="18" Canvas.Top="26" Width="44" Height="38" RadiusX="4" RadiusY="4" Fill="#16A34A" Stroke="#14532D" StrokeThickness="1.5" />
+                                        <Path Stroke="#FDE047" StrokeThickness="2" Data="M18,39 L62,39 M18,52 L62,52 M33,26 L33,64 M47,26 L47,64" />
+                                        <!-- Hoa mai vàng phía trên -->
+                                        <Canvas Canvas.Left="26" Canvas.Top="2">
+                                            <Ellipse Canvas.Left="8" Canvas.Top="0" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                            <Ellipse Canvas.Left="16" Canvas.Top="6" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                            <Ellipse Canvas.Left="13" Canvas.Top="14" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                            <Ellipse Canvas.Left="3" Canvas.Top="14" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                            <Ellipse Canvas.Left="0" Canvas.Top="6" Width="11" Height="11" Fill="#FACC15" Stroke="#FEF08A" StrokeThickness="0.7" />
+                                            <Ellipse Canvas.Left="10" Canvas.Top="9" Width="7" Height="7" Fill="#B91C1C" />
+                                        </Canvas>
+                                        <!-- Đôi lá trầu & quả cau mini góc phải dưới -->
+                                        <Path Fill="#22C55E" Stroke="#FDE047" StrokeThickness="1"
+                                              Data="M56,64 C48,56 52,44 60,46 C64,46 66,50 66,50 C66,50 68,46 72,46 C78,46 80,58 70,66 Z" />
+                                        <Ellipse Canvas.Left="58" Canvas.Top="52" Width="8" Height="11" Fill="#15803D" Stroke="#86EFAC" StrokeThickness="0.8" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
+
+                            <TextBlock Text="Chưa có mặt hàng nào trong hóa đơn"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PosEmptyTitleBrush}"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Chọn mặt hàng bên phải hoặc gõ tìm kiếm (F3) → Enter để thêm nhanh vào hóa đơn"
+                                       FontSize="12.5"
+                                       Foreground="{DynamicResource PosEmptySubBrush}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Thanh tổng hợp đáy giỏ hàng -->
+                    <Border Grid.Row="1"
+                            Background="{DynamicResource PosSummaryBgBrush}"
+                            BorderBrush="{DynamicResource PosSummaryBorderBrush}"
+                            BorderThickness="1.5"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="0,4,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock x:Name="lbl_PlaceholderGhiChu"
+                                           Text="Ghi chú đơn hàng..."
+                                           Foreground="{DynamicResource PosSearchPlaceholderBrush}"
+                                           FontSize="13"
+                                           IsHitTestVisible="False"
+                                           VerticalAlignment="Center" />
+                                <TextBox x:Name="txt_GhiChuDonHang"
+                                         BorderThickness="0"
+                                         Background="Transparent"
+                                         FontSize="13"
+                                         Foreground="{StaticResource TextPrimaryBrush}"
+                                         TextChanged="txt_GhiChuDonHang_TextChanged" />
+                            </Grid>
+
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+                                <TextBlock x:Name="lbl_TongSoLuong"
+                                           Text="0 dòng • 0.0 kg"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource PosCartMutedTextBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,14,0" />
+                                <TextBlock Text="Tổng tiền"
+                                           FontSize="13.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PosSummaryLabelBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,10,0" />
+                                <TextBlock x:Name="lbl_TongTienHang"
+                                           Text="0 VNĐ"
+                                           FontSize="19"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource PosSummaryTotalBrush}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </Grid>
-            </Border>
+
+                <!-- Cột trái, Hàng 1: Thanh chuyển chế độ đáy màn hình -->
+                <Border Grid.Column="0"
+                        Grid.Row="1"
+                        Background="{DynamicResource PosModeBarBgBrush}"
+                        BorderBrush="{DynamicResource PosModeBarBorderBrush}"
+                        BorderThickness="0,1.5,0,0"
+                        Margin="-10,0,0,0"
+                        Padding="12,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="btn_CheDoBanLe"
+                                Content="Bán lẻ"
+                                Style="{DynamicResource PosBottomModeTabStyle}"
+                                Tag="Active"
+                                ToolTip="Đổi chế độ Bán lẻ / Bán sỉ (F2)"
+                                Click="btn_CheDoBanLe_Click" />
+                        <Button x:Name="btn_CheDoBanSi"
+                                Content="Bán sỉ"
+                                Style="{DynamicResource PosBottomModeTabStyle}"
+                                Margin="8,0,0,0"
+                                ToolTip="Đổi chế độ Bán lẻ / Bán sỉ (F2)"
+                                Click="btn_CheDoBanSi_Click" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Cột phải: Danh sách mặt hàng & chốt đơn -->
+                <Border Grid.Column="2"
+                        Grid.Row="0"
+                        Grid.RowSpan="2"
+                        Background="{DynamicResource PosRightPanelBgBrush}"
+                        BorderBrush="{DynamicResource PosRightPanelBorderBrush}"
+                        BorderThickness="1.5"
+                        CornerRadius="10"
+                        Margin="0,0,0,10">
+                    <Grid>
+                        <!-- 4 góc hoa văn hồi văn vàng kim (chỉ hiện ở chủ đề Tết) -->
+                        <Path Data="M2,16 L2,2 L16,2 M6,12 L6,6 L12,6" Stroke="#FACC15" StrokeThickness="1.8"
+                              HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,4,0,0"
+                              IsHitTestVisible="False" Visibility="{DynamicResource PosTetVisibility}" />
+                        <Path Data="M0,2 L14,2 L14,16 M4,6 L10,6 L10,12" Stroke="#FACC15" StrokeThickness="1.8"
+                              HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+                              IsHitTestVisible="False" Visibility="{DynamicResource PosTetVisibility}" />
+                        <Path Data="M2,0 L2,14 L16,14 M6,4 L6,10 L12,10" Stroke="#FACC15" StrokeThickness="1.8"
+                              HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4,0,0,4"
+                              IsHitTestVisible="False" Visibility="{DynamicResource PosTetVisibility}" />
+                        <Path Data="M0,14 L14,14 L14,0 M4,10 L10,10 L10,4" Stroke="#FACC15" StrokeThickness="1.8"
+                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4"
+                              IsHitTestVisible="False" Visibility="{DynamicResource PosTetVisibility}" />
+
+                        <Grid Margin="12">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Bộ lọc khách hàng & nhóm hàng -->
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.2*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="1*" />
+                                </Grid.ColumnDefinitions>
+
+                                <ComboBox x:Name="cbo_KhachHang"
+                                          Grid.Column="0"
+                                          Height="34"
+                                          IsEditable="False"
+                                          DisplayMemberPath="TenKH"
+                                          TextSearch.TextPath="TenKH"
+                                          SelectedValuePath="MaKH"
+                                          FontSize="13"
+                                          VerticalContentAlignment="Center"
+                                          ToolTip="Chọn khách hàng (F4). Chế độ bán sỉ cho phép nhập tên khách mới."
+                                          SelectionChanged="cbo_KhachHang_SelectionChanged" />
+
+                                <ComboBox x:Name="cbo_NhomHang"
+                                          Grid.Column="2"
+                                          Height="34"
+                                          FontSize="13"
+                                          VerticalContentAlignment="Center"
+                                          ToolTip="Lọc theo nhóm thủy hải sản"
+                                          SelectionChanged="cbo_NhomHang_SelectionChanged" />
+                            </Grid>
+
+                            <!-- Lưới thẻ mặt hàng -->
+                            <Grid Grid.Row="1">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                              Padding="0,0,2,0">
+                                    <ItemsControl x:Name="ic_DanhSachHang">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="3" VerticalAlignment="Top" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Tag="{Binding}"
+                                                        Margin="4"
+                                                        Cursor="Hand"
+                                                        FocusVisualStyle="{x:Null}"
+                                                        Click="btn_ChonSanPham_Click">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="CardBd"
+                                                                    Background="{DynamicResource PosProductCardBgBrush}"
+                                                                    BorderBrush="{DynamicResource PosProductCardBorderBrush}"
+                                                                    BorderThickness="1.2"
+                                                                    CornerRadius="8"
+                                                                    Padding="10"
+                                                                    RenderTransformOrigin="0.5,0.5">
+                                                                <Border.RenderTransform>
+                                                                    <ScaleTransform ScaleX="1" ScaleY="1" />
+                                                                </Border.RenderTransform>
+                                                                <Grid>
+                                                                    <Grid.RowDefinitions>
+                                                                        <RowDefinition Height="Auto" />
+                                                                        <RowDefinition Height="Auto" />
+                                                                    </Grid.RowDefinitions>
+
+                                                                    <DockPanel Grid.Row="0" LastChildFill="False">
+                                                                        <Border CornerRadius="4"
+                                                                                BorderThickness="0.8"
+                                                                                Padding="7,2">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Background" Value="{DynamicResource PosRetailPriceBgBrush}" />
+                                                                                    <Setter Property="BorderBrush" Value="{DynamicResource PosRetailPriceBorderBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding DangCheDoBanSi}" Value="True">
+                                                                                            <Setter Property="Background" Value="{DynamicResource PosWholesalePriceBgBrush}" />
+                                                                                            <Setter Property="BorderBrush" Value="{DynamicResource PosWholesalePriceBorderBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                                <TextBlock Text="◆"
+                                                                                           FontSize="7"
+                                                                                           Margin="0,0,3,0"
+                                                                                           VerticalAlignment="Center"
+                                                                                           Opacity="0.65"
+                                                                                           Visibility="{DynamicResource PosPriceDiamondVisibility}">
+                                                                                    <TextBlock.Style>
+                                                                                        <Style TargetType="TextBlock">
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource PosRetailPriceFgBrush}" />
+                                                                                            <Style.Triggers>
+                                                                                                <DataTrigger Binding="{Binding DangCheDoBanSi}" Value="True">
+                                                                                                    <Setter Property="Foreground" Value="{DynamicResource PosWholesalePriceFgBrush}" />
+                                                                                                </DataTrigger>
+                                                                                            </Style.Triggers>
+                                                                                        </Style>
+                                                                                    </TextBlock.Style>
+                                                                                </TextBlock>
+                                                                                <TextBlock Text="{Binding GiaHienThi, StringFormat={}{0:N0}}"
+                                                                                           FontSize="12"
+                                                                                           FontWeight="Bold">
+                                                                                    <TextBlock.Style>
+                                                                                        <Style TargetType="TextBlock">
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource PosRetailPriceFgBrush}" />
+                                                                                            <Style.Triggers>
+                                                                                                <DataTrigger Binding="{Binding DangCheDoBanSi}" Value="True">
+                                                                                                    <Setter Property="Foreground" Value="{DynamicResource PosWholesalePriceFgBrush}" />
+                                                                                                </DataTrigger>
+                                                                                            </Style.Triggers>
+                                                                                        </Style>
+                                                                                    </TextBlock.Style>
+                                                                                </TextBlock>
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                        <TextBlock DockPanel.Dock="Right"
+                                                                                   Text="{Binding TonKhoHienThi}"
+                                                                                   FontSize="11"
+                                                                                   VerticalAlignment="Center">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource PosCartMutedTextBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding TonKhoHienThi}" Value="0 kg">
+                                                                                            <Setter Property="Foreground" Value="#DC2626" />
+                                                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                    </DockPanel>
+
+                                                                    <TextBlock Grid.Row="1"
+                                                                               Text="{Binding TenSKU}"
+                                                                               FontSize="12.5"
+                                                                               FontWeight="SemiBold"
+                                                                               Foreground="{DynamicResource PosProductCardTitleBrush}"
+                                                                               TextWrapping="Wrap"
+                                                                               Margin="0,8,0,2"
+                                                                               MinHeight="34" />
+                                                                </Grid>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="CardBd" Property="BorderBrush" Value="{DynamicResource PosProductCardHoverBorderBrush}" />
+                                                                    <Setter TargetName="CardBd" Property="BorderThickness" Value="1.8" />
+                                                                    <Setter TargetName="CardBd" Property="Background" Value="{DynamicResource PosProductCardHoverBgBrush}" />
+                                                                    <Trigger.EnterActions>
+                                                                        <BeginStoryboard>
+                                                                            <Storyboard>
+                                                                                <DoubleAnimation Storyboard.TargetName="CardBd"
+                                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                                                 To="1.03" Duration="0:0:0.14" />
+                                                                                <DoubleAnimation Storyboard.TargetName="CardBd"
+                                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                                                 To="1.03" Duration="0:0:0.14" />
+                                                                            </Storyboard>
+                                                                        </BeginStoryboard>
+                                                                    </Trigger.EnterActions>
+                                                                    <Trigger.ExitActions>
+                                                                        <BeginStoryboard>
+                                                                            <Storyboard>
+                                                                                <DoubleAnimation Storyboard.TargetName="CardBd"
+                                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                                                 To="1.0" Duration="0:0:0.14" />
+                                                                                <DoubleAnimation Storyboard.TargetName="CardBd"
+                                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                                                 To="1.0" Duration="0:0:0.14" />
+                                                                            </Storyboard>
+                                                                        </BeginStoryboard>
+                                                                    </Trigger.ExitActions>
+                                                                </Trigger>
+                                                                <Trigger Property="IsFocused" Value="True">
+                                                                    <Setter TargetName="CardBd" Property="BorderBrush" Value="{DynamicResource PosProductCardFocusBorderBrush}" />
+                                                                    <Setter TargetName="CardBd" Property="BorderThickness" Value="2" />
+                                                                    <Setter TargetName="CardBd" Property="Background" Value="{DynamicResource PosProductCardFocusBgBrush}" />
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+
+                                <TextBlock x:Name="lbl_KhongTimThaySP"
+                                           Text="Không tìm thấy mặt hàng phù hợp."
+                                           FontSize="13.5"
+                                           Foreground="{DynamicResource PosRightEmptyFgBrush}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False"
+                                           Visibility="Collapsed" />
+                            </Grid>
+
+                            <!-- Khu vực người giao hàng (đơn sỉ), phương thức thanh toán & nút Thanh toán -->
+                            <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                                <Grid x:Name="pnl_NguoiGiaoHang" Margin="0,0,0,8" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="Người giao:"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PosRightLabelFgBrush}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,10,0" />
+                                    <TextBox x:Name="txt_NguoiGiaoHang"
+                                             Grid.Column="1"
+                                             Height="30"
+                                             Padding="8,0"
+                                             FontSize="13"
+                                             VerticalContentAlignment="Center"
+                                             Background="#FFFDF7"
+                                             BorderBrush="{DynamicResource PosShipperBorderBrush}"
+                                             ToolTip="Bắt buộc khi xuất đơn sỉ đi giao nghiệm thu sau"
+                                             TextChanged="txt_NguoiGiaoHang_TextChanged" />
+                                </Grid>
+
+                                <Border BorderBrush="{DynamicResource PosRightDividerBrush}"
+                                        BorderThickness="0,1,0,0"
+                                        Padding="0,10,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Thanh toán:"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PosRightLabelFgBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,10,0" />
+                                        <ComboBox x:Name="cbo_PhuongThucTT"
+                                                  Grid.Column="1"
+                                                  Height="32"
+                                                  FontSize="13"
+                                                  VerticalContentAlignment="Center"
+                                                  SelectionChanged="cbo_PhuongThucTT_SelectionChanged" />
+                                    </Grid>
+                                </Border>
+
+                                <Button x:Name="btn_ThanhToan"
+                                        Content="THANH TOÁN"
+                                        Style="{DynamicResource PosCheckoutActionButtonStyle}"
+                                        ToolTip="Thanh toán hóa đơn hiện tại (F9)"
+                                        Click="btn_ThanhToan_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </UserControl>

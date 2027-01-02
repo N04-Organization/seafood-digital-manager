@@ -1,0 +1,205 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Cờ hiển thị & kích thước theo chủ đề Bình thường (xanh dương mặc định) -->
+    <Visibility x:Key="PosTetVisibility">Collapsed</Visibility>
+    <Visibility x:Key="PosPriceDiamondVisibility">Collapsed</Visibility>
+    <sys:Double x:Key="PosCartItemAccentWidth">0</sys:Double>
+    <Thickness x:Key="PosTabActiveBorderThickness">0</Thickness>
+    <Thickness x:Key="PosTabInactiveBorderThickness">0</Thickness>
+
+    <!-- Nền & họa tiết chính -->
+    <SolidColorBrush x:Key="PosTopBarBrush" Color="#0070F4" />
+    <SolidColorBrush x:Key="PosWorkspaceBgBrush" Color="#F0F2F5" />
+    <SolidColorBrush x:Key="PosWavePatternBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PosFretworkPatternBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PosGoldMetallicBrush" Color="#0070F4" />
+
+    <!-- Thanh tìm kiếm & nút thêm tab -->
+    <SolidColorBrush x:Key="PosSearchBoxBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PosSearchBoxBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PosSearchIconBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="PosSearchPlaceholderBrush" Color="#94A3B8" />
+    <SolidColorBrush x:Key="PosKgTextBrush" Color="#1E293B" />
+
+    <SolidColorBrush x:Key="PosAddTabBgBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="PosAddTabHoverBgBrush" Color="#40FFFFFF" />
+    <SolidColorBrush x:Key="PosAddTabBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PosAddTabFgBrush" Color="#FFFFFF" />
+
+    <!-- Tab hóa đơn tạm -->
+    <SolidColorBrush x:Key="PosTabActiveBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PosTabInactiveBgBrush" Color="#2DFFFFFF" />
+    <SolidColorBrush x:Key="PosTabActiveBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PosTabInactiveBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PosTabActiveFgBrush" Color="#0070F4" />
+    <SolidColorBrush x:Key="PosTabInactiveFgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PosTabCloseActiveFgBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="PosTabCloseInactiveFgBrush" Color="#FFFFFF" />
+
+    <!-- Thẻ giỏ hàng -->
+    <SolidColorBrush x:Key="PosCartItemBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PosCartItemBorderBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="PosCartItemAccentBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PosCartMutedTextBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="PosCartRetailBadgeBgBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="PosCartRetailBadgeFgBrush" Color="#475569" />
+    <SolidColorBrush x:Key="PosCartQtyBorderBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="PosCartMinusBgBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="PosCartMinusFgBrush" Color="#475569" />
+    <SolidColorBrush x:Key="PosCartPlusBgBrush" Color="#EFF6FF" />
+    <SolidColorBrush x:Key="PosCartPlusFgBrush" Color="#0070F4" />
+    <SolidColorBrush x:Key="PosCartUnitPriceBgBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="PosCartLineTotalFgBrush" Color="#1E293B" />
+
+    <!-- Trạng thái giỏ hàng trống -->
+    <SolidColorBrush x:Key="PosEmptyTitleBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="PosEmptySubBrush" Color="#94A3B8" />
+
+    <!-- Thanh tổng tiền -->
+    <SolidColorBrush x:Key="PosSummaryBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PosSummaryBorderBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="PosSummaryLabelBrush" Color="#1E293B" />
+    <SolidColorBrush x:Key="PosSummaryTotalBrush" Color="#0070F4" />
+
+    <!-- Thanh chế độ đáy -->
+    <SolidColorBrush x:Key="PosModeBarBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PosModeBarBorderBrush" Color="#E2E8F0" />
+
+    <!-- Khung danh sách mặt hàng & chốt đơn bên phải -->
+    <SolidColorBrush x:Key="PosRightPanelBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PosRightPanelBorderBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="PosRightLabelFgBrush" Color="#1E293B" />
+    <SolidColorBrush x:Key="PosRightDividerBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="PosRightEmptyFgBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="PosShipperBorderBrush" Color="#E2E8F0" />
+
+    <!-- Thẻ sản phẩm -->
+    <SolidColorBrush x:Key="PosProductCardBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PosProductCardBorderBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="PosProductCardHoverBgBrush" Color="#F8FBFF" />
+    <SolidColorBrush x:Key="PosProductCardHoverBorderBrush" Color="#0070F4" />
+    <SolidColorBrush x:Key="PosProductCardFocusBgBrush" Color="#EFF6FF" />
+    <SolidColorBrush x:Key="PosProductCardFocusBorderBrush" Color="#0070F4" />
+    <SolidColorBrush x:Key="PosProductCardTitleBrush" Color="#1E293B" />
+
+    <SolidColorBrush x:Key="PosRetailPriceBgBrush" Color="#EFF6FF" />
+    <SolidColorBrush x:Key="PosRetailPriceBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PosRetailPriceFgBrush" Color="#0070F4" />
+
+    <SolidColorBrush x:Key="PosWholesalePriceBgBrush" Color="#DCFCE7" />
+    <SolidColorBrush x:Key="PosWholesalePriceBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PosWholesalePriceFgBrush" Color="#15803D" />
+
+    <!-- Nút thanh Top -->
+    <Style x:Key="PosTopActionButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#26FFFFFF" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#40FFFFFF" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Tab chế độ đáy (Bán lẻ / Bán sỉ) -->
+    <Style x:Key="PosBottomModeTabStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#64748B" />
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="Transparent"
+                            BorderThickness="0,0,0,2.5"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="#1E293B" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="Active">
+                            <Setter Property="Foreground" Value="#0070F4" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#0070F4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Nút THANH TOÁN xanh dương phẳng mặc định -->
+    <Style x:Key="PosCheckoutActionButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#0070F4" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#1A7FF5" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#0056C7" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.55" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

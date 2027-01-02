@@ -1,0 +1,336 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Cờ hiển thị & kích thước theo chủ đề Tết Việt -->
+    <Visibility x:Key="PosTetVisibility">Visible</Visibility>
+    <Visibility x:Key="PosPriceDiamondVisibility">Visible</Visibility>
+    <sys:Double x:Key="PosCartItemAccentWidth">5</sys:Double>
+    <Thickness x:Key="PosTabActiveBorderThickness">0,3,0,0</Thickness>
+    <Thickness x:Key="PosTabInactiveBorderThickness">1,1,1,0</Thickness>
+
+    <!-- Nền & họa tiết chính -->
+    <LinearGradientBrush x:Key="PosTopBarBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#6E0910" Offset="0" />
+        <GradientStop Color="#B91C1C" Offset="0.32" />
+        <GradientStop Color="#C8102E" Offset="0.65" />
+        <GradientStop Color="#7F0B12" Offset="1" />
+    </LinearGradientBrush>
+
+    <RadialGradientBrush x:Key="PosWorkspaceBgBrush" Center="0.42,0.38" RadiusX="0.85" RadiusY="0.95">
+        <GradientStop Color="#9E1620" Offset="0" />
+        <GradientStop Color="#780D15" Offset="0.55" />
+        <GradientStop Color="#4E070C" Offset="1" />
+    </RadialGradientBrush>
+
+    <DrawingBrush x:Key="PosWavePatternBrush" TileMode="Tile" Viewport="0,0,48,24" ViewportUnits="Absolute" Opacity="0.16">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M0,24 A24,24 0 0,1 48,24 M-24,12 A24,24 0 0,1 24,12 M24,12 A24,24 0 0,1 72,12">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#FACC15" Thickness="1" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M8,24 A16,16 0 0,1 40,24">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#FDE047" Thickness="0.7" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <DrawingBrush x:Key="PosFretworkPatternBrush" TileMode="Tile" Viewport="0,0,32,10" ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#5C080E" Geometry="M0,0 L32,0 L32,10 L0,10 Z" />
+                <GeometryDrawing Geometry="M0,8 L8,8 L8,2 L16,2 L16,8 L24,8 L24,2 L32,2 M4,8 L4,5 L12,5 L12,8 M20,8 L20,5 L28,5 L28,8">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#FACC15" Thickness="1.2" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <LinearGradientBrush x:Key="PosGoldMetallicBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FDE68A" Offset="0" />
+        <GradientStop Color="#EAB308" Offset="0.35" />
+        <GradientStop Color="#CA8A04" Offset="0.7" />
+        <GradientStop Color="#FDE047" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Thanh tìm kiếm & nút thêm tab -->
+    <SolidColorBrush x:Key="PosSearchBoxBgBrush" Color="#FFFDF7" />
+    <SolidColorBrush x:Key="PosSearchBoxBorderBrush" Color="#FACC15" />
+    <SolidColorBrush x:Key="PosSearchIconBrush" Color="#B91C1C" />
+    <SolidColorBrush x:Key="PosSearchPlaceholderBrush" Color="#9A6B5C" />
+    <SolidColorBrush x:Key="PosKgTextBrush" Color="#7F1D1D" />
+
+    <SolidColorBrush x:Key="PosAddTabBgBrush" Color="#40FACC15" />
+    <SolidColorBrush x:Key="PosAddTabHoverBgBrush" Color="#66FACC15" />
+    <SolidColorBrush x:Key="PosAddTabBorderBrush" Color="#FDE047" />
+    <SolidColorBrush x:Key="PosAddTabFgBrush" Color="#FEF08A" />
+
+    <!-- Tab hóa đơn tạm -->
+    <SolidColorBrush x:Key="PosTabActiveBgBrush" Color="#FFFBF0" />
+    <SolidColorBrush x:Key="PosTabInactiveBgBrush" Color="#5A5C080E" />
+    <SolidColorBrush x:Key="PosTabActiveBorderBrush" Color="#FACC15" />
+    <SolidColorBrush x:Key="PosTabInactiveBorderBrush" Color="#80FACC15" />
+    <SolidColorBrush x:Key="PosTabActiveFgBrush" Color="#B91C1C" />
+    <SolidColorBrush x:Key="PosTabInactiveFgBrush" Color="#FEF3C7" />
+    <SolidColorBrush x:Key="PosTabCloseActiveFgBrush" Color="#7C4A3B" />
+    <SolidColorBrush x:Key="PosTabCloseInactiveFgBrush" Color="#FEF3C7" />
+
+    <!-- Thẻ giỏ hàng -->
+    <SolidColorBrush x:Key="PosCartItemBgBrush" Color="#FFFDF5" />
+    <SolidColorBrush x:Key="PosCartItemBorderBrush" Color="#E5B24A" />
+    <LinearGradientBrush x:Key="PosCartItemAccentBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FDE68A" Offset="0" />
+        <GradientStop Color="#EAB308" Offset="0.5" />
+        <GradientStop Color="#CA8A04" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="PosCartMutedTextBrush" Color="#7C4A3B" />
+    <SolidColorBrush x:Key="PosCartRetailBadgeBgBrush" Color="#FEF3C7" />
+    <SolidColorBrush x:Key="PosCartRetailBadgeFgBrush" Color="#92400E" />
+    <SolidColorBrush x:Key="PosCartQtyBorderBrush" Color="#E5B24A" />
+    <SolidColorBrush x:Key="PosCartMinusBgBrush" Color="#FEF3C7" />
+    <SolidColorBrush x:Key="PosCartMinusFgBrush" Color="#78350F" />
+    <SolidColorBrush x:Key="PosCartPlusBgBrush" Color="#FEE2E2" />
+    <SolidColorBrush x:Key="PosCartPlusFgBrush" Color="#B91C1C" />
+    <SolidColorBrush x:Key="PosCartUnitPriceBgBrush" Color="#FFF6E0" />
+    <SolidColorBrush x:Key="PosCartLineTotalFgBrush" Color="#991B1B" />
+
+    <!-- Trạng thái giỏ hàng trống -->
+    <SolidColorBrush x:Key="PosEmptyTitleBrush" Color="#FEF08A" />
+    <SolidColorBrush x:Key="PosEmptySubBrush" Color="#FDE68A" />
+
+    <!-- Thanh tổng tiền -->
+    <SolidColorBrush x:Key="PosSummaryBgBrush" Color="#FFF9EB" />
+    <SolidColorBrush x:Key="PosSummaryBorderBrush" Color="#FACC15" />
+    <SolidColorBrush x:Key="PosSummaryLabelBrush" Color="#7F1D1D" />
+    <SolidColorBrush x:Key="PosSummaryTotalBrush" Color="#C8102E" />
+
+    <!-- Thanh chế độ đáy -->
+    <SolidColorBrush x:Key="PosModeBarBgBrush" Color="#5C080E" />
+    <SolidColorBrush x:Key="PosModeBarBorderBrush" Color="#EAB308" />
+
+    <!-- Khung danh sách mặt hàng & chốt đơn bên phải -->
+    <SolidColorBrush x:Key="PosRightPanelBgBrush" Color="#6B0F15" />
+    <SolidColorBrush x:Key="PosRightPanelBorderBrush" Color="#EAB308" />
+    <SolidColorBrush x:Key="PosRightLabelFgBrush" Color="#FEF08A" />
+    <SolidColorBrush x:Key="PosRightDividerBrush" Color="#D97706" />
+    <SolidColorBrush x:Key="PosRightEmptyFgBrush" Color="#FDE68A" />
+    <SolidColorBrush x:Key="PosShipperBorderBrush" Color="#E5B24A" />
+
+    <!-- Thẻ sản phẩm -->
+    <SolidColorBrush x:Key="PosProductCardBgBrush" Color="#FFFBF0" />
+    <SolidColorBrush x:Key="PosProductCardBorderBrush" Color="#E5B24A" />
+    <SolidColorBrush x:Key="PosProductCardHoverBgBrush" Color="#FFF5D6" />
+    <SolidColorBrush x:Key="PosProductCardHoverBorderBrush" Color="#FACC15" />
+    <SolidColorBrush x:Key="PosProductCardFocusBgBrush" Color="#FEF3C7" />
+    <SolidColorBrush x:Key="PosProductCardFocusBorderBrush" Color="#FACC15" />
+    <SolidColorBrush x:Key="PosProductCardTitleBrush" Color="#3B0D0C" />
+
+    <LinearGradientBrush x:Key="PosRetailPriceBgBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FCEEB5" Offset="0" />
+        <GradientStop Color="#E7B952" Offset="0.5" />
+        <GradientStop Color="#FCEEB5" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="PosRetailPriceBorderBrush" Color="#CA8A04" />
+    <SolidColorBrush x:Key="PosRetailPriceFgBrush" Color="#7F1D1D" />
+
+    <LinearGradientBrush x:Key="PosWholesalePriceBgBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#DCFCE7" Offset="0" />
+        <GradientStop Color="#86EFAC" Offset="0.5" />
+        <GradientStop Color="#DCFCE7" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="PosWholesalePriceBorderBrush" Color="#16A34A" />
+    <SolidColorBrush x:Key="PosWholesalePriceFgBrush" Color="#14532D" />
+
+    <!-- Nút thanh Top -->
+    <Style x:Key="PosTopActionButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="#FEF08A" />
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#4DFACC15" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#80FDE047" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#66FACC15" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Tab chế độ đáy (Bán lẻ / Bán sỉ) -->
+    <Style x:Key="PosBottomModeTabStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#FDE68A" />
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="Transparent"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="#FFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="#26FACC15" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="Active">
+                            <Setter Property="Foreground" Value="#5C080E" />
+                            <Setter Property="FontWeight" Value="Bold" />
+                            <Setter TargetName="Bd" Property="Background">
+                                <Setter.Value>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#FDE68A" Offset="0" />
+                                        <GradientStop Color="#EAB308" Offset="0.35" />
+                                        <GradientStop Color="#CA8A04" Offset="0.7" />
+                                        <GradientStop Color="#FDE047" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#FEF08A" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Nút THANH TOÁN với hiệu ứng ánh kim vàng quét ngang -->
+    <Style x:Key="PosCheckoutActionButtonStyle" TargetType="Button">
+        <Setter Property="Foreground" Value="#FEF08A" />
+        <Setter Property="BorderBrush" Value="#FACC15" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#EF4444" Offset="0" />
+                    <GradientStop Color="#C8102E" Offset="0.55" />
+                    <GradientStop Color="#991B1B" Offset="1" />
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8"
+                            ClipToBounds="True">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#FACC15" BlurRadius="10" ShadowDepth="0" Opacity="0.35" />
+                        </Border.Effect>
+                        <Grid ClipToBounds="True">
+                            <Rectangle x:Name="ShimmerBar"
+                                       Width="64"
+                                       HorizontalAlignment="Left"
+                                       IsHitTestVisible="False"
+                                       Opacity="0.42">
+                                <Rectangle.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#00FFFFFF" Offset="0" />
+                                        <GradientStop Color="#CCFEF08A" Offset="0.5" />
+                                        <GradientStop Color="#00FFFFFF" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Rectangle.Fill>
+                                <Rectangle.RenderTransform>
+                                    <TransformGroup>
+                                        <SkewTransform AngleX="-22" />
+                                        <TranslateTransform X="-120" />
+                                    </TransformGroup>
+                                </Rectangle.RenderTransform>
+                            </Rectangle>
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                            <BeginStoryboard>
+                                <Storyboard RepeatBehavior="Forever">
+                                    <DoubleAnimation Storyboard.TargetName="ShimmerBar"
+                                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.X)"
+                                                     From="-120" To="520"
+                                                     Duration="0:0:1.6" />
+                                    <DoubleAnimation Storyboard.TargetName="ShimmerBar"
+                                                     Storyboard.TargetProperty="Opacity"
+                                                     From="0.42" To="0.42"
+                                                     BeginTime="0:0:1.6"
+                                                     Duration="0:0:1.6" />
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </EventTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background">
+                                <Setter.Value>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#F87171" Offset="0" />
+                                        <GradientStop Color="#DC2626" Offset="0.55" />
+                                        <GradientStop Color="#B91C1C" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Setter.Value>
+                            </Setter>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#FEF08A" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#7F1D1D" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.55" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

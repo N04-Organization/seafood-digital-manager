@@ -31,9 +31,12 @@ public partial class ucBanHangPOS : UserControl
     private bool _dangThanhToan;
     private int _phienBanDaNap = -1;
 
+    private static bool _laChuDeTet = true;
+
     public ucBanHangPOS()
     {
         InitializeComponent();
+        ApDungChuDePOS();
 
         _dsSanPham = KhoDuLieuChung.LayDanhSachSanPhamPOS();
         _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
@@ -238,9 +241,9 @@ public partial class ucBanHangPOS : UserControl
 
             Border khung = new()
             {
-                Background = dangChon
-                    ? (Brush)FindResource("SurfaceWhiteBrush")
-                    : new SolidColorBrush(Color.FromArgb(45, 255, 255, 255)),
+                Background = (Brush)FindResource(dangChon ? "PosTabActiveBgBrush" : "PosTabInactiveBgBrush"),
+                BorderBrush = (Brush)FindResource(dangChon ? "PosTabActiveBorderBrush" : "PosTabInactiveBorderBrush"),
+                BorderThickness = (Thickness)FindResource(dangChon ? "PosTabActiveBorderThickness" : "PosTabInactiveBorderThickness"),
                 CornerRadius = new CornerRadius(6, 6, 0, 0),
                 Height = 36,
                 Margin = new Thickness(0, 6, 4, 0),
@@ -256,9 +259,7 @@ public partial class ucBanHangPOS : UserControl
                 Tag = hd,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
-                Foreground = dangChon
-                    ? (Brush)FindResource("PrimaryBlueBrush")
-                    : (Brush)FindResource("SurfaceWhiteBrush"),
+                Foreground = (Brush)FindResource(dangChon ? "PosTabActiveFgBrush" : "PosTabInactiveFgBrush"),
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
                 Cursor = Cursors.Hand,
@@ -277,9 +278,7 @@ public partial class ucBanHangPOS : UserControl
                     Height = 18,
                     Background = Brushes.Transparent,
                     BorderThickness = new Thickness(0),
-                    Foreground = dangChon
-                        ? (Brush)FindResource("TextSecondaryBrush")
-                        : (Brush)FindResource("SurfaceWhiteBrush"),
+                    Foreground = (Brush)FindResource(dangChon ? "PosTabCloseActiveFgBrush" : "PosTabCloseInactiveFgBrush"),
                     FontSize = 13,
                     FontWeight = FontWeights.Bold,
                     Cursor = Cursors.Hand
@@ -472,6 +471,26 @@ public partial class ucBanHangPOS : UserControl
 
     private void btn_QuayLaiQuanLy_Click(object sender, RoutedEventArgs e) => QuayLaiQuanLyRequested?.Invoke(this, EventArgs.Empty);
     private void btn_ThemHoaDon_Click(object sender, RoutedEventArgs e) => TaoHoaDonMoi(chonNgay: true);
+
+    private void ApDungChuDePOS()
+    {
+        string uri = _laChuDeTet
+            ? "pack://application:,,,/Styles/PosThemeTet.xaml"
+            : "pack://application:,,,/Styles/PosThemeDefault.xaml";
+
+        Resources.MergedDictionaries.Clear();
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(uri, UriKind.Absolute) });
+        btn_ChuyenChuDe.Content = _laChuDeTet ? "🌸 Chủ đề: Tết" : "🎨 Chủ đề: Thường";
+
+        if (_dsHoaDon.Count > 0)
+            VeLaiTabHoaDon();
+    }
+
+    private void btn_ChuyenChuDe_Click(object sender, RoutedEventArgs e)
+    {
+        _laChuDeTet = !_laChuDeTet;
+        ApDungChuDePOS();
+    }
 
     private void btn_CheDoBanLe_Click(object sender, RoutedEventArgs e)
     {
@@ -1071,7 +1090,7 @@ public partial class ucBanHangPOS : UserControl
         Control? dauChotDon = TimControlHopLe([txt_NguoiGiaoHang, cbo_PhuongThucTT, btn_ThanhToan], -1, 1);
 
         // 1. Thanh Top POS
-        Control[] topBar = [txt_TimHangHoa, txt_SoLuongMacDinh, btn_ThemHoaDon, btn_InLai, btn_QuayLaiQuanLy];
+        Control[] topBar = [txt_TimHangHoa, txt_SoLuongMacDinh, btn_ThemHoaDon, btn_ChuyenChuDe, btn_InLai, btn_QuayLaiQuanLy];
         int topIdx = Array.FindIndex(topBar, c => c.IsKeyboardFocusWithin);
         if (topIdx >= 0)
         {
