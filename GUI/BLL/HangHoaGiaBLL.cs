@@ -1,4 +1,3 @@
-using System.Globalization;
 using GUI.DTO;
 using Seafood.Shared.Contracts;
 
@@ -127,32 +126,6 @@ public static class HangHoaGiaBLL
                 mh.TenKhoBe = "Chưa gán";
             }
         }
-    }
-
-    /// <summary>
-    /// Quy ước lưu LoaiKhoBe & SucChuaKg gọn vào cột dbo.KhoBe.MoTa để giữ nguyên DB 100%.
-    /// Định dạng: "Bể nước mặn | 80"
-    /// </summary>
-    public static string MaHoaMoTaKhoBe(string loaiKhoBe, decimal sucChuaKg)
-        => $"{loaiKhoBe.Trim()} | {sucChuaKg.ToString("0.###", CultureInfo.InvariantCulture)}";
-
-    public static (string LoaiKhoBe, decimal SucChuaKg) GiaiMaMoTaKhoBe(string? moTa)
-    {
-        if (string.IsNullOrWhiteSpace(moTa))
-            return ("Bể nước mặn", 0m);
-
-        string[] parts = moTa.Split('|', StringSplitOptions.TrimEntries);
-        if (parts.Length >= 2
-            && decimal.TryParse(parts[1].Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal kg)
-            && kg >= 0m)
-        {
-            return (parts[0], kg);
-        }
-
-        string loai = moTa.Contains("đá", StringComparison.OrdinalIgnoreCase) || moTa.Contains("thanh lý", StringComparison.OrdinalIgnoreCase)
-            ? "Kho lạnh / Đá vảy"
-            : "Bể nước mặn";
-        return (loai, 0m);
     }
 
     /// <summary>Chuyển danh sách LichSuBangGia từ API thành LichSuGiaDTO có sẵn Giá cũ & Chênh lệch.</summary>

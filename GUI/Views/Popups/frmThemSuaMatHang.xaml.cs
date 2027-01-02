@@ -53,8 +53,6 @@ public partial class frmThemSuaMatHang : Window
                 MaBeId = kb.MaBeId,
                 MaKhoBe = kb.MaKhoBe,
                 TenKhoBe = tenNgan,
-                LoaiKhoBe = kb.LoaiKhoBe,
-                SucChuaKg = kb.SucChuaKg,
                 DangChuaKg = kb.DangChuaKg
             });
         }
