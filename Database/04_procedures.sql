@@ -36,7 +36,8 @@ CREATE OR ALTER PROCEDURE dbo.usp_Internal_NhapKhoVaTheKho
     @NguoiThucHien       INT,
     @GhiChu              NVARCHAR(300) = NULL,
     @ChoPhepHangNgungBan BIT = 0,
-    @DanhSach            dbo.UDT_Internal_NhapKho READONLY
+    @DanhSach            dbo.UDT_Internal_NhapKho READONLY,
+    @NgayGhiNhan         DATETIME2(0) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -75,8 +76,9 @@ BEGIN
     IF @rc < @SoMaCanCapNhat
         THROW 50025, N'Một hoặc nhiều mặt hàng không tồn tại hoặc đã ngừng kinh doanh.', 1;
 
-    INSERT INTO dbo.TheKho (MaMH, LoaiGiaoDich, SoChungTu, TonTruoc, SoLuongBienDong, TonSau, GiaVonTruoc, GiaVonSau, NguoiThucHien, GhiChu)
-    SELECT MaMH, LoaiGD, @SoChungTu, TonTruoc, BienDong, TonSau, GV_Truoc, GV_Sau, @NguoiThucHien, @GhiChu
+    DECLARE @NgayGhiChot DATETIME2(0) = ISNULL(@NgayGhiNhan, SYSDATETIME());
+    INSERT INTO dbo.TheKho (MaMH, NgayGhiNhan, LoaiGiaoDich, SoChungTu, TonTruoc, SoLuongBienDong, TonSau, GiaVonTruoc, GiaVonSau, NguoiThucHien, GhiChu)
+    SELECT MaMH, @NgayGhiChot, LoaiGD, @SoChungTu, TonTruoc, BienDong, TonSau, GV_Truoc, GV_Sau, @NguoiThucHien, @GhiChu
     FROM @LogKho;
 END;
 GO
@@ -661,7 +663,8 @@ BEGIN
 
         EXEC dbo.usp_Internal_NhapKhoVaTheKho
             @SoChungTu = @SoPhieu_Out, @NguoiThucHien = @MaNV,
-            @GhiChu = @GhiChu, @ChoPhepHangNgungBan = 0, @DanhSach = @DanhSachNhap;
+            @GhiChu = @GhiChu, @ChoPhepHangNgungBan = 0, @DanhSach = @DanhSachNhap,
+            @NgayGhiNhan = @NgayNhapChot;
 
         -- 2. Cập nhật công nợ phải trả NCC, sinh Phiếu chi & ghi SoCongNo
         DECLARE @ConNo DECIMAL(18,0) = @TongTien - @DaThanhToan;
@@ -674,19 +677,19 @@ BEGIN
 
         DECLARE @DuNoCu DECIMAL(18,0) = (SELECT TOP 1 DuNoTruoc FROM @LogNo);
 
-        INSERT INTO dbo.SoCongNo (MaKH, MaNCC, LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau, NguoiThucHien)
-        VALUES (NULL, @MaNCC, 'PHIEU_THU_MUA', @SoPhieu_Out, @DuNoCu, @TongTien, 0, @DuNoCu + @TongTien, @MaNV);
+        INSERT INTO dbo.SoCongNo (MaKH, MaNCC, NgayGhiNhan, LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau, NguoiThucHien)
+        VALUES (NULL, @MaNCC, @NgayNhapChot, 'PHIEU_THU_MUA', @SoPhieu_Out, @DuNoCu, @TongTien, 0, @DuNoCu + @TongTien, @MaNV);
 
         IF @DaThanhToan > 0
         BEGIN
             DECLARE @SoPC VARCHAR(30);
             EXEC dbo.usp_Internal_SinhSoChungTu @LoaiChungTu = 'PC', @SoChungTu = @SoPC OUTPUT;
 
-            INSERT INTO dbo.PhieuChi (SoPhieuChi, MaNCC, MaPTM, MaNV, SoTien, HinhThucTT, GhiChu, TrangThai)
-            VALUES (@SoPC, @MaNCC, @MaPTM_Out, @MaNV, @DaThanhToan, @HinhThucTT, N'Thanh toán ngay theo ' + @SoPhieu_Out, 1);
+            INSERT INTO dbo.PhieuChi (SoPhieuChi, MaNCC, MaPTM, MaNV, NgayChi, SoTien, HinhThucTT, GhiChu, TrangThai)
+            VALUES (@SoPC, @MaNCC, @MaPTM_Out, @MaNV, @NgayNhapChot, @DaThanhToan, @HinhThucTT, N'Thanh toán ngay theo ' + @SoPhieu_Out, 1);
 
-            INSERT INTO dbo.SoCongNo (MaKH, MaNCC, LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau, NguoiThucHien)
-            VALUES (NULL, @MaNCC, 'PHIEU_CHI', @SoPC, @DuNoCu + @TongTien, 0, @DaThanhToan, @DuNoCu + @ConNo, @MaNV);
+            INSERT INTO dbo.SoCongNo (MaKH, MaNCC, NgayGhiNhan, LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau, NguoiThucHien)
+            VALUES (NULL, @MaNCC, @NgayNhapChot, 'PHIEU_CHI', @SoPC, @DuNoCu + @TongTien, 0, @DaThanhToan, @DuNoCu + @ConNo, @MaNV);
         END
 
         COMMIT TRANSACTION;

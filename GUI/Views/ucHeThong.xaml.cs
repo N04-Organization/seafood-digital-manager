@@ -709,10 +709,17 @@ public partial class ucHeThong : UserControl
         cfg.SoDienThoai = CauHinhHeThongBLL.DinhDangSoDienThoai(cfg.SoDienThoai);
         if (cfg.SoDienThoai == "—") cfg.SoDienThoai = string.Empty;
 
-        CauHinhHeThongBLL.LuuCauHinh(cfg);
-        NapCauHinhLenForm();
+        try
+        {
+            CauHinhHeThongBLL.LuuCauHinh(cfg);
+            NapCauHinhLenForm();
 
-        MessageBox.Show("Đã lưu cấu hình cửa hàng, VietQR và mẫu in!", "Lưu cấu hình thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("Đã lưu cấu hình cửa hàng, VietQR và mẫu in!", "Lưu cấu hình thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Không thể lưu tệp cấu hình cửa hàng.\nChi tiết: {ex.Message}", "Lỗi lưu cấu hình", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void btn_HuyThayDoiCauHinh_Click(object sender, RoutedEventArgs e) => NapCauHinhLenForm();
@@ -808,6 +815,11 @@ public partial class ucHeThong : UserControl
                 CapNhatTrangThaiMatKetNoi(true, err);
                 MessageBox.Show($"Không thể kết nối tới API ({ApiClient.Instance.BaseUrl}).\nChi tiết: {err}", "Mất kết nối", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+        catch (Exception ex)
+        {
+            CapNhatTrangThaiMatKetNoi(true, ex.Message);
+            MessageBox.Show($"Không thể kiểm tra kết nối tới máy chủ API.\nChi tiết: {ex.Message}", "Lỗi kết nối", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

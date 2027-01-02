@@ -196,9 +196,9 @@ public sealed class CSharpProcurementService : IProcurementService
 
             const string insertTheKhoSql = """
                 INSERT INTO dbo.TheKho
-                    (MaMH, LoaiGiaoDich, SoChungTu, TonTruoc, SoLuongBienDong, TonSau, GiaVonTruoc, GiaVonSau, NguoiThucHien, GhiChu)
+                    (MaMH, NgayGhiNhan, LoaiGiaoDich, SoChungTu, TonTruoc, SoLuongBienDong, TonSau, GiaVonTruoc, GiaVonSau, NguoiThucHien, GhiChu)
                 VALUES
-                    (@MaMH, 'NHAP_MUA', @SoChungTu, @TonTruoc, @SoLuongBienDong, @TonSau, @GiaVonTruoc, @GiaVonSau, @NguoiThucHien, @GhiChu);
+                    (@MaMH, @NgayGhiNhan, 'NHAP_MUA', @SoChungTu, @TonTruoc, @SoLuongBienDong, @TonSau, @GiaVonTruoc, @GiaVonSau, @NguoiThucHien, @GhiChu);
                 """;
 
             foreach (var item in orderedItems)
@@ -221,6 +221,7 @@ public sealed class CSharpProcurementService : IProcurementService
                     new
                     {
                         item.MaMH,
+                        NgayGhiNhan = ngayNhapChot,
                         SoChungTu = soPhieu,
                         TonTruoc = tonTruoc,
                         SoLuongBienDong = item.SoLuong,
@@ -247,9 +248,9 @@ public sealed class CSharpProcurementService : IProcurementService
 
             const string insertDebtLedgerSql = """
                 INSERT INTO dbo.SoCongNo
-                    (MaKH, MaNCC, LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau, NguoiThucHien, GhiChu)
+                    (MaKH, MaNCC, NgayGhiNhan, LoaiGiaoDich, SoChungTu, DuNoTruoc, PhatSinhTang, PhatSinhGiam, DuNoSau, NguoiThucHien, GhiChu)
                 VALUES
-                    (NULL, @MaNCC, @LoaiGiaoDich, @SoChungTu, @DuNoTruoc, @PhatSinhTang, @PhatSinhGiam, @DuNoSau, @NguoiThucHien, @GhiChu);
+                    (NULL, @MaNCC, @NgayGhiNhan, @LoaiGiaoDich, @SoChungTu, @DuNoTruoc, @PhatSinhTang, @PhatSinhGiam, @DuNoSau, @NguoiThucHien, @GhiChu);
                 """;
 
             await conn.ExecuteAsync(new CommandDefinition(
@@ -257,6 +258,7 @@ public sealed class CSharpProcurementService : IProcurementService
                 new
                 {
                     request.MaNCC,
+                    NgayGhiNhan = ngayNhapChot,
                     LoaiGiaoDich = "PHIEU_THU_MUA",
                     SoChungTu = soPhieu,
                     DuNoTruoc = duNoCu,
@@ -275,8 +277,8 @@ public sealed class CSharpProcurementService : IProcurementService
                 string ghiChuPC = $"Thanh toán ngay theo {soPhieu}";
 
                 const string insertPhieuChiSql = """
-                    INSERT INTO dbo.PhieuChi (SoPhieuChi, MaNCC, MaPTM, MaNV, SoTien, HinhThucTT, GhiChu, TrangThai)
-                    VALUES (@SoPhieuChi, @MaNCC, @MaPTM, @MaNV, @SoTien, @HinhThucTT, @GhiChu, 1);
+                    INSERT INTO dbo.PhieuChi (SoPhieuChi, MaNCC, MaPTM, MaNV, NgayChi, SoTien, HinhThucTT, GhiChu, TrangThai)
+                    VALUES (@SoPhieuChi, @MaNCC, @MaPTM, @MaNV, @NgayChi, @SoTien, @HinhThucTT, @GhiChu, 1);
                     """;
 
                 await conn.ExecuteAsync(new CommandDefinition(
@@ -287,6 +289,7 @@ public sealed class CSharpProcurementService : IProcurementService
                         request.MaNCC,
                         MaPTM = maPTM,
                         MaNV = maNV,
+                        NgayChi = ngayNhapChot,
                         SoTien = request.DaThanhToan,
                         HinhThucTT = hinhThucTT,
                         GhiChu = ghiChuPC
@@ -299,6 +302,7 @@ public sealed class CSharpProcurementService : IProcurementService
                     new
                     {
                         request.MaNCC,
+                        NgayGhiNhan = ngayNhapChot,
                         LoaiGiaoDich = "PHIEU_CHI",
                         SoChungTu = soPC,
                         DuNoTruoc = duNoCu + tongTien,

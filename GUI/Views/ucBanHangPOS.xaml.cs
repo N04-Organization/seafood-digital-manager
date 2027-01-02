@@ -720,9 +720,11 @@ public partial class ucBanHangPOS : UserControl
 
         decimal daThanhToan = (!giaoNgayTaiQuay || hinhThucApi == PaymentMethods.GhiNo) ? 0m : tongTien;
 
+        string maThamChieuTam = $"HD-{DateTime.Now:yyyyMMdd-HHmmss}";
+
         ChungTuGanNhatDTO chungTu = new()
         {
-            MaChungTu = "HD-CHO-LUU",
+            MaChungTu = maThamChieuTam,
             LoaiChungTu = !giaoNgayTaiQuay ? "Phiếu giao hàng sỉ (A4/A5)" : (_cheDoBanSi ? "Hóa đơn bán sỉ tại quầy" : "Hóa đơn bán lẻ (Nhiệt K80)"),
             TrangThai = !giaoNgayTaiQuay ? "Đang giao (chờ nghiệm thu thực nhận)" : (hinhThucApi == PaymentMethods.GhiNo ? "Hoàn tất (Ghi nợ)" : "Hoàn tất (thanh toán 100%)"),
             KhachHang = khChon.TenKH,
@@ -759,7 +761,11 @@ public partial class ucBanHangPOS : UserControl
         try
         {
             string? maVietQr = hinhThucApi == PaymentMethods.VietQR
-                ? VietQRBLL.TaoChuoiVietQR(VietQRBLL.MaNganHangMacDinh, VietQRBLL.SoTaiKhoanMacDinh, daThanhToan, $"THANH TOAN {khChon.TenKH}")
+                ? VietQRBLL.TaoChuoiVietQR(
+                    VietQRBLL.MaNganHangMacDinh,
+                    VietQRBLL.SoTaiKhoanMacDinh,
+                    daThanhToan,
+                    VietQRBLL.TaoNoiDungChuyenKhoan(maThamChieuTam))
                 : null;
 
             CreateHoaDonRequest req = new(
