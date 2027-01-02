@@ -142,6 +142,12 @@
                             Style="{StaticResource PrimaryButtonStyle}"
                             Margin="0,0,8,0"
                             Click="btn_ThemMatHang_Click" />
+                    <Button x:Name="btn_QuanLyNhomHang"
+                            Content="+ Nhóm hàng"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Margin="0,0,8,0"
+                            ToolTip="Thêm/sửa nhóm hàng và ngưỡng kg tự nhảy giá sỉ"
+                            Click="btn_QuanLyNhomHang_Click" />
                     <Button x:Name="btn_SuaMatHang"
                             Content="Chỉnh sửa"
                             Style="{StaticResource SecondaryButtonStyle}"
@@ -150,20 +156,8 @@
                     <Button x:Name="btn_KiemKeThanhLy"
                             Content="Kiểm kê / Thanh lý"
                             Style="{StaticResource SecondaryButtonStyle}"
-                            Margin="0,0,8,0"
                             ToolTip="Kiểm kê hao hụt, chuyển cua yếu sang mã thanh lý và xem Thẻ kho"
                             Click="btn_KiemKeThanhLy_Click" />
-                    <Button x:Name="btn_QuanLyNhomHang"
-                            Content="Nhóm hàng"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            Margin="0,0,8,0"
-                            ToolTip="Thêm/sửa nhóm hàng và ngưỡng kg tự nhảy giá sỉ"
-                            Click="btn_QuanLyNhomHang_Click" />
-                    <Button x:Name="btn_TaiLaiMatHang"
-                            Content="Làm mới"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            ToolTip="Đồng bộ lại tồn kho &amp; bảng giá mới nhất"
-                            Click="btn_TaiLaiMatHang_Click" />
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -339,12 +333,11 @@
 
             <!-- Thanh trạng thái dưới cùng -->
             <DockPanel Grid.Row="6" LastChildFill="False">
-                <TextBlock x:Name="lbl_TrangThaiBangGia"
-                           Text="Chưa có dòng giá nào thay đổi."
-                           FontSize="12.5"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource TextPrimaryBrush}"
-                           VerticalAlignment="Center" />
+                <Button x:Name="btn_TaiLaiMatHang"
+                        Content="Làm mới"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        ToolTip="Đồng bộ lại tồn kho &amp; bảng giá mới nhất"
+                        Click="btn_TaiLaiMatHang_Click" />
                 <TextBlock DockPanel.Dock="Right"
                            x:Name="lbl_DemKetQuaLoc"
                            Text="Đang bán 0 / 0 mặt hàng"

@@ -13,10 +13,12 @@ namespace GUI.Views.Popups;
 
 public partial class frmThemSuaMatHang : Window
 {
+    private readonly List<NhomHangDTO> _dsNhom;
     private readonly List<MatHangDTO> _dsHienCo;
     private readonly List<MatHangDTO> _dsDanhMucMaHang;
     private readonly MatHangDTO? _matHangGoc;
     private readonly bool _laThemMoi;
+    private bool _dangDongBoPhanLoai;
 
     public MatHangDTO? MatHangKetQua { get; private set; }
     public bool DaYeuCauXoa { get; private set; }
@@ -29,6 +31,7 @@ public partial class frmThemSuaMatHang : Window
     {
         InitializeComponent();
 
+        _dsNhom = dsNhom;
         _dsHienCo = dsHienCo;
         _dsDanhMucMaHang = HangHoaGiaBLL.TaoDanhMucGoiYSKU(dsHienCo);
         _matHangGoc = matHangSua;
@@ -60,7 +63,6 @@ public partial class frmThemSuaMatHang : Window
         cbo_PhanLoaiHang.ItemsSource = new List<string>
         {
             "Tươi sống",
-            "Ướp đá",
             "Ngộp / Thanh lý"
         };
 
@@ -96,6 +98,9 @@ public partial class frmThemSuaMatHang : Window
             btn_LichSuGia.Visibility = Visibility.Visible;
         }
 
+        cbo_MaNhom.SelectionChanged += cbo_MaNhom_SelectionChanged;
+        cbo_PhanLoaiHang.SelectionChanged += cbo_PhanLoaiHang_SelectionChanged;
+
         AttachNumericFilter(txt_GiaNhapGanNhat, allowDecimal: false);
         AttachNumericFilter(txt_GiaBanLe, allowDecimal: false);
         AttachNumericFilter(txt_GiaBanSi, allowDecimal: false);
@@ -108,6 +113,62 @@ public partial class frmThemSuaMatHang : Window
             FocusControl(dau);
         };
         PreviewKeyDown += FrmThemSuaMatHang_PreviewKeyDown;
+    }
+
+    private static bool LaNhomThanhLy(string? tenNhom) =>
+        !string.IsNullOrWhiteSpace(tenNhom)
+        && (tenNhom.Contains("Thanh lý", StringComparison.CurrentCultureIgnoreCase)
+            || tenNhom.Contains("Ngộp", StringComparison.CurrentCultureIgnoreCase));
+
+    private void cbo_MaNhom_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_dangDongBoPhanLoai || cbo_MaNhom.SelectedItem is not NhomHangDTO nhom) return;
+        _dangDongBoPhanLoai = true;
+        try
+        {
+            cbo_PhanLoaiHang.SelectedItem = LaNhomThanhLy(nhom.TenNhom) ? "Ngộp / Thanh lý" : "Tươi sống";
+        }
+        finally
+        {
+            _dangDongBoPhanLoai = false;
+        }
+    }
+
+    private void cbo_PhanLoaiHang_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_dangDongBoPhanLoai || cbo_PhanLoaiHang.SelectedItem is not string phanLoai) return;
+        _dangDongBoPhanLoai = true;
+        try
+        {
+            bool chonThanhLy = phanLoai == "Ngộp / Thanh lý";
+            if (chonThanhLy)
+            {
+                NhomHangDTO? nhomTL = _dsNhom.FirstOrDefault(n => LaNhomThanhLy(n.TenNhom));
+                if (nhomTL is not null)
+                {
+                    cbo_MaNhom.SelectedValue = nhomTL.MaNhom;
+                }
+                else
+                {
+                    cbo_PhanLoaiHang.SelectedItem = "Tươi sống";
+                    MessageBox.Show(
+                        "Chưa có nhóm hàng Thanh lý / Ngộp nào. Vui lòng tạo nhóm Thanh lý trước.",
+                        "Chưa có nhóm thanh lý",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                }
+            }
+            else if (cbo_MaNhom.SelectedItem is NhomHangDTO nhomHienTai && LaNhomThanhLy(nhomHienTai.TenNhom))
+            {
+                NhomHangDTO? nhomTuoi = _dsNhom.FirstOrDefault(n => !LaNhomThanhLy(n.TenNhom));
+                if (nhomTuoi is not null)
+                    cbo_MaNhom.SelectedValue = nhomTuoi.MaNhom;
+            }
+        }
+        finally
+        {
+            _dangDongBoPhanLoai = false;
+        }
     }
 
     private Control[][] LayLuoiDieuHuong() =>

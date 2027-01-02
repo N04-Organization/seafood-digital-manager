@@ -148,7 +148,10 @@ public static class KhoDuLieuChung
                 GiaVonBinhQuan = p.GiaVonBinhQuan,
                 GiaBanSi = p.GiaBanSi,
                 GiaBanLe = p.GiaBanLe,
-                PhanLoaiHang = p.TenNhom.Contains("Thanh lý", StringComparison.OrdinalIgnoreCase) ? "Ngộp / Thanh lý" : "Tươi sống",
+                PhanLoaiHang = (p.TenNhom.Contains("Thanh lý", StringComparison.CurrentCultureIgnoreCase)
+                    || p.TenNhom.Contains("Ngộp", StringComparison.CurrentCultureIgnoreCase))
+                    ? "Ngộp / Thanh lý"
+                    : "Tươi sống",
                 DangKinhDoanh = p.TrangThai
             }).ToList();
         }
@@ -176,7 +179,10 @@ public static class KhoDuLieuChung
                 GiaVonBinhQuan = 0m,
                 GiaBanSi = p.GiaBanSi,
                 GiaBanLe = p.GiaBanLe,
-                PhanLoaiHang = p.TenNhom.Contains("Thanh lý", StringComparison.OrdinalIgnoreCase) ? "Ngộp / Thanh lý" : "Tươi sống",
+                PhanLoaiHang = (p.TenNhom.Contains("Thanh lý", StringComparison.CurrentCultureIgnoreCase)
+                    || p.TenNhom.Contains("Ngộp", StringComparison.CurrentCultureIgnoreCase))
+                    ? "Ngộp / Thanh lý"
+                    : "Tươi sống",
                 DangKinhDoanh = true
             }).ToList();
         }

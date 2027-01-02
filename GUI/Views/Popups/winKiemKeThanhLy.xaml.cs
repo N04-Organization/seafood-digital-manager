@@ -48,10 +48,6 @@ public partial class winKiemKeThanhLy : Window
         List<MatHangDTO> dsGoc = _dsMatHang
             .Where(m => m.SoLuongTon > 0m && !m.LaHangThanhLy)
             .ToList();
-        if (dsGoc.Count == 0)
-            dsGoc = _dsMatHang.Where(m => m.SoLuongTon > 0m).ToList();
-        if (dsGoc.Count == 0)
-            dsGoc = _dsMatHang.ToList();
         cbo_MatHangGoc.ItemsSource = dsGoc;
 
         List<MatHangDTO> dsLocTheKho = [new MatHangDTO { MaMH = 0, TenMH = "Tất cả mặt hàng" }, .. _dsMatHang];
@@ -195,7 +191,8 @@ public partial class winKiemKeThanhLy : Window
     {
         if (cbo_MatHangGoc.SelectedItem is not MatHangDTO mh)
         {
-            lbl_TonGoc.Text = "Chưa có mặt hàng gốc khả dụng.";
+            lbl_TonGoc.Text = "Chưa có mặt hàng tươi sống còn tồn để chuyển thanh lý.";
+            cbo_MatHangDich.ItemsSource = null;
             btn_LuuThanhLy.IsEnabled = false;
             return;
         }
@@ -204,9 +201,8 @@ public partial class winKiemKeThanhLy : Window
 
         int? dichDangChon = cbo_MatHangDich.SelectedValue as int?;
         List<MatHangDTO> dsDich = _dsMatHang
-            .Where(m => m.MaMH != mh.MaMH && m.GiaNhapGanNhat > 0m)
-            .OrderByDescending(m => m.LaHangThanhLy)
-            .ThenBy(m => m.TenMH)
+            .Where(m => m.LaHangThanhLy && m.MaMH != mh.MaMH && m.GiaNhapGanNhat > 0m)
+            .OrderBy(m => m.TenMH)
             .ToList();
         cbo_MatHangDich.ItemsSource = dsDich;
         if (dichDangChon.HasValue && dsDich.Any(m => m.MaMH == dichDangChon.Value))
@@ -228,6 +224,18 @@ public partial class winKiemKeThanhLy : Window
         if (mhGoc.MaMH == mhDich.MaMH)
         {
             MessageBox.Show("Mặt hàng thanh lý đích phải khác mặt hàng gốc.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (mhGoc.LaHangThanhLy)
+        {
+            MessageBox.Show("Mặt hàng gốc phải là hàng tươi sống, không thể chuyển từ mã thanh lý.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!mhDich.LaHangThanhLy)
+        {
+            MessageBox.Show("Mặt hàng đích bắt buộc phải thuộc nhóm thanh lý / cua ngộp.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 

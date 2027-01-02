@@ -68,7 +68,9 @@ public class MatHangDTO : INotifyPropertyChanged
     public string GiaBanSiHienThi => $"{GiaBanSi:N0}";
 
     public bool LaHangThanhLy => DangKinhDoanh &&
-        (PhanLoaiHang == "Ngộp / Thanh lý" || TenNhom.Contains("Thanh lý", StringComparison.OrdinalIgnoreCase));
+        (PhanLoaiHang == "Ngộp / Thanh lý"
+         || TenNhom.Contains("Thanh lý", StringComparison.CurrentCultureIgnoreCase)
+         || TenNhom.Contains("Ngộp", StringComparison.CurrentCultureIgnoreCase));
     public string TrangThaiHienThi => !DangKinhDoanh
         ? "Đã khóa"
         : (LaHangThanhLy ? "Thanh lý ngộp" : "Đang bán");

@@ -479,13 +479,13 @@
                     Padding="10,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="btn_CheDoBanLe"
-                            Content="Bán lẻ tại quầy"
+                            Content="Bán lẻ"
                             Style="{StaticResource PosModeTabStyle}"
                             Tag="Active"
                             ToolTip="Đổi chế độ Bán lẻ / Bán sỉ (F2)"
                             Click="btn_CheDoBanLe_Click" />
                     <Button x:Name="btn_CheDoBanSi"
-                            Content="Bán sỉ xuất giao"
+                            Content="Bán sỉ"
                             Style="{StaticResource PosModeTabStyle}"
                             Margin="6,0,0,0"
                             ToolTip="Đổi chế độ Bán lẻ / Bán sỉ (F2)"
@@ -523,10 +523,11 @@
                                   Height="34"
                                   IsEditable="False"
                                   DisplayMemberPath="TenKH"
+                                  TextSearch.TextPath="TenKH"
                                   SelectedValuePath="MaKH"
                                   FontSize="13"
                                   VerticalContentAlignment="Center"
-                                  ToolTip="Chọn khách hàng (F4)"
+                                  ToolTip="Chọn khách hàng (F4). Chế độ bán sỉ cho phép nhập tên khách mới."
                                   SelectionChanged="cbo_KhachHang_SelectionChanged" />
 
                         <ComboBox x:Name="cbo_NhomHang"
@@ -705,11 +706,7 @@
                             </Grid>
                         </Border>
 
-                        <TextBlock x:Name="lbl_GhiChuCheDo"
-                                   FontSize="11.5"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,0,0,8" />
+                       
 
                         <Button x:Name="btn_ThanhToan"
                                 Content="THANH TOÁN"

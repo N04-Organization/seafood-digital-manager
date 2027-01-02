@@ -352,7 +352,6 @@ public partial class ucHangHoaGia : UserControl
             m.ChiXem = chiXem;
             m.DatLaiGiaTam();
         }
-        CapNhatTrangThaiBangGia();
     }
 
     private async Task DongBoLaiTuApiAsync()
@@ -386,27 +385,6 @@ public partial class ucHangHoaGia : UserControl
         int soDangBan = ketQua.Count(x => x.DangKinhDoanh);
         lbl_DemKetQuaLoc.Text = $"Đang bán {soDangBan} / {ketQua.Count} mặt hàng";
         bd_TrongMatHang.Visibility = ketQua.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        CapNhatTrangThaiBangGia();
-    }
-
-    private void CapNhatTrangThaiBangGia()
-    {
-        int soThayDoi = _dsMatHang.Count(x => x.DaThayDoiGia);
-        int soBanLo = _dsMatHang.Count(x => x.DangKinhDoanh && (x.BienLaiLePhanTram <= 0m || x.BienLaiSiPhanTram <= 0m));
-        int soSiLonHonLe = _dsMatHang.Count(x => x.DangKinhDoanh && x.GiaBanSiMoi > x.GiaBanLeMoi);
-
-        List<string> canhBao = new();
-        if (soBanLo > 0) canhBao.Add($"{soBanLo} mặt hàng bán lỗ (≤ giá thu mua)");
-        if (soSiLonHonLe > 0) canhBao.Add($"{soSiLonHonLe} mặt hàng giá sỉ > giá lẻ");
-        string chuoiCanhBao = canhBao.Count > 0 ? $" Cảnh báo: {string.Join(" • ", canhBao)}!" : string.Empty;
-
-        lbl_TrangThaiBangGia.Text = soThayDoi == 0
-            ? $"Chưa có dòng giá nào thay đổi.{(canhBao.Count > 0 ? $" ({string.Join(" • ", canhBao)})" : string.Empty)}"
-            : $"Có {soThayDoi} mặt hàng đã điều chỉnh giá chờ lưu.{chuoiCanhBao}";
-
-        lbl_TrangThaiBangGia.Foreground = canhBao.Count > 0
-            ? (Brush)FindResource("DangerStrongBrush")
-            : (soThayDoi > 0 ? (Brush)FindResource("PrimaryBlueBrush") : (Brush)FindResource("TextPrimaryBrush"));
     }
 
     public void ApDungPhanQuyen(string vaiTro)
@@ -424,7 +402,6 @@ public partial class ucHangHoaGia : UserControl
 
         col_GiaNhap.Visibility = quyenSua;
         col_XoaMatHang.Visibility = quyenSua;
-        lbl_TrangThaiBangGia.Visibility = quyenSua;
 
         foreach (MatHangDTO item in _dsMatHang)
             item.ChiXem = !laChuSoHuu;
@@ -720,7 +697,6 @@ public partial class ucHangHoaGia : UserControl
         if (giaMoi.HasValue)
         {
             item.GiaBanLeMoi = giaMoi.Value;
-            CapNhatTrangThaiBangGia();
         }
     }
 
@@ -733,7 +709,6 @@ public partial class ucHangHoaGia : UserControl
         _dangDongBoGiaInline = true;
         tb.Text = item.GiaBanLeMoi.ToString("N0", CultureInfo.InvariantCulture);
         _dangDongBoGiaInline = false;
-        CapNhatTrangThaiBangGia();
     }
 
     private void txt_GiaSiInline_TextChanged(object sender, TextChangedEventArgs e)
@@ -743,7 +718,6 @@ public partial class ucHangHoaGia : UserControl
         if (giaMoi.HasValue)
         {
             item.GiaBanSiMoi = giaMoi.Value;
-            CapNhatTrangThaiBangGia();
         }
     }
 
@@ -756,7 +730,6 @@ public partial class ucHangHoaGia : UserControl
         _dangDongBoGiaInline = true;
         tb.Text = item.GiaBanSiMoi.ToString("N0", CultureInfo.InvariantCulture);
         _dangDongBoGiaInline = false;
-        CapNhatTrangThaiBangGia();
     }
 
     private static bool TryParseTienSoNguyen(string? text, out decimal giaTri)
