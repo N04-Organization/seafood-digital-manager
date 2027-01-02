@@ -239,8 +239,8 @@ public partial class winHoaDonThanhToan : Window
 
         if (choLuu)
         {
-            lbl_KhSoHoaDon.Text = "KH - Số HĐ: PSKT";
-            lbl_NoiDungCK.Text = "PSKT";
+            lbl_KhSoHoaDon.Text = "KH - Số HĐ: (Tự sinh khi lưu)";
+            lbl_NoiDungCK.Text = "(Tự sinh khi lưu)";
             pnl_KhoiVietQr.Visibility = Visibility.Collapsed;
             btn_InChungTu.IsEnabled = false;
             btn_InChungTu.ToolTip = "Hãy nhấn lưu hóa đơn trước để cấp số hóa đơn thật và mã QR chuyển khoản.";

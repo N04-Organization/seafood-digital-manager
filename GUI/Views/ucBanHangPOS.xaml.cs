@@ -31,7 +31,7 @@ public partial class ucBanHangPOS : UserControl
     private bool _dangThanhToan;
     private int _phienBanDaNap = -1;
 
-    private static bool _laChuDeTet = true;
+    private static bool _laChuDeTet = false;
 
     public ucBanHangPOS()
     {
