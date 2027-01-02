@@ -73,7 +73,9 @@ public partial class winHoaDonThanhToan : Window
             ? VietQRBLL.MaSoThueMacDinh
             : _chungTu.MaSoThue;
         lbl_MaSoThue.Text = $"Mã số thuế: {maSoThue}";
-        lbl_KhSoHoaDon.Text = $"KH - Số HĐ: {_chungTu.MaChungTu}";
+        lbl_KhSoHoaDon.Text = _cheDoXacNhan
+            ? $"KH - Mã tham chiếu: {_chungTu.MaChungTu}"
+            : $"KH - Số HĐ: {_chungTu.MaChungTu}";
 
         if (!string.IsNullOrWhiteSpace(_chungTu.GhiChu))
         {
@@ -86,8 +88,7 @@ public partial class winHoaDonThanhToan : Window
         lbl_NoiDungCKQr.Text = noiDungCK;
         pnl_KhoiVietQr.Visibility = (_laChuyenKhoan || cfg.InKemMaVietQR) ? Visibility.Visible : Visibility.Collapsed;
 
-        bool laDonXuatGiao = _chungTu.MaChungTu.StartsWith("HBS", StringComparison.OrdinalIgnoreCase)
-            || _chungTu.TrangThai.Contains("Đang giao", StringComparison.OrdinalIgnoreCase)
+        bool laDonXuatGiao = _chungTu.TrangThai.Contains("Đang giao", StringComparison.OrdinalIgnoreCase)
             || _chungTu.PhuongThucTT.Contains("Ghi nợ", StringComparison.OrdinalIgnoreCase)
             || _chungTu.PhuongThucTT.Contains("Xuất đi giao", StringComparison.OrdinalIgnoreCase);
 

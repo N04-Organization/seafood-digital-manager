@@ -270,6 +270,14 @@ public partial class ucDoiTac : UserControl
             await KhoDuLieuChung.NapTuApiAsync();
             _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
         }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Đã lưu khách hàng nhưng chưa đồng bộ được dữ liệu dùng chung do lỗi kết nối máy chủ.\nChi tiết: {ex.Message}",
+                "Lỗi đồng bộ dữ liệu",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
         finally
         {
             _dangTuCapNhat = false;
@@ -297,6 +305,14 @@ public partial class ucDoiTac : UserControl
             await TaiDuLieuAsync();
             await KhoDuLieuChung.NapTuApiAsync();
             _phienBanDaNap = KhoDuLieuChung.PhienBanDuLieu;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Đã lưu nhà cung cấp nhưng chưa đồng bộ được dữ liệu dùng chung do lỗi kết nối máy chủ.\nChi tiết: {ex.Message}",
+                "Lỗi đồng bộ dữ liệu",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
         finally
         {

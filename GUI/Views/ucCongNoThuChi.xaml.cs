@@ -168,6 +168,10 @@ public partial class ucCongNoThuChi : UserControl
                 await TaiSoCongNoAsync();
             }
         }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Không thể tải dữ liệu công nợ từ máy chủ.\nChi tiết: {ex.Message}", "Lỗi kết nối máy chủ", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
         finally
         {
             _dangChuyenTabTuCode = false;
@@ -692,7 +696,7 @@ public partial class ucCongNoThuChi : UserControl
 
         if (!TryParseSoTien(txt_SoTienThuNo.Text, out decimal soTien) || soTien <= 0m)
         {
-            MessageBox.Show("Số tiền thu nợ phải lớn hơn 0.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Số tiền thu nợ phải là số nguyên dương hợp lệ (VNĐ, không nhập số thập phân).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
             FocusControl(txt_SoTienThuNo);
             return;
         }
@@ -785,7 +789,7 @@ public partial class ucCongNoThuChi : UserControl
 
         if (!TryParseSoTien(txt_SoTienChiNo.Text, out decimal soTien) || soTien <= 0m)
         {
-            MessageBox.Show("Số tiền chi trả nợ phải lớn hơn 0.", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Số tiền chi trả nợ phải là số nguyên dương hợp lệ (VNĐ, không nhập số thập phân).", "Dữ liệu không hợp lệ", MessageBoxButton.OK, MessageBoxImage.Warning);
             FocusControl(txt_SoTienChiNo);
             return;
         }
@@ -1200,10 +1204,22 @@ public partial class ucCongNoThuChi : UserControl
         }
     }
 
+    private async Task ChayTaiAnToanAsync(Func<Task> hanhDong, string tieuDeLoi)
+    {
+        try
+        {
+            await hanhDong();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Không thể tải dữ liệu từ máy chủ.\nChi tiết: {ex.Message}", tieuDeLoi, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private async void btn_LamMoiGachNo_Click(object sender, RoutedEventArgs e) => await TaiToanBoDuLieuAsync();
-    private async void btn_TaiSoQuy_Click(object sender, RoutedEventArgs e) => await TaiSoQuyAsync();
-    private async void btn_TaiVietQR_Click(object sender, RoutedEventArgs e) => await TaiVietQRAsync();
-    private async void btn_TaiSoCongNo_Click(object sender, RoutedEventArgs e) => await TaiSoCongNoAsync();
+    private async void btn_TaiSoQuy_Click(object sender, RoutedEventArgs e) => await ChayTaiAnToanAsync(TaiSoQuyAsync, "Lỗi tải sổ quỹ");
+    private async void btn_TaiVietQR_Click(object sender, RoutedEventArgs e) => await ChayTaiAnToanAsync(TaiVietQRAsync, "Lỗi tải danh sách VietQR");
+    private async void btn_TaiSoCongNo_Click(object sender, RoutedEventArgs e) => await ChayTaiAnToanAsync(TaiSoCongNoAsync, "Lỗi tải sổ cái công nợ");
 
     private void rdo_LoaiPhieuQuy_Checked(object sender, RoutedEventArgs e)
     {
@@ -1214,46 +1230,86 @@ public partial class ucCongNoThuChi : UserControl
     {
         if (!IsLoaded || _dangNapBoLocSoNo) return;
         NapDanhSachChonDoiTuongSoNo();
-        await TaiSoCongNoAsync();
+        await ChayTaiAnToanAsync(TaiSoCongNoAsync, "Lỗi tải sổ cái công nợ");
     }
 
     private async void cbo_ChonDoiTuongSoNo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded || _dangNapBoLocSoNo) return;
-        await TaiSoCongNoAsync();
+        await ChayTaiAnToanAsync(TaiSoCongNoAsync, "Lỗi tải sổ cái công nợ");
     }
 
     private async void cbo_TopSoNo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded || _dangNapBoLocSoNo) return;
-        await TaiSoCongNoAsync();
+        await ChayTaiAnToanAsync(TaiSoCongNoAsync, "Lỗi tải sổ cái công nợ");
     }
 
     private async void btn_KyHomNay_Click(object sender, RoutedEventArgs e)
     {
         dp_SoQuyTu.SelectedDate = DateTime.Today;
         dp_SoQuyDen.SelectedDate = DateTime.Today;
-        await TaiSoQuyAsync();
+        await ChayTaiAnToanAsync(TaiSoQuyAsync, "Lỗi tải sổ quỹ");
     }
 
     private async void btn_Ky7Ngay_Click(object sender, RoutedEventArgs e)
     {
         dp_SoQuyTu.SelectedDate = DateTime.Today.AddDays(-6);
         dp_SoQuyDen.SelectedDate = DateTime.Today;
-        await TaiSoQuyAsync();
+        await ChayTaiAnToanAsync(TaiSoQuyAsync, "Lỗi tải sổ quỹ");
     }
 
     private async void btn_KyThangNay_Click(object sender, RoutedEventArgs e)
     {
         dp_SoQuyTu.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         dp_SoQuyDen.SelectedDate = DateTime.Today;
-        await TaiSoQuyAsync();
+        await ChayTaiAnToanAsync(TaiSoQuyAsync, "Lỗi tải sổ quỹ");
     }
 
     private static bool TryParseSoTien(string? text, out decimal value)
     {
-        string clean = (text ?? string.Empty).Replace(",", "").Replace(".", "").Replace(" ", "").Replace("đ", "").Replace("VNĐ", "", StringComparison.OrdinalIgnoreCase).Replace("VND", "", StringComparison.OrdinalIgnoreCase);
-        return decimal.TryParse(clean, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+        value = 0m;
+        string raw = (text ?? string.Empty)
+            .Trim()
+            .Replace("VNĐ", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("VND", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("đ", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("₫", "")
+            .Replace(" ", "");
+        if (string.IsNullOrEmpty(raw))
+            return false;
+
+        bool coPhay = raw.Contains(',');
+        bool coCham = raw.Contains('.');
+        if (coPhay && coCham)
+            return false;
+
+        string normalized;
+        if (coPhay || coCham)
+        {
+            // Chỉ chấp nhận dấu phân cách hàng nghìn chuẩn (mỗi nhóm sau dấu phân cách đúng 3 chữ số, ví dụ 1,000,000 hoặc 1.000.000)
+            // Từ chối số thập phân như 500.5 hoặc 500,5 để tránh ghép nhầm thành 5005
+            char sep = coPhay ? ',' : '.';
+            string[] parts = raw.Split(sep);
+            if (parts.Length < 2 || parts[0].Length is < 1 or > 3 || !parts[0].All(char.IsDigit))
+                return false;
+
+            for (int i = 1; i < parts.Length; i++)
+            {
+                if (parts[i].Length != 3 || !parts[i].All(char.IsDigit))
+                    return false;
+            }
+
+            normalized = string.Concat(parts);
+        }
+        else
+        {
+            if (!raw.All(char.IsDigit))
+                return false;
+            normalized = raw;
+        }
+
+        return decimal.TryParse(normalized, NumberStyles.None, CultureInfo.InvariantCulture, out value);
     }
 
     private static string Csv(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";

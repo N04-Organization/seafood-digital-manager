@@ -214,7 +214,7 @@ public partial class MainWindow : Window
             Dispatcher.Invoke(CapNhatCanhBaoTuKhoChung);
             return;
         }
-        CapNhatCanhBaoTon(KhoDuLieuChung.TinhTongSoCanhBao());
+        CapNhatCanhBaoTon(KhoDuLieuChung.TinhTongSoCanhBao() + KhoDuLieuChung.SoDonSiDangGiao);
     }
 
     public void ChuyenManHinh(UserControl viewMoi, Button? btnActive)
