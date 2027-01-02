@@ -137,13 +137,13 @@ public sealed class SqlAuditLogService : IAuditLogService
                     MaNK               BIGINT IDENTITY(1,1) CONSTRAINT PK_NhatKyHeThong PRIMARY KEY,
                     ThoiGian           DATETIME2(0)  NOT NULL CONSTRAINT DF_NKHT_ThoiGian DEFAULT SYSDATETIME(),
                     MaND               INT           NULL     CONSTRAINT FK_NKHT_ND       REFERENCES dbo.NguoiDung(MaND),
-                    TenDangNhap        VARCHAR(50)   NULL,
-                    HoTenNguoiThucHien NVARCHAR(100) NULL,
-                    PhanHe             VARCHAR(30)   NOT NULL,
-                    HanhDong           VARCHAR(60)   NOT NULL,
-                    DoiTuong           NVARCHAR(120) NULL,
-                    MoTa               NVARCHAR(500) NOT NULL,
-                    MucDo              VARCHAR(15)   NOT NULL CONSTRAINT DF_NKHT_MucDo    DEFAULT 'INFO'
+                    TenDangNhap        VARCHAR(25)   NULL,
+                    HoTenNguoiThucHien NVARCHAR(40)  NULL,
+                    PhanHe             VARCHAR(12)   NOT NULL,
+                    HanhDong           VARCHAR(30)   NOT NULL,
+                    DoiTuong           NVARCHAR(50)  NULL,
+                    MoTa               NVARCHAR(200) NOT NULL,
+                    MucDo              VARCHAR(10)   NOT NULL CONSTRAINT DF_NKHT_MucDo    DEFAULT 'INFO'
                                                               CONSTRAINT CK_NKHT_MucDo    CHECK (MucDo IN ('INFO', 'WARN', 'CRITICAL'))
                 );
             END;

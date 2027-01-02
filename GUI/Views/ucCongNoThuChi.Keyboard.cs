@@ -470,7 +470,7 @@ public partial class ucCongNoThuChi
                 }
                 Control? ke = TimControlHopLe(voucherBar, vIdx, phim == Key.Left ? -1 : 1);
                 if (ke is not null) { FocusControl(ke); e.Handled = true; }
-                else if (phim == Key.Right && dg_SoQuyNgay.Items.Count > 0) { FocusDataGridRow(dg_SoQuyNgay, Math.Max(0, dg_SoQuyNgay.SelectedIndex)); e.Handled = true; }
+                else if (phim == Key.Right && dg_SoQuyNgay.IsVisible && dg_SoQuyNgay.Items.Count > 0) { FocusDataGridRow(dg_SoQuyNgay, Math.Max(0, dg_SoQuyNgay.SelectedIndex)); e.Handled = true; }
             }
             return;
         }
@@ -489,7 +489,7 @@ public partial class ucCongNoThuChi
                 FocusDataGridRow(dg_ChungTuQuy, cur + 1);
                 e.Handled = true;
             }
-            else if (phim == Key.Right && dg_SoQuyNgay.Items.Count > 0)
+            else if (phim == Key.Right && dg_SoQuyNgay.IsVisible && dg_SoQuyNgay.Items.Count > 0)
             {
                 FocusDataGridRow(dg_SoQuyNgay, Math.Max(0, dg_SoQuyNgay.SelectedIndex));
                 e.Handled = true;
@@ -597,7 +597,7 @@ public partial class ucCongNoThuChi
             {
                 if (bar[idx] is DatePicker activeDp) ChuanHoaNgayDatePicker(activeDp, datConTroCuoi: false);
                 if (dg_SoCongNo.Items.Count > 0) FocusDataGridRow(dg_SoCongNo, Math.Max(0, dg_SoCongNo.SelectedIndex));
-                else FocusControl(cbo_TopSoNo);
+                else if (cbo_TopSoNo.IsVisible) FocusControl(cbo_TopSoNo);
                 e.Handled = true;
             }
             else if (phim is Key.Left or Key.Right)

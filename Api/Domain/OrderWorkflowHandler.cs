@@ -378,6 +378,14 @@ public static class OrderWorkflowHandler
             }
             else
             {
+                if (string.IsNullOrWhiteSpace(request.GhiChu))
+                {
+                    throw new BusinessException(
+                        "BUSINESS_RULE_50057",
+                        "Vui lòng nhập lý do hao hụt / hàng hoàn để Chủ sở hữu thẩm định.",
+                        400);
+                }
+
                 await conn.ExecuteAsync(new CommandDefinition(
                     """
                     UPDATE dbo.HoaDon
@@ -419,7 +427,7 @@ public static class OrderWorkflowHandler
                     TongKgThucNhan = agg.TongKgNhan,
                     TongKgHoan = agg.TongKgHoan,
                     TienTamThu = request.SoTienKhachGui,
-                    request.GhiChu
+                    GhiChu = string.IsNullOrWhiteSpace(request.GhiChu) ? null : request.GhiChu.Trim()
                 },
                 transaction: tx,
                 cancellationToken: ct));

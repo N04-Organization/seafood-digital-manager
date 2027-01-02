@@ -55,34 +55,13 @@
             </StackPanel>
         </Border>
 
-        <!-- Thanh áp dụng nhanh cho toàn bộ dòng -->
-        <DockPanel Grid.Row="2" Margin="0,0,0,8">
-            <TextBlock DockPanel.Dock="Left"
-                       Text="Chọn hướng xử lý cho từng mặt hàng hoàn:"
-                       FontSize="13"
-                       FontWeight="SemiBold"
-                       Foreground="{StaticResource TextPrimaryBrush}"
-                       VerticalAlignment="Center" />
-
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                <TextBlock Text="Áp nhanh:"
-                           FontSize="12"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           VerticalAlignment="Center"
-                           Margin="0,0,6,0" />
-                <Button Content="Tất cả tái nhập kho"
-                        Style="{StaticResource RowActionButtonStyle}"
-                        Margin="0,0,6,0"
-                        Click="btn_ApNhanhTaiNhap_Click" />
-                <Button Content="Tất cả thanh lý"
-                        Style="{StaticResource RowActionButtonStyle}"
-                        Margin="0,0,6,0"
-                        Click="btn_ApNhanhThanhLy_Click" />
-                <Button Content="Tất cả xuất hủy"
-                        Style="{StaticResource RowActionButtonStyle}"
-                        Click="btn_ApNhanhXuatHuy_Click" />
-            </StackPanel>
-        </DockPanel>
+        <!-- Tiêu đề bảng -->
+        <TextBlock Grid.Row="2"
+                   Text="Chọn hướng xử lý cho từng mặt hàng hoàn:"
+                   FontSize="13"
+                   FontWeight="SemiBold"
+                   Foreground="{StaticResource TextPrimaryBrush}"
+                   Margin="0,0,0,8" />
 
         <!-- Bảng xử lý riêng từng mặt hàng hoàn -->
         <DataGrid x:Name="dg_DongHoan"
@@ -121,14 +100,14 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Mã thanh lý đích (nếu chọn Hạ cấp)" Width="220">
+                <DataGridTemplateColumn Header="Chuyển sang hàng thanh lý" Width="230">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <ComboBox ItemsSource="{Binding DsMaThanhLy}"
                                       SelectedValue="{Binding MaMHDich, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                       SelectedValuePath="MaMH"
                                       DisplayMemberPath="TenMH"
-                                      IsEnabled="{Binding LaHaCapThanhLy}"
+                                      Visibility="{Binding HienChonThanhLy}"
                                       Height="30"
                                       VerticalContentAlignment="Center"
                                       Margin="4,0" />
@@ -138,9 +117,10 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <!-- Ghi chú thẩm định / Lý do từ chối -->
+        <!-- Ghi chú thẩm định -->
         <StackPanel Grid.Row="4">
-            <TextBlock Text="Ghi chú thẩm định / Lý do từ chối nghiệm thu:"
+            <TextBlock x:Name="lbl_GhiChuThamDinh"
+                       Text="Ghi chú thẩm định:"
                        FontSize="12.5"
                        FontWeight="SemiBold"
                        Foreground="{StaticResource TextPrimaryBrush}"
