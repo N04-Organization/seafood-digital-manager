@@ -156,6 +156,10 @@ CREATE TABLE dbo.PhieuThuMua (
     CONSTRAINT CK_PTM_HTTT_DongBo CHECK (
         (HinhThucTT = 'GhiNo' AND DaThanhToan = 0)
         OR (HinhThucTT IN ('TienMat', 'ChuyenKhoan') AND DaThanhToan > 0)
+    ),
+    CONSTRAINT CK_PTM_Huy_Audit CHECK (
+        (TrangThai = 1 AND NguoiHuy IS NULL AND NgayHuy IS NULL)
+        OR (TrangThai = 2 AND NguoiHuy IS NOT NULL AND NgayHuy IS NOT NULL)
     )
 );
 
@@ -208,6 +212,10 @@ CREATE TABLE dbo.HoaDon (
         OR (TongTien = 0 AND DaThanhToan = 0 AND HinhThucTT IS NULL)
         OR (TongTien > 0 AND DaThanhToan = 0 AND ISNULL(HinhThucTT, '') = 'GhiNo')
         OR (TongTien > 0 AND DaThanhToan > 0 AND ISNULL(HinhThucTT, '') IN ('TienMat', 'VietQR'))
+    ),
+    CONSTRAINT CK_HD_Huy_Audit CHECK (
+        (TrangThai <> 4 AND NguoiHuy IS NULL AND NgayHuy IS NULL)
+        OR (TrangThai = 4 AND NguoiHuy IS NOT NULL AND NgayHuy IS NOT NULL)
     )
 );
 
@@ -305,7 +313,15 @@ CREATE TABLE dbo.PhieuThu (
                                              CONSTRAINT CK_PT_TT        CHECK (TrangThai IN (1, 2)),
     NguoiHuy          INT           NULL     CONSTRAINT FK_PT_NguoiHuy  REFERENCES dbo.NguoiDung(MaND),
     NgayHuy           DATETIME2(0)  NULL,
-    LyDoHuy           NVARCHAR(300) NULL
+    LyDoHuy           NVARCHAR(300) NULL,
+    CONSTRAINT CK_PT_SaoKe_Audit CHECK (
+        (DaXacNhanSaoKe = 0 AND NguoiXacNhanSaoKe IS NULL AND NgayXacNhanSaoKe IS NULL)
+        OR (DaXacNhanSaoKe = 1 AND HinhThucTT = 'VietQR' AND NguoiXacNhanSaoKe IS NOT NULL AND NgayXacNhanSaoKe IS NOT NULL)
+    ),
+    CONSTRAINT CK_PT_Huy_Audit CHECK (
+        (TrangThai = 1 AND NguoiHuy IS NULL AND NgayHuy IS NULL)
+        OR (TrangThai = 2 AND NguoiHuy IS NOT NULL AND NgayHuy IS NOT NULL)
+    )
 );
 
 CREATE TABLE dbo.PhieuChi (
@@ -322,7 +338,11 @@ CREATE TABLE dbo.PhieuChi (
                                       CONSTRAINT CK_PC_TT       CHECK (TrangThai IN (1, 2)),
     NguoiHuy   INT           NULL     CONSTRAINT FK_PC_NguoiHuy REFERENCES dbo.NguoiDung(MaND),
     NgayHuy    DATETIME2(0)  NULL,
-    LyDoHuy    NVARCHAR(300) NULL
+    LyDoHuy    NVARCHAR(300) NULL,
+    CONSTRAINT CK_PC_Huy_Audit CHECK (
+        (TrangThai = 1 AND NguoiHuy IS NULL AND NgayHuy IS NULL)
+        OR (TrangThai = 2 AND NguoiHuy IS NOT NULL AND NgayHuy IS NOT NULL)
+    )
 );
 
 CREATE TABLE dbo.TheKho (
