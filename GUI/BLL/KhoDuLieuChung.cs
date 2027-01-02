@@ -34,6 +34,7 @@ public static class KhoDuLieuChung
     private static readonly object _napLock = new();
 
     public static event Action? DuLieuThayDoi;
+    public static event Action? DonChoXuLyThayDoi;
 
     public static void XoaTrangDuLieu()
     {
@@ -202,27 +203,7 @@ public static class KhoDuLieuChung
             NguongTonToiThieu = a.NguongTonToiThieu
         }).ToList();
 
-        List<HoaDonChoXuLyDto> pending = tPending.Result;
-        DsDonSiDangGiao = pending.Where(x => x.TrangThai == 1).OrderByDescending(x => x.NgayLap).ToList();
-        SoDonSiDangGiao = DsDonSiDangGiao.Count;
-
-        DsHoanHang = pending
-            .Where(x => x.TrangThai == 2)
-            .Select(x => new ChoDuyetHoanHangDTO
-            {
-                MaHD = x.MaHD,
-                MaHoaDon = x.SoHoaDon,
-                TenKhachHang = x.TenKH,
-                NgayGui = x.NgayLap,
-                SoLuongHoanKg = x.TongKgHoan,
-                GiaTriDuKien = x.TongTien,
-                ChiTietSanPham = $"Xuất {x.TongKgXuat:0.###} kg • Thực nhận {x.TongKgThucNhan:0.###} kg • Hoàn {x.TongKgHoan:0.###} kg",
-                LyDoHoan = string.IsNullOrWhiteSpace(x.NguoiNghiemThu)
-                    ? "Đơn sỉ có hàng hoàn đang chờ Chủ sở hữu thẩm định."
-                    : $"Nghiệm thu bởi: {x.NguoiNghiemThu} • Tạm thu: {x.TienTamThu:N0} VNĐ",
-                TrangThai = x.TrangThai
-            })
-            .ToList();
+        CapNhatDanhSachDonChoXuLy(tPending.Result);
 
         DsHoaDonHomNay = tOrdersToday.Result.OrderByDescending(x => x.NgayLap).ToList();
         List<HoaDonSummaryDto> ordersToday = DsHoaDonHomNay.Where(x => x.TrangThai != 4).ToList();
@@ -285,6 +266,54 @@ public static class KhoDuLieuChung
                     MauNhomHex = BangMauNhom[colorIdx]
                 };
             })
+            .ToList();
+    }
+
+    private static void CapNhatDanhSachDonChoXuLy(List<HoaDonChoXuLyDto> pending)
+    {
+        DsDonSiDangGiao = pending.Where(x => x.TrangThai == 1).OrderByDescending(x => x.NgayLap).ToList();
+        SoDonSiDangGiao = DsDonSiDangGiao.Count;
+
+        DsHoanHang = pending
+            .Where(x => x.TrangThai == 2)
+            .Select(x => new ChoDuyetHoanHangDTO
+            {
+                MaHD = x.MaHD,
+                MaHoaDon = x.SoHoaDon,
+                TenKhachHang = x.TenKH,
+                NgayGui = x.NgayLap,
+                SoLuongHoanKg = x.TongKgHoan,
+                GiaTriDuKien = x.TongTien,
+                ChiTietSanPham = $"Xuất {x.TongKgXuat:0.###} kg • Thực nhận {x.TongKgThucNhan:0.###} kg • Hoàn {x.TongKgHoan:0.###} kg",
+                LyDoHoan = string.IsNullOrWhiteSpace(x.NguoiNghiemThu)
+                    ? "Đơn sỉ có hàng hoàn đang chờ Chủ sở hữu thẩm định."
+                    : $"Nghiệm thu bởi: {x.NguoiNghiemThu} • Tạm thu: {x.TienTamThu:N0} VNĐ",
+                TrangThai = x.TrangThai
+            })
+            .ToList();
+    }
+
+    /// <summary>Làm mới nhẹ hàng đợi đơn chờ xử lý để cập nhật thông báo mà không ảnh hưởng màn hình đang thao tác.</summary>
+    public static async Task LamMoiDonChoXuLyAsync(CancellationToken ct = default)
+    {
+        if (!SessionContext.IsAuthenticated)
+            return;
+
+        List<HoaDonChoXuLyDto> pending = await ApiClient.Instance.GetPendingOrdersAsync(ct);
+        CapNhatDanhSachDonChoXuLy(pending);
+        DonChoXuLyThayDoi?.Invoke();
+    }
+
+    public static List<HoaDonChoXuLyDto> LayDanhSachDonBiTuChoiNghiemThu()
+    {
+        if (SessionContext.IsOwner)
+            return new();
+
+        int? maNd = SessionContext.CurrentUser?.MaND;
+        return DsDonSiDangGiao
+            .Where(x => !string.IsNullOrWhiteSpace(x.LyDoTuChoi)
+                        && (!x.MaNguoiNghiemThu.HasValue || !maNd.HasValue || x.MaNguoiNghiemThu == maNd))
+            .OrderByDescending(x => x.NgayDuyet ?? x.NgayLap)
             .ToList();
     }
 

@@ -29,6 +29,7 @@ public partial class ucDonHang : UserControl
     private bool _dangNghiemThu;
     private bool _dangDuyetHoan;
     private int _phienBanDaNap = -1;
+    private long? _maHDCanChonSauKhiTai;
 
     public ucDonHang()
     {
@@ -190,7 +191,25 @@ public partial class ucDonHang : UserControl
 
         if (ds.Count > 0)
         {
-            dg_ChoXuLy.SelectedIndex = 0;
+            if (_maHDCanChonSauKhiTai.HasValue)
+            {
+                long maCanChon = _maHDCanChonSauKhiTai.Value;
+                _maHDCanChonSauKhiTai = null;
+                HoaDonPendingRowView? target = ds.FirstOrDefault(x => x.MaHD == maCanChon);
+                if (target is not null)
+                {
+                    dg_ChoXuLy.SelectedItem = target;
+                    dg_ChoXuLy.ScrollIntoView(target);
+                }
+                else
+                {
+                    dg_ChoXuLy.SelectedIndex = 0;
+                }
+            }
+            else
+            {
+                dg_ChoXuLy.SelectedIndex = 0;
+            }
         }
         else
         {
@@ -208,10 +227,20 @@ public partial class ucDonHang : UserControl
     }
 
     // --- HEADER KPI CLICK ---
-    public void MoTab(int tabIndex)
+    public void MoTab(int tabIndex, long? chonMaHD = null)
     {
         int clamped = Math.Clamp(tabIndex, 0, tab_DonHang.Items.Count - 1);
         tab_DonHang.SelectedIndex = clamped;
+
+        if (chonMaHD.HasValue)
+        {
+            _maHDCanChonSauKhiTai = chonMaHD;
+            _locTrangThaiChoXuLy = 1;
+            if (IsLoaded)
+            {
+                _ = TaiToanBoDuLieuAsync();
+            }
+        }
     }
 
     private async void tab_DonHang_SelectionChanged(object sender, SelectionChangedEventArgs e)

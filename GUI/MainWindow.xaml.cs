@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using GUI.BLL;
 using GUI.Services;
 using GUI.Views;
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<Button, (Type ViewType, Func<UserControl> Factory)> _dsManHinh;
     private readonly Dictionary<Type, UserControl> _cacheManHinh = new();
     private readonly HashSet<string> _thongBaoDaAn = new();
+    private readonly DispatcherTimer _timerDongBoThongBao;
     private Button? _btnDangChon;
     private Button? _btnTruocKhiPOS;
     private string _vaiTroHienTai = UserRoles.NhanVien;
@@ -40,9 +42,15 @@ public partial class MainWindow : Window
         };
 
         KhoDuLieuChung.DuLieuThayDoi += CapNhatCanhBaoTuKhoChung;
+        KhoDuLieuChung.DonChoXuLyThayDoi += CapNhatCanhBaoTuKhoChung;
+        _timerDongBoThongBao = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        _timerDongBoThongBao.Tick += async (_, _) => await DongBoDonChoXuLyNenAsync();
+        _timerDongBoThongBao.Start();
         Closed += (_, _) =>
         {
+            _timerDongBoThongBao.Stop();
             KhoDuLieuChung.DuLieuThayDoi -= CapNhatCanhBaoTuKhoChung;
+            KhoDuLieuChung.DonChoXuLyThayDoi -= CapNhatCanhBaoTuKhoChung;
             _cacheManHinh.Clear();
         };
 
@@ -226,6 +234,21 @@ public partial class MainWindow : Window
         }
     }
 
+    private static string TaoKhoaThongBaoTuChoi(HoaDonChoXuLyDto don)
+        => $"TUCHOI:{don.MaHD}:{don.NgayDuyet?.Ticks ?? 0}";
+
+    private static async Task DongBoDonChoXuLyNenAsync()
+    {
+        try
+        {
+            await KhoDuLieuChung.LamMoiDonChoXuLyAsync();
+        }
+        catch
+        {
+            // Bỏ qua lỗi mạng tạm thời khi kiểm tra nền
+        }
+    }
+
     private void CapNhatCanhBaoTuKhoChung()
     {
         if (!Dispatcher.CheckAccess())
@@ -233,12 +256,15 @@ public partial class MainWindow : Window
             Dispatcher.Invoke(CapNhatCanhBaoTuKhoChung);
             return;
         }
+        var dsTuChoiAll = KhoDuLieuChung.LayDanhSachDonBiTuChoiNghiemThu();
+        var tuChoiIds = dsTuChoiAll.Select(x => x.MaHD).ToHashSet();
         int soTon = KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Count(x => !_thongBaoDaAn.Contains($"TON:{x.MaMH}"));
-        int soDangGiao = KhoDuLieuChung.DsDonSiDangGiao.Count(x => !_thongBaoDaAn.Contains($"GIAO:{x.MaHD}"));
+        int soTuChoi = dsTuChoiAll.Count(x => !_thongBaoDaAn.Contains(TaoKhoaThongBaoTuChoi(x)));
+        int soDangGiao = KhoDuLieuChung.DsDonSiDangGiao.Count(x => !tuChoiIds.Contains(x.MaHD) && !_thongBaoDaAn.Contains($"GIAO:{x.MaHD}"));
         int soHoan = SessionContext.IsOwner
             ? KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Count(x => !_thongBaoDaAn.Contains($"HOAN:{x.MaHD}"))
             : 0;
-        CapNhatCanhBaoTon(soTon + soDangGiao + soHoan);
+        CapNhatCanhBaoTon(soTon + soTuChoi + soDangGiao + soHoan);
         if (pop_ThongBao.IsOpen)
             NapDanhSachThongBao();
     }
@@ -439,12 +465,15 @@ public partial class MainWindow : Window
 
         NapDanhSachThongBao();
         pop_ThongBao.IsOpen = true;
+        _ = DongBoDonChoXuLyNenAsync();
     }
 
     private void btn_XoaTatCaThongBao_Click(object sender, RoutedEventArgs e)
     {
         foreach (var item in KhoDuLieuChung.LayDanhSachCanhBaoTonKho())
             _thongBaoDaAn.Add($"TON:{item.MaMH}");
+        foreach (var item in KhoDuLieuChung.LayDanhSachDonBiTuChoiNghiemThu())
+            _thongBaoDaAn.Add(TaoKhoaThongBaoTuChoi(item));
         foreach (var item in KhoDuLieuChung.DsDonSiDangGiao)
             _thongBaoDaAn.Add($"GIAO:{item.MaHD}");
         if (SessionContext.IsOwner)
@@ -460,17 +489,25 @@ public partial class MainWindow : Window
     {
         pnl_DanhSachThongBao.Children.Clear();
 
+        var dsTuChoiAll = btn_NavDonHang.Visibility == Visibility.Visible
+            ? KhoDuLieuChung.LayDanhSachDonBiTuChoiNghiemThu()
+            : new();
+        var tuChoiIds = dsTuChoiAll.Select(x => x.MaHD).ToHashSet();
+
+        var dsTuChoi = dsTuChoiAll
+            .Where(x => !_thongBaoDaAn.Contains(TaoKhoaThongBaoTuChoi(x)))
+            .ToList();
         var dsTon = btn_NavHangHoa.Visibility == Visibility.Visible
             ? KhoDuLieuChung.LayDanhSachCanhBaoTonKho().Where(x => !_thongBaoDaAn.Contains($"TON:{x.MaMH}")).ToList()
             : new();
         var dsGiao = btn_NavDonHang.Visibility == Visibility.Visible
-            ? KhoDuLieuChung.DsDonSiDangGiao.Where(x => !_thongBaoDaAn.Contains($"GIAO:{x.MaHD}")).ToList()
+            ? KhoDuLieuChung.DsDonSiDangGiao.Where(x => !tuChoiIds.Contains(x.MaHD) && !_thongBaoDaAn.Contains($"GIAO:{x.MaHD}")).ToList()
             : new();
         var dsHoan = SessionContext.IsOwner && btn_NavDonHang.Visibility == Visibility.Visible
             ? KhoDuLieuChung.LayDanhSachChoDuyetHoanHang().Where(x => !_thongBaoDaAn.Contains($"HOAN:{x.MaHD}")).ToList()
             : new();
 
-        int tongHien = dsTon.Count + dsGiao.Count + dsHoan.Count;
+        int tongHien = dsTuChoi.Count + dsTon.Count + dsGiao.Count + dsHoan.Count;
         btn_XoaTatCaThongBao.IsEnabled = tongHien > 0;
 
         if (tongHien == 0)
@@ -512,6 +549,24 @@ public partial class MainWindow : Window
 
             pnl_DanhSachThongBao.Children.Add(empty);
             return;
+        }
+
+        if (dsTuChoi.Count > 0)
+        {
+            ThemTieuDeNhomThongBao("Đơn hàng • Bị từ chối nghiệm thu", "#DC2626");
+            foreach (var don in dsTuChoi)
+            {
+                string key = TaoKhoaThongBaoTuChoi(don);
+                ThemTheThongBao(
+                    key,
+                    (don.NgayDuyet ?? don.NgayLap).ToString("HH:mm dd/MM"),
+                    "M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16",
+                    "#FEE2E2", "#DC2626",
+                    $"{don.SoHoaDon} — {don.TenKH}",
+                    $"Chủ sở hữu từ chối nghiệm thu • Lý do: {don.LyDoTuChoi}",
+                    "Nhấn để mở và nghiệm thu lại đơn này",
+                    () => MoTabDonHangChoXuLy(don.MaHD));
+            }
         }
 
         if (dsTon.Count > 0)
@@ -575,7 +630,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void MoTabDonHangChoXuLy()
+    private void MoTabDonHangChoXuLy(long? chonMaHD = null)
     {
         pop_ThongBao.IsOpen = false;
         pnl_NavBar.Visibility = Visibility.Visible;
@@ -583,7 +638,7 @@ public partial class MainWindow : Window
         if (LayManHinh(_dsManHinh[btn_NavDonHang]) is ucDonHang dh)
         {
             ChuyenManHinh(dh, btn_NavDonHang);
-            dh.MoTab(1);
+            dh.MoTab(1, chonMaHD);
         }
     }
 

@@ -462,10 +462,7 @@
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Tên chủ tài khoản" Style="{StaticResource FormLabelStyle}" />
                                             <TextBox x:Name="txt_CfgChuTaiKhoan" MaxLength="100" Style="{StaticResource CleanFormTextBoxStyle}" TextChanged="CfgQr_TextChanged" />
-                                            <TextBlock Text="Viết hoa không dấu theo chuẩn ngân hàng"
-                                                       FontSize="11"
-                                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                                       Margin="0,3,0,0" />
+                                            <TextBlock />
                                         </StackPanel>
                                     </Grid>
 

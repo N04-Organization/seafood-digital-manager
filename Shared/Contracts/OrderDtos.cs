@@ -59,7 +59,9 @@ public sealed class HoaDonChoXuLyDto
     public string? SoDienThoai { get; set; }
     public string? NguoiGiaoHang { get; set; }
     public string NguoiLap { get; set; } = string.Empty;
+    public int? MaNguoiNghiemThu { get; set; }
     public string? NguoiNghiemThu { get; set; }
+    public DateTime? NgayDuyet { get; set; }
     public decimal TongTien { get; set; }
     public decimal TienTamThu { get; set; }
     public string? HinhThucTT { get; set; }

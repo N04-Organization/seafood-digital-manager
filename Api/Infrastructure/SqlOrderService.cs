@@ -20,7 +20,12 @@ public sealed class SqlOrderService : IOrderService
     {
         await using var conn = _dbFactory.CreateConnection();
         var rows = await conn.QueryAsync<HoaDonChoXuLyDto>(new CommandDefinition(
-            "SELECT * FROM dbo.vw_HoaDon_ChoXuLy ORDER BY TrangThai DESC, NgayLap DESC;",
+            """
+            SELECT v.*, hd.NguoiNghiemThu AS MaNguoiNghiemThu, hd.NgayDuyet
+            FROM dbo.vw_HoaDon_ChoXuLy v
+            INNER JOIN dbo.HoaDon hd ON v.MaHD = hd.MaHD
+            ORDER BY v.TrangThai DESC, v.NgayLap DESC;
+            """,
             cancellationToken: ct));
         return rows.AsList();
     }
