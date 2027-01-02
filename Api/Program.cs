@@ -17,10 +17,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Khi Visual Studio chỉ cài workload Desktop (bỏ qua launchSettings.json), tự động nạp cấu hình Development & cổng 5200
 if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")))
 {
-    // Cấu hình riêng máy cá nhân (được .gitignore bỏ qua) — ưu tiên ghi đè ConnectionStrings
     builder.Configuration.AddJsonFile("appsettings.Development.json", optional: true, reloadOnChange: true);
 }
-    builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
+// Cấu hình riêng máy cá nhân (được .gitignore bỏ qua) — ưu tiên ghi đè ConnectionStrings
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 bool hasExplicitUrls = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS"))
     || !string.IsNullOrWhiteSpace(builder.Configuration["Urls"])

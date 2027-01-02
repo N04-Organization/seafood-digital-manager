@@ -48,23 +48,6 @@ public partial class MainWindow : Window
 
         ApDungPhanQuyen(SessionContext.VaiTro, SessionContext.HoTen);
         CapNhatCanhBaoTuKhoChung();
-        bd_CanhBaoRamTop.Visibility = SessionContext.IsInMemoryMode ? Visibility.Visible : Visibility.Collapsed;
-        Loaded += async (_, _) => await KiemTraCheDoRamNenAsync();
-    }
-
-    private async Task KiemTraCheDoRamNenAsync()
-    {
-        try
-        {
-            var (ok, data, _, _) = await ApiClient.Instance.CheckHealthDetailedAsync();
-            bool isRam = ok && string.Equals(data?.Mode, "IN_MEMORY_RAM", StringComparison.OrdinalIgnoreCase);
-            SessionContext.IsInMemoryMode = isRam;
-            bd_CanhBaoRamTop.Visibility = isRam ? Visibility.Visible : Visibility.Collapsed;
-        }
-        catch
-        {
-            // Bỏ qua nếu kiểm tra nền lỗi tạm thời
-        }
     }
 
     private UserControl TaoManHinhTongQuan()

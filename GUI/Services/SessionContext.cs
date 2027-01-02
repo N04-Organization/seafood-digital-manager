@@ -7,7 +7,6 @@ public static class SessionContext
     public static string? AccessToken { get; private set; }
     public static DateTime ExpiresAtUtc { get; private set; }
     public static CurrentUserDto? CurrentUser { get; private set; }
-    public static bool IsInMemoryMode { get; set; }
 
     public static bool IsAuthenticated =>
         !string.IsNullOrWhiteSpace(AccessToken)

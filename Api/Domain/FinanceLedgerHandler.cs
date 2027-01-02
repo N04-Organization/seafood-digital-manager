@@ -49,7 +49,7 @@ public static class FinanceLedgerHandler
         string hinhThucTT = (request.HinhThucTT ?? string.Empty).Trim();
         if (hinhThucTT is not ("TienMat" or "VietQR"))
         {
-            throw new BusinessException("BUSINESS_RULE_50091", "Hình thức thu nợ phải là Tiền mặt hoặc VietQR.", 400);
+            throw new BusinessException("BUSINESS_RULE_50091", "Hình thức thu nợ phải là Tiền mặt hoặc Chuyển khoản.", 400);
         }
 
         await conn.OpenAsync(ct);
@@ -469,7 +469,7 @@ public static class FinanceLedgerHandler
         {
             throw new BusinessException(
                 "RESOURCE_NOT_FOUND",
-                "Phiếu thu VietQR không tồn tại, đã hủy hoặc đã được xác nhận sao kê trước đó.",
+                "Phiếu thu chuyển khoản không tồn tại, đã hủy hoặc đã được xác nhận sao kê trước đó.",
                 404);
         }
     }

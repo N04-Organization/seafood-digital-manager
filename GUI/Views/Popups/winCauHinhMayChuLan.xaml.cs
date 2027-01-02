@@ -53,9 +53,8 @@ public partial class winCauHinhMayChuLan : Window
             var (ok, data, latencyMs, err) = await ApiClient.Instance.CheckHealthDetailedAsync(url);
             if (ok)
             {
-                string modeText = data?.Mode == "IN_MEMORY_RAM" ? "Chế độ kiểm thử RAM" : "SQL Server";
                 string serverTime = data is null ? string.Empty : $" • Giờ máy chủ: {data.ServerTime:HH:mm:ss dd/MM/yyyy}";
-                HienTrangThai(true, $"Kết nối thành công ({latencyMs} ms) — {modeText}{serverTime}");
+                HienTrangThai(true, $"Kết nối thành công ({latencyMs} ms) — SQL Server{serverTime}");
             }
             else
             {

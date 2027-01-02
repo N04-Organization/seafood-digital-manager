@@ -326,7 +326,7 @@ public static class OrderWorkflowHandler
             {
                 throw new BusinessException(
                     "BUSINESS_RULE_50056",
-                    "Vui lòng chọn hình thức thanh toán (Tiền mặt hoặc VietQR) cho số tiền khách gửi.",
+                    "Vui lòng chọn hình thức thanh toán (Tiền mặt hoặc Chuyển khoản) cho số tiền khách gửi.",
                     400);
             }
 
@@ -562,7 +562,7 @@ public static class OrderWorkflowHandler
             {
                 throw new BusinessException(
                     "BUSINESS_RULE_50063",
-                    "Hình thức thanh toán chốt phải là Tiền mặt hoặc VietQR.",
+                    "Hình thức thanh toán chốt phải là Tiền mặt hoặc Chuyển khoản.",
                     400);
             }
 

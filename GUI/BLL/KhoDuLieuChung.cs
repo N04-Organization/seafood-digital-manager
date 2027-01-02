@@ -246,17 +246,11 @@ public static class KhoDuLieuChung
             MoTa = n.MoTa ?? string.Empty
         }).ToList();
 
-        DsKhoBe = khoApi.Where(x => x.TrangThai).Select(k =>
+        DsKhoBe = khoApi.Where(x => x.TrangThai).Select(k => new KhoBeDTO
         {
-            (string loai, decimal sucChua) = HangHoaGiaBLL.GiaiMaMoTaKhoBe(k.MoTa);
-            return new KhoBeDTO
-            {
-                MaBeId = k.MaBe,
-                MaKhoBe = $"BE-{k.MaBe:D2}",
-                TenKhoBe = k.TenBe,
-                LoaiKhoBe = loai,
-                SucChuaKg = sucChua
-            };
+            MaBeId = k.MaBe,
+            MaKhoBe = $"BE-{k.MaBe:D2}",
+            TenKhoBe = k.TenBe
         }).ToList();
     }
 

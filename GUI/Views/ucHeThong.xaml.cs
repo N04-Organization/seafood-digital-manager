@@ -796,9 +796,8 @@ public partial class ucHeThong : UserControl
             if (ok)
             {
                 await TaiThongTinSqlAsync();
-                string mode = data?.Mode == "IN_MEMORY_RAM" ? "Chế độ kiểm thử RAM" : "SQL Server";
                 MessageBox.Show(
-                    $"Kết nối tới máy chủ API ({ApiClient.Instance.BaseUrl}) ổn định!\n• Chế độ: {mode}\n• Độ trễ: {latencyMs} ms",
+                    $"Kết nối tới máy chủ API ({ApiClient.Instance.BaseUrl}) ổn định!\n• Chế độ: SQL Server\n• Độ trễ: {latencyMs} ms",
                     "Kiểm tra kết nối",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);

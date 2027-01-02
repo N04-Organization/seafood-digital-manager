@@ -21,15 +21,7 @@ public class KhoBeDTO
     public int MaBeId { get; set; }
     public string MaKhoBe { get; set; } = string.Empty;
     public string TenKhoBe { get; set; } = string.Empty;
-    public string LoaiKhoBe { get; set; } = "Bể nước mặn";
-    public decimal SucChuaKg { get; set; }
     public decimal DangChuaKg { get; set; }
-
-    public string CongSuatHienThi => SucChuaKg > 0m
-        ? $"{DangChuaKg:0.#} / {SucChuaKg:0.#} kg"
-        : $"{DangChuaKg:0.#} kg";
-
-    public bool QuaTai => SucChuaKg > 0m && DangChuaKg > SucChuaKg;
 }
 
 public class MatHangDTO : INotifyPropertyChanged
