@@ -1,4 +1,3 @@
-using System.Data;
 using Dapper;
 using Seafood.Api.Common;
 using Seafood.Api.Domain;
@@ -7,15 +6,20 @@ using Seafood.Shared.Contracts;
 
 namespace Seafood.Api.Infrastructure;
 
-public sealed class SpCatalogService : ICatalogService
+public sealed class SqlCatalogService : ICatalogService
 {
     private readonly IDbConnectionFactory _dbFactory;
     private readonly IAuditLogService _audit;
+    private readonly UserActiveStatusCache _userStatusCache;
 
-    public SpCatalogService(IDbConnectionFactory dbFactory, IAuditLogService audit)
+    public SqlCatalogService(
+        IDbConnectionFactory dbFactory,
+        IAuditLogService audit,
+        UserActiveStatusCache userStatusCache)
     {
         _dbFactory = dbFactory;
         _audit = audit;
+        _userStatusCache = userStatusCache;
     }
 
     public async Task<IReadOnlyList<KhoBeDto>> GetKhoBeAsync(CancellationToken ct = default)
@@ -46,6 +50,22 @@ public sealed class SpCatalogService : ICatalogService
     {
         await using var conn = _dbFactory.CreateConnection();
         return await CatalogBusinessHandler.SaveNhomHangAsync(conn, maChuSoHuu, request, ct);
+    }
+
+    public async Task DeleteNhomHangAsync(int maChuSoHuu, int maNhom, CancellationToken ct = default)
+    {
+        await using var conn = _dbFactory.CreateConnection();
+        string tenNhom = await CatalogBusinessHandler.DeleteNhomHangAsync(conn, maChuSoHuu, maNhom, ct);
+        await _audit.WriteAsync(
+            maChuSoHuu,
+            null,
+            null,
+            AuditModules.GiaBan,
+            "XOA_NHOM_HANG",
+            $"NH-{maNhom:D2}",
+            $"Đã xóa nhóm hàng \"{tenNhom}\".",
+            AuditLevels.Warn,
+            ct);
     }
 
     public async Task<IReadOnlyList<MatHangPosDto>> GetMatHangPosAsync(string? keyword, int? maNhom, CancellationToken ct = default)
@@ -101,6 +121,23 @@ public sealed class SpCatalogService : ICatalogService
         await CatalogBusinessHandler.UpdateMatHangAsync(conn, maChuSoHuu, maMH, request, ct);
     }
 
+    public async Task<DeleteMatHangResponse> DeleteMatHangAsync(int maChuSoHuu, int maMH, CancellationToken ct = default)
+    {
+        await using var conn = _dbFactory.CreateConnection();
+        DeleteMatHangResponse res = await CatalogBusinessHandler.DeleteMatHangAsync(conn, maChuSoHuu, maMH, ct);
+        await _audit.WriteAsync(
+            maChuSoHuu,
+            null,
+            null,
+            AuditModules.GiaBan,
+            res.DeletedPermanently ? "XOA_MAT_HANG" : "NGUNG_KINH_DOANH",
+            $"MH-{maMH}",
+            res.Message,
+            res.DeletedPermanently ? AuditLevels.Warn : AuditLevels.Info,
+            ct);
+        return res;
+    }
+
     public async Task UpdatePriceAsync(int maChuSoHuu, int maMH, UpdatePriceRequest request, CancellationToken ct = default)
     {
         await using var conn = _dbFactory.CreateConnection();
@@ -150,6 +187,7 @@ public sealed class SpCatalogService : ICatalogService
     {
         await using var conn = _dbFactory.CreateConnection();
         int id = await AuthSystemReportHandler.SaveNguoiDungAsync(conn, maChuSoHuu, request, ct);
+        _userStatusCache.Invalidate(id);
 
         bool laTaoMoi = request.MaND is null;
         string hanhDong = laTaoMoi

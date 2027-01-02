@@ -9,7 +9,8 @@
         MinWidth="1280"
         MinHeight="680"
         Background="{StaticResource WorkspaceBgBrush}"
-        FontFamily="{StaticResource AppFontFamily}">
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="12.5">
 
     <DockPanel LastChildFill="True">
         <!-- Tầng 1: Thanh tiện ích trên cùng (48px, nền trắng) -->
@@ -43,6 +44,21 @@
                                Foreground="{StaticResource BrandNavyBrush}"
                                VerticalAlignment="Center"
                                Margin="10,0,0,0" />
+                    <Border x:Name="bd_CanhBaoRamTop"
+                            Visibility="Collapsed"
+                            Background="#FEF3C7"
+                            BorderBrush="#F59E0B"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="8,2"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            ToolTip="API đang chạy chế độ kiểm thử trên RAM, dữ liệu chưa lưu vào SQL Server.">
+                        <TextBlock Text="Chế độ RAM — Chưa kết nối SQL Server"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="#B45309" />
+                    </Border>
                 </StackPanel>
 
                 <!-- Cụm tiện ích bên phải -->
@@ -73,10 +89,11 @@
 
                     <Button x:Name="btn_CanhBaoTon"
                             Style="{StaticResource TopBarButtonStyle}"
-                            ToolTip="Cảnh báo tồn kho / đơn chờ duyệt"
+                            ToolTip="Bật / Tắt bảng thông báo"
                             Click="btn_CanhBaoTon_Click">
                         <Grid>
-                            <Path Width="16" Height="16"
+                            <Path x:Name="ico_ChuongThongBao"
+                                  Width="16" Height="16"
                                   Stretch="Uniform"
                                   Fill="{StaticResource TextSecondaryBrush}"
                                   VerticalAlignment="Center"
@@ -101,6 +118,71 @@
                             </Border>
                         </Grid>
                     </Button>
+
+                    <!-- Đặt Popup ngoài Button để IsHitTestVisible=false trên nút chuông không ảnh hưởng nội dung bên trong Popup -->
+                    <Popup x:Name="pop_ThongBao"
+                           PlacementTarget="{Binding ElementName=btn_CanhBaoTon}"
+                           Placement="Bottom"
+                           HorizontalOffset="-320"
+                           VerticalOffset="8"
+                           StaysOpen="False"
+                           AllowsTransparency="True"
+                           PopupAnimation="Fade"
+                           Opened="pop_ThongBao_Opened"
+                           Closed="pop_ThongBao_Closed">
+                        <Border Width="380"
+                                MaxHeight="480"
+                                Margin="8"
+                                Background="#FFFFFF"
+                                BorderBrush="#E2E8F0"
+                                BorderThickness="1"
+                                CornerRadius="12">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="18"
+                                                  ShadowDepth="4"
+                                                  Opacity="0.16"
+                                                  Color="#0F172A" />
+                            </Border.Effect>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <!-- Header: Thông báo + Xóa tất cả -->
+                                <Border Grid.Row="0"
+                                        Padding="16,12,14,10"
+                                        BorderBrush="#F1F5F9"
+                                        BorderThickness="0,0,0,1">
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left"
+                                                   Text="Thông báo"
+                                                   FontSize="15"
+                                                   FontWeight="Bold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Button x:Name="btn_XoaTatCaThongBao"
+                                                DockPanel.Dock="Right"
+                                                Content="Xóa tất cả"
+                                                Height="26"
+                                                Padding="10,0"
+                                                FontSize="11.5"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Click="btn_XoaTatCaThongBao_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- Danh sách thẻ thông báo -->
+                                <ScrollViewer Grid.Row="1"
+                                              MaxHeight="410"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel x:Name="pnl_DanhSachThongBao"
+                                                Margin="12,10,12,12" />
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </Popup>
 
                     <Button x:Name="btn_TaiKhoan"
                             Style="{StaticResource TopBarButtonStyle}"
@@ -172,8 +254,8 @@
                             Style="{StaticResource NavButtonStyle}"
                             Click="BtnNav_Click" />
                     <Button x:Name="btn_NavHangHoa"
-                            Content="Hàng hóa &amp; Giá"
-                            ToolTip="Hàng hóa &amp; Giá (Ctrl + 2)"
+                            Content="Hàng hóa"
+                            ToolTip="Hàng hóa và Giá (Ctrl + 2)"
                             ToolTipService.InitialShowDelay="150"
                             Style="{StaticResource NavButtonStyle}"
                             Click="BtnNav_Click" />
@@ -217,7 +299,7 @@
 
                 <Button x:Name="btn_MoBanHangPOS"
                         Grid.Column="1"
-                        Content="🛒 Bán hàng (POS)"
+                        Content="Bán hàng (POS)"
                         ToolTip="Bật / Tắt nhanh màn hình Bán hàng POS (F10)"
                         ToolTipService.InitialShowDelay="150"
                         Style="{StaticResource PosActionButtonStyle}"

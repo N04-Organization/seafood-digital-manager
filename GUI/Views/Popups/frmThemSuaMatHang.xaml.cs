@@ -6,17 +6,22 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using GUI.BLL;
 using GUI.DTO;
+using GUI.Services;
+using Seafood.Shared.Contracts;
 
 namespace GUI.Views.Popups;
 
 public partial class frmThemSuaMatHang : Window
 {
+    private readonly List<NhomHangDTO> _dsNhom;
     private readonly List<MatHangDTO> _dsHienCo;
     private readonly List<MatHangDTO> _dsDanhMucMaHang;
     private readonly MatHangDTO? _matHangGoc;
     private readonly bool _laThemMoi;
+    private bool _dangDongBoPhanLoai;
 
     public MatHangDTO? MatHangKetQua { get; private set; }
+    public bool DaYeuCauXoa { get; private set; }
 
     public frmThemSuaMatHang(
         List<NhomHangDTO> dsNhom,
@@ -26,6 +31,7 @@ public partial class frmThemSuaMatHang : Window
     {
         InitializeComponent();
 
+        _dsNhom = dsNhom;
         _dsHienCo = dsHienCo;
         _dsDanhMucMaHang = HangHoaGiaBLL.TaoDanhMucGoiYSKU(dsHienCo);
         _matHangGoc = matHangSua;
@@ -36,21 +42,33 @@ public partial class frmThemSuaMatHang : Window
 
         List<KhoBeDTO> dsKhoTuyChon = new()
         {
-            new KhoBeDTO { MaKhoBe = string.Empty, TenKhoBe = "(Chưa gán kho / bể)" }
+            new KhoBeDTO { MaKhoBe = string.Empty, TenKhoBe = "(Chưa chọn bể)" }
         };
-        dsKhoTuyChon.AddRange(dsKhoBe);
+        foreach (KhoBeDTO kb in dsKhoBe)
+        {
+            int dashIdx = kb.TenKhoBe.IndexOf(" - ", StringComparison.Ordinal);
+            string tenNgan = dashIdx > 0 ? kb.TenKhoBe[..dashIdx].Trim() : kb.TenKhoBe;
+            dsKhoTuyChon.Add(new KhoBeDTO
+            {
+                MaBeId = kb.MaBeId,
+                MaKhoBe = kb.MaKhoBe,
+                TenKhoBe = tenNgan,
+                LoaiKhoBe = kb.LoaiKhoBe,
+                SucChuaKg = kb.SucChuaKg,
+                DangChuaKg = kb.DangChuaKg
+            });
+        }
         cbo_MaKhoBe.ItemsSource = dsKhoTuyChon;
 
         cbo_PhanLoaiHang.ItemsSource = new List<string>
         {
             "Tươi sống",
-            "Ướp đá",
             "Ngộp / Thanh lý"
         };
 
         if (_laThemMoi)
         {
-            lbl_TieuDe.Text = "Thêm mặt hàng thủy hải sản mới";
+            lbl_TieuDe.Text = "Thêm mặt hàng mới";
             if (dsNhom.Count > 0) cbo_MaNhom.SelectedIndex = 0;
             cbo_MaKhoBe.SelectedIndex = 0;
             cbo_PhanLoaiHang.SelectedIndex = 0;
@@ -60,7 +78,7 @@ public partial class frmThemSuaMatHang : Window
         }
         else
         {
-            lbl_TieuDe.Text = $"Cập nhật mặt hàng: {matHangSua!.MaSKU}";
+            lbl_TieuDe.Text = $"Cập nhật: {matHangSua!.MaSKU}";
             cbo_MaSKU.Text = matHangSua.MaSKU;
             cbo_MaSKU.IsEnabled = false;
 
@@ -69,17 +87,25 @@ public partial class frmThemSuaMatHang : Window
             cbo_MaKhoBe.SelectedValue = string.IsNullOrWhiteSpace(matHangSua.MaKhoBe) ? string.Empty : matHangSua.MaKhoBe;
             cbo_PhanLoaiHang.SelectedItem = matHangSua.PhanLoaiHang;
 
-            txt_GiaNhapGanNhat.Text = matHangSua.GiaNhapGanNhat.ToString("0", CultureInfo.InvariantCulture);
-            txt_GiaBanLe.Text = matHangSua.GiaBanLe.ToString("0", CultureInfo.InvariantCulture);
-            txt_GiaBanSi.Text = matHangSua.GiaBanSi.ToString("0", CultureInfo.InvariantCulture);
+            txt_GiaNhapGanNhat.Text = matHangSua.GiaNhapGanNhat.ToString("N0", CultureInfo.InvariantCulture);
+            txt_GiaBanLe.Text = matHangSua.GiaBanLe.ToString("N0", CultureInfo.InvariantCulture);
+            txt_GiaBanSi.Text = matHangSua.GiaBanSi.ToString("N0", CultureInfo.InvariantCulture);
             txt_SoLuongTon.Text = matHangSua.SoLuongTon.ToString("0.###", CultureInfo.InvariantCulture);
             txt_SoLuongTon.IsReadOnly = true;
             txt_SoLuongTon.ToolTip = "Tồn kho chỉ được điều chỉnh qua Thu mua / Bán hàng / Kiểm kê để bảo toàn Sổ cái Thẻ kho.";
             txt_NguongTonToiThieu.Text = matHangSua.NguongTonToiThieu.ToString("0.###", CultureInfo.InvariantCulture);
+            btn_XoaVinhVien.Visibility = Visibility.Visible;
+            btn_LichSuGia.Visibility = Visibility.Visible;
         }
 
-        CapNhatTrangThaiNguongSi();
-        CapNhatBienLaiDuKien();
+        cbo_MaNhom.SelectionChanged += cbo_MaNhom_SelectionChanged;
+        cbo_PhanLoaiHang.SelectionChanged += cbo_PhanLoaiHang_SelectionChanged;
+
+        AttachNumericFilter(txt_GiaNhapGanNhat, allowDecimal: false);
+        AttachNumericFilter(txt_GiaBanLe, allowDecimal: false);
+        AttachNumericFilter(txt_GiaBanSi, allowDecimal: false);
+        AttachNumericFilter(txt_SoLuongTon, allowDecimal: true);
+        AttachNumericFilter(txt_NguongTonToiThieu, allowDecimal: true);
 
         Loaded += (_, _) =>
         {
@@ -89,13 +115,69 @@ public partial class frmThemSuaMatHang : Window
         PreviewKeyDown += FrmThemSuaMatHang_PreviewKeyDown;
     }
 
+    private static bool LaNhomThanhLy(string? tenNhom) =>
+        !string.IsNullOrWhiteSpace(tenNhom)
+        && (tenNhom.Contains("Thanh lý", StringComparison.CurrentCultureIgnoreCase)
+            || tenNhom.Contains("Ngộp", StringComparison.CurrentCultureIgnoreCase));
+
+    private void cbo_MaNhom_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_dangDongBoPhanLoai || cbo_MaNhom.SelectedItem is not NhomHangDTO nhom) return;
+        _dangDongBoPhanLoai = true;
+        try
+        {
+            cbo_PhanLoaiHang.SelectedItem = LaNhomThanhLy(nhom.TenNhom) ? "Ngộp / Thanh lý" : "Tươi sống";
+        }
+        finally
+        {
+            _dangDongBoPhanLoai = false;
+        }
+    }
+
+    private void cbo_PhanLoaiHang_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_dangDongBoPhanLoai || cbo_PhanLoaiHang.SelectedItem is not string phanLoai) return;
+        _dangDongBoPhanLoai = true;
+        try
+        {
+            bool chonThanhLy = phanLoai == "Ngộp / Thanh lý";
+            if (chonThanhLy)
+            {
+                NhomHangDTO? nhomTL = _dsNhom.FirstOrDefault(n => LaNhomThanhLy(n.TenNhom));
+                if (nhomTL is not null)
+                {
+                    cbo_MaNhom.SelectedValue = nhomTL.MaNhom;
+                }
+                else
+                {
+                    cbo_PhanLoaiHang.SelectedItem = "Tươi sống";
+                    MessageBox.Show(
+                        "Chưa có nhóm hàng Thanh lý / Ngộp nào. Vui lòng tạo nhóm Thanh lý trước.",
+                        "Chưa có nhóm thanh lý",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                }
+            }
+            else if (cbo_MaNhom.SelectedItem is NhomHangDTO nhomHienTai && LaNhomThanhLy(nhomHienTai.TenNhom))
+            {
+                NhomHangDTO? nhomTuoi = _dsNhom.FirstOrDefault(n => !LaNhomThanhLy(n.TenNhom));
+                if (nhomTuoi is not null)
+                    cbo_MaNhom.SelectedValue = nhomTuoi.MaNhom;
+            }
+        }
+        finally
+        {
+            _dangDongBoPhanLoai = false;
+        }
+    }
+
     private Control[][] LayLuoiDieuHuong() =>
     [
         [cbo_MaSKU, txt_TenMH],
         [cbo_MaNhom, cbo_MaKhoBe, cbo_PhanLoaiHang],
         [txt_GiaNhapGanNhat, txt_GiaBanLe, txt_GiaBanSi],
         [txt_SoLuongTon, txt_NguongTonToiThieu],
-        [btn_HuyBo, btn_LuuMatHang]
+        [btn_XoaVinhVien, btn_HuyBo, btn_LuuMatHang]
     ];
 
     private static void FocusControl(Control ctrl)
@@ -310,48 +392,94 @@ public partial class frmThemSuaMatHang : Window
         }
     }
 
-    private void cbo_MaNhom_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private static void AttachNumericFilter(TextBox tb, bool allowDecimal)
     {
-        CapNhatTrangThaiNguongSi();
-        CapNhatBienLaiDuKien();
+        InputMethod.SetIsInputMethodEnabled(tb, false);
+
+        tb.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Space) e.Handled = true;
+        };
+
+        tb.PreviewTextInput += (_, e) =>
+        {
+            if (!allowDecimal)
+            {
+                if (!e.Text.All(char.IsAsciiDigit)) e.Handled = true;
+                return;
+            }
+            string next = GetProposedText(tb, e.Text);
+            if (!IsValidNumericText(next, allowDecimal: true)) e.Handled = true;
+        };
+
+        DataObject.AddPastingHandler(tb, (_, e) =>
+        {
+            if (!e.DataObject.GetDataPresent(DataFormats.UnicodeText))
+            {
+                e.CancelCommand();
+                return;
+            }
+            string pasted = e.DataObject.GetData(DataFormats.UnicodeText) as string ?? string.Empty;
+            if (!allowDecimal)
+            {
+                string cleaned = pasted.Replace(",", string.Empty).Replace(".", string.Empty).Replace(" ", string.Empty);
+                if (cleaned.Length == 0 || !cleaned.All(char.IsAsciiDigit)) e.CancelCommand();
+                return;
+            }
+            if (!IsValidNumericText(GetProposedText(tb, pasted), allowDecimal: true))
+                e.CancelCommand();
+        });
+
+        if (!allowDecimal)
+        {
+            bool formatting = false;
+            tb.TextChanged += (_, _) =>
+            {
+                if (formatting) return;
+                string raw = tb.Text;
+                int caret = tb.CaretIndex;
+                int digitsBeforeCaret = 0;
+                for (int i = 0; i < Math.Min(caret, raw.Length); i++)
+                    if (char.IsAsciiDigit(raw[i])) digitsBeforeCaret++;
+
+                string digits = new(raw.Where(char.IsAsciiDigit).ToArray());
+                string formatted = digits.Length > 0 && decimal.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out decimal val)
+                    ? val.ToString("N0", CultureInfo.InvariantCulture)
+                    : string.Empty;
+
+                if (formatted == raw) return;
+
+                formatting = true;
+                tb.Text = formatted;
+                int newCaret = 0, seen = 0;
+                while (newCaret < formatted.Length && seen < digitsBeforeCaret)
+                {
+                    if (char.IsAsciiDigit(formatted[newCaret])) seen++;
+                    newCaret++;
+                }
+                tb.CaretIndex = newCaret;
+                formatting = false;
+            };
+        }
     }
 
-    private void Gia_TextChanged(object sender, TextChangedEventArgs e)
+    private static string GetProposedText(TextBox tb, string inserted)
+        => tb.Text.Remove(tb.SelectionStart, tb.SelectionLength).Insert(tb.SelectionStart, inserted);
+
+    private static bool IsValidNumericText(string text, bool allowDecimal)
     {
-        CapNhatBienLaiDuKien();
-    }
-
-    private void CapNhatTrangThaiNguongSi()
-    {
-        if (cbo_MaNhom.SelectedItem is not NhomHangDTO nhom)
+        bool seenSep = false;
+        foreach (char c in text)
         {
-            return;
+            if (char.IsAsciiDigit(c)) continue;
+            if (allowDecimal && (c is '.' or ',') && !seenSep)
+            {
+                seenSep = true;
+                continue;
+            }
+            return false;
         }
-
-        txt_GiaBanSi.IsEnabled = true;
-        if (nhom.NguongKgGiaSi.HasValue)
-        {
-            lbl_ThongTinNguongSi.Text = $"Quy tắc nhóm: Khách lẻ mua tổng ≥ {nhom.NguongKgGiaSi.Value:0.###} kg tự động áp Giá sỉ; Đại lý/Nhà hàng luôn áp Giá sỉ.";
-        }
-        else
-        {
-            lbl_ThongTinNguongSi.Text = "Quy tắc nhóm: Khách lẻ không tự nhảy giá sỉ theo kg; Đại lý/Nhà hàng vẫn áp dụng Giá bán sỉ.";
-        }
-    }
-
-    private void CapNhatBienLaiDuKien()
-    {
-        TryParseSo(txt_GiaNhapGanNhat.Text, out decimal giaNhap);
-        TryParseSo(txt_GiaBanLe.Text, out decimal giaLe);
-        TryParseSo(txt_GiaBanSi.Text, out decimal giaSi);
-
-        decimal bienLe = HangHoaGiaBLL.TinhBienLaiPhanTram(giaLe, giaNhap);
-        decimal bienSi = HangHoaGiaBLL.TinhBienLaiPhanTram(giaSi, giaNhap);
-        lbl_BienLaiDuKien.Text = $"Biên lãi dự kiến: Lẻ {bienLe:+0.0;-0.0;0.0}% | Sỉ {bienSi:+0.0;-0.0;0.0}%";
-
-        lbl_BienLaiDuKien.Foreground = bienLe <= 0m
-            ? (Brush)FindResource("DangerStrongBrush")
-            : (bienLe < 10m ? (Brush)FindResource("WarningOrangeBrush") : (Brush)FindResource("SuccessStrongBrush"));
+        return true;
     }
 
     private static bool TryParseSo(string? input, out decimal value)
@@ -431,20 +559,62 @@ public partial class frmThemSuaMatHang : Window
             return;
         }
 
-        if (mhMoi.GiaBanLe < mhMoi.GiaNhapGanNhat)
+        if (mhMoi.GiaBanSi > mhMoi.GiaBanLe)
+        {
+            MessageBoxResult confirmSiLe = MessageBox.Show(
+                "Giá bán sỉ đang cao hơn Giá bán lẻ. Bạn có chắc chắn muốn lưu?",
+                "Cảnh báo giá sỉ > giá lẻ",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (confirmSiLe != MessageBoxResult.Yes) return;
+        }
+
+        if (mhMoi.GiaNhapGanNhat > 0m && (mhMoi.GiaBanLe <= mhMoi.GiaNhapGanNhat || mhMoi.GiaBanSi <= mhMoi.GiaNhapGanNhat))
         {
             MessageBoxResult confirm = MessageBox.Show(
-                "Giá bán lẻ đang thấp hơn Giá nhập gần nhất (biên lãi âm). Bạn có chắc chắn muốn lưu?",
+                $"Giá bán lẻ hoặc Giá bán sỉ đang ≤ giá thu mua ({mhMoi.GiaNhapGanNhat:N0} VNĐ/kg). Bạn có chắc chắn muốn lưu?",
                 "Cảnh báo bán lỗ",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
-            if (confirm != MessageBoxResult.Yes)
-            {
-                return;
-            }
+            if (confirm != MessageBoxResult.Yes) return;
         }
 
         MatHangKetQua = mhMoi;
+        DialogResult = true;
+    }
+
+    private async void btn_LichSuGia_Click(object sender, RoutedEventArgs e)
+    {
+        if (_matHangGoc is null) return;
+        btn_LichSuGia.IsEnabled = false;
+        try
+        {
+            List<LichSuBangGiaDto> apiRows = await ApiClient.Instance.GetPriceHistoryAsync(_matHangGoc.MaMH);
+            List<LichSuGiaDTO> dsLichSu = HangHoaGiaBLL.ChuyenDoiLichSuGia(_matHangGoc.MaSKU, apiRows);
+            frmLichSuGia popup = new(_matHangGoc, dsLichSu) { Owner = this };
+            popup.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Không thể tải lịch sử giá", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            btn_LichSuGia.IsEnabled = true;
+        }
+    }
+
+    private void btn_XoaVinhVien_Click(object sender, RoutedEventArgs e)
+    {
+        if (_matHangGoc is null) return;
+        MessageBoxResult xacNhan = MessageBox.Show(
+            $"Xóa mặt hàng \"{_matHangGoc.TenMH}\" ({_matHangGoc.MaSKU})?\n\n• Nếu tồn kho = 0 và chưa phát sinh giao dịch: xóa vĩnh viễn khỏi cơ sở dữ liệu.\n• Nếu đã có hóa đơn, phiếu nhập, kiểm kê hoặc còn tồn kho: hệ thống sẽ chặn xóa cứng và tự động chuyển sang Ngừng kinh doanh.",
+            "Xác nhận xóa mặt hàng",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (xacNhan != MessageBoxResult.Yes) return;
+
+        DaYeuCauXoa = true;
         DialogResult = true;
     }
 

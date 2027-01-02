@@ -187,7 +187,7 @@ CREATE TABLE dbo.HoaDon (
     DaThanhToan    DECIMAL(18,0) NOT NULL CONSTRAINT DF_HD_DaTT      DEFAULT 0 CHECK (DaThanhToan >= 0),
     ConNo          AS (CASE WHEN TrangThai = 3 THEN (TongTien - DaThanhToan) ELSE CAST(0 AS DECIMAL(18,0)) END) PERSISTED,
     HinhThucTT     VARCHAR(20)   NULL     CONSTRAINT CK_HD_HTTT      CHECK (HinhThucTT IS NULL OR HinhThucTT IN ('TienMat', 'VietQR', 'GhiNo')),
-    MaVietQR       NVARCHAR(500) NULL,
+    MaVietQR       VARCHAR(200) NULL,
     GhiChu         NVARCHAR(300) NULL,
     -- 1: Đang giao (sỉ), 2: Chờ duyệt hoàn hàng, 3: Hoàn tất, 4: Đã hủy
     TrangThai      TINYINT       NOT NULL CONSTRAINT DF_HD_TT        DEFAULT 3

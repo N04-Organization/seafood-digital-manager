@@ -809,7 +809,7 @@ CREATE OR ALTER PROCEDURE dbo.usp_LapHoaDonBanHang
     @NguoiGiaoHang   NVARCHAR(100) = NULL,
     @DaThanhToan     DECIMAL(18,0),
     @HinhThucTT      VARCHAR(20) = NULL,
-    @MaVietQR        NVARCHAR(500) = NULL,
+    @MaVietQR        VARCHAR(200) = NULL,
     @GhiChu          NVARCHAR(300) = NULL,
     @ChiTiet         dbo.UDT_ChiTietBanHang READONLY,
     @MaHD_Out        BIGINT      OUTPUT,

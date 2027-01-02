@@ -13,13 +13,7 @@ public class NhomHangDTO
     public string MoTa { get; set; } = string.Empty;
     public int SoLuongSKU { get; set; }
 
-    public string NguongSiHienThi => NguongKgGiaSi.HasValue
-        ? $"≥ {NguongKgGiaSi.Value:0.#} kg"
-        : "Không áp sỉ lẻ";
-
-    public string TenKemNguong => NguongKgGiaSi.HasValue
-        ? $"{TenNhom} (Sỉ ≥ {NguongKgGiaSi.Value:0.#} kg)"
-        : $"{TenNhom} (Không nhảy sỉ)";
+    public string TenKemNguong => TenNhom;
 }
 
 public class KhoBeDTO
@@ -38,8 +32,12 @@ public class KhoBeDTO
     public bool QuaTai => SucChuaKg > 0m && DangChuaKg > SucChuaKg;
 }
 
-public class MatHangDTO
+public class MatHangDTO : INotifyPropertyChanged
 {
+    private decimal _giaBanLeMoi;
+    private decimal _giaBanSiMoi;
+    private bool _chiXem;
+
     public int MaMH { get; set; }
     public string MaSKU { get; set; } = string.Empty;
     public string TenMH { get; set; } = string.Empty;
@@ -65,57 +63,19 @@ public class MatHangDTO
         ? $"Ngưỡng tối thiểu: {NguongTonToiThieu:0.#} kg"
         : "Không bật cảnh báo tồn tối thiểu";
     public bool LaCanhBaoTon => DangKinhDoanh && NguongTonToiThieu > 0m && SoLuongTon <= NguongTonToiThieu;
-    public string GiaNhapHienThi => $"{GiaNhapGanNhat:N0} VNĐ";
-    public string GiaBanLeHienThi => $"{GiaBanLe:N0} VNĐ";
-    public string GiaBanSiHienThi => $"{GiaBanSi:N0} VNĐ";
+    public string GiaNhapHienThi => $"{GiaNhapGanNhat:N0}";
+    public string GiaBanLeHienThi => $"{GiaBanLe:N0}";
+    public string GiaBanSiHienThi => $"{GiaBanSi:N0}";
 
     public bool LaHangThanhLy => DangKinhDoanh &&
-        (PhanLoaiHang == "Ngộp / Thanh lý" || TenNhom.Contains("Thanh lý", StringComparison.OrdinalIgnoreCase));
+        (PhanLoaiHang == "Ngộp / Thanh lý"
+         || TenNhom.Contains("Thanh lý", StringComparison.CurrentCultureIgnoreCase)
+         || TenNhom.Contains("Ngộp", StringComparison.CurrentCultureIgnoreCase));
     public string TrangThaiHienThi => !DangKinhDoanh
         ? "Đã khóa"
         : (LaHangThanhLy ? "Thanh lý ngộp" : "Đang bán");
-}
 
-public class BangGiaNgayItemDTO : INotifyPropertyChanged
-{
-    private decimal _giaBanLeMoi;
-    private decimal _giaBanSiMoi;
-    private decimal _giaBanLeCu;
-    private decimal _giaBanSiCu;
-    private bool _chiXem;
-
-    public int MaMH { get; init; }
-    public string MaSKU { get; init; } = string.Empty;
-    public string TenMH { get; init; } = string.Empty;
-    public string MaNhom { get; init; } = string.Empty;
-    public string TenNhom { get; init; } = string.Empty;
-    public decimal? NguongKgGiaSi { get; init; }
-    public decimal GiaNhapGanNhat { get; init; }
-
-    public decimal GiaBanLeCu
-    {
-        get => _giaBanLeCu;
-        set
-        {
-            if (SetField(ref _giaBanLeCu, value))
-            {
-                OnPropertyChanged(nameof(DaThayDoi));
-            }
-        }
-    }
-
-    public decimal GiaBanSiCu
-    {
-        get => _giaBanSiCu;
-        set
-        {
-            if (SetField(ref _giaBanSiCu, value))
-            {
-                OnPropertyChanged(nameof(DaThayDoi));
-            }
-        }
-    }
-
+    // Inline price editing state for merged Hang Hoa & Gia grid
     public decimal GiaBanLeMoi
     {
         get => _giaBanLeMoi;
@@ -123,7 +83,11 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
         {
             if (SetField(ref _giaBanLeMoi, value))
             {
-                ThongBaoBienLaiLe();
+                OnPropertyChanged(nameof(DaThayDoiGia));
+                OnPropertyChanged(nameof(BienLaiLePhanTram));
+                OnPropertyChanged(nameof(BienLaiLeHienThi));
+                OnPropertyChanged(nameof(MucCanhBaoBienLaiLe));
+                OnPropertyChanged(nameof(LoiNhuanLeTooltip));
             }
         }
     }
@@ -135,7 +99,11 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
         {
             if (SetField(ref _giaBanSiMoi, value))
             {
-                ThongBaoBienLaiSi();
+                OnPropertyChanged(nameof(DaThayDoiGia));
+                OnPropertyChanged(nameof(BienLaiSiPhanTram));
+                OnPropertyChanged(nameof(BienLaiSiHienThi));
+                OnPropertyChanged(nameof(MucCanhBaoBienLaiSi));
+                OnPropertyChanged(nameof(LoiNhuanSiTooltip));
             }
         }
     }
@@ -146,19 +114,12 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
         set
         {
             if (SetField(ref _chiXem, value))
-            {
-                OnPropertyChanged(nameof(KhoaSuaGiaLe));
-                OnPropertyChanged(nameof(KhoaSuaGiaSi));
-            }
+                OnPropertyChanged(nameof(KhoaSuaGia));
         }
     }
 
-    // Trong DB V3 mọi mặt hàng đều có cả GiaBanSi và GiaBanLe (dành cho Đại lý / Nhà hàng)
-    public bool CoTheSuaGiaSi => true;
-    public bool KhoaSuaGiaLe => ChiXem;
-    public bool KhoaSuaGiaSi => ChiXem;
-
-    public bool DaThayDoi => GiaBanLeMoi != GiaBanLeCu || GiaBanSiMoi != GiaBanSiCu;
+    public bool KhoaSuaGia => ChiXem || !DangKinhDoanh;
+    public bool DaThayDoiGia => DangKinhDoanh && (GiaBanLeMoi != GiaBanLe || GiaBanSiMoi != GiaBanSi);
 
     public decimal BienLaiLePhanTram => HangHoaGiaBLL.TinhBienLaiPhanTram(GiaBanLeMoi, GiaNhapGanNhat);
     public decimal BienLaiSiPhanTram => HangHoaGiaBLL.TinhBienLaiPhanTram(GiaBanSiMoi, GiaNhapGanNhat);
@@ -166,29 +127,16 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
     public string BienLaiLeHienThi => $"{BienLaiLePhanTram:+0.0;-0.0;0.0}%";
     public string BienLaiSiHienThi => $"{BienLaiSiPhanTram:+0.0;-0.0;0.0}%";
 
-    public string MucCanhBaoBienLaiLe => BienLaiLePhanTram <= 0m ? "Do" : (BienLaiLePhanTram < 10m ? "Cam" : "Xanh");
-    public string MucCanhBaoBienLaiSi => BienLaiSiPhanTram <= 0m ? "Do" : (BienLaiSiPhanTram < 10m ? "Cam" : "Xanh");
+    public string MucCanhBaoBienLaiLe => !DangKinhDoanh ? "Xam" : (BienLaiLePhanTram <= 0m ? "Do" : (BienLaiLePhanTram < 10m ? "Cam" : "Xanh"));
+    public string MucCanhBaoBienLaiSi => !DangKinhDoanh ? "Xam" : (BienLaiSiPhanTram <= 0m ? "Do" : (BienLaiSiPhanTram < 10m ? "Cam" : "Xanh"));
 
     public string LoiNhuanLeTooltip => $"Lãi gộp lẻ: {GiaBanLeMoi - GiaNhapGanNhat:+#,##0;-#,##0;0} VNĐ/kg";
-    public string NhomVaNguongHienThi => NguongKgGiaSi.HasValue
-        ? $"{TenNhom} (≥ {NguongKgGiaSi.Value:0.#}kg)"
-        : $"{TenNhom} (Sỉ ĐL)";
+    public string LoiNhuanSiTooltip => $"Lãi gộp sỉ: {GiaBanSiMoi - GiaNhapGanNhat:+#,##0;-#,##0;0} VNĐ/kg";
 
-    private void ThongBaoBienLaiLe()
+    public void DatLaiGiaTam()
     {
-        OnPropertyChanged(nameof(DaThayDoi));
-        OnPropertyChanged(nameof(BienLaiLePhanTram));
-        OnPropertyChanged(nameof(BienLaiLeHienThi));
-        OnPropertyChanged(nameof(MucCanhBaoBienLaiLe));
-        OnPropertyChanged(nameof(LoiNhuanLeTooltip));
-    }
-
-    private void ThongBaoBienLaiSi()
-    {
-        OnPropertyChanged(nameof(DaThayDoi));
-        OnPropertyChanged(nameof(BienLaiSiPhanTram));
-        OnPropertyChanged(nameof(BienLaiSiHienThi));
-        OnPropertyChanged(nameof(MucCanhBaoBienLaiSi));
+        GiaBanLeMoi = GiaBanLe;
+        GiaBanSiMoi = GiaBanSi;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -196,19 +144,14 @@ public class BangGiaNgayItemDTO : INotifyPropertyChanged
     private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value))
-        {
             return false;
-        }
-
         field = value;
         OnPropertyChanged(propertyName);
         return true;
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
 
 public class LichSuGiaDTO

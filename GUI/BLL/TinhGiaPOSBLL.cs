@@ -66,32 +66,55 @@ public static class TinhGiaPOSBLL
         return true;
     }
 
+    public static bool LaChuoiNhapKgTrongGioiHan(string text, decimal tonToiDa)
+    {
+        if (!LaChuoiNhapKgHopLe(text))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrEmpty(text))
+        {
+            return true;
+        }
+
+        string chuanHoa = text.Trim().Replace(',', '.');
+        if (chuanHoa == ".")
+        {
+            return true;
+        }
+
+        return decimal.TryParse(chuanHoa, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal giaTri)
+            && giaTri <= tonToiDa;
+    }
+
+    public static decimal TinhSoLuongSauKhiTang(decimal soLuongHienTai, decimal buocTang, decimal tonToiDa)
+    {
+        if (tonToiDa <= 0m || soLuongHienTai >= tonToiDa)
+        {
+            return Math.Min(soLuongHienTai, Math.Max(0m, tonToiDa));
+        }
+
+        return Math.Min(tonToiDa, Math.Round(soLuongHienTai + buocTang, 3));
+    }
+
+    public static decimal TinhTienDong(decimal soLuongKg, decimal donGiaApDung)
+        => Math.Round(soLuongKg * donGiaApDung, 0, MidpointRounding.AwayFromZero);
+
     /// <summary>
-    /// Đồng bộ 100% quy tắc định giá phía SQL Server (usp_LapHoaDonBanHang):
-    /// - Khách sỉ (Đại lý / Nhà hàng): luôn áp GiaBanSi từ kg đầu tiên.
-    /// - Khách lẻ: gom tổng kg theo MaNhom, nếu đạt NguongKgGiaSi thì tự động áp GiaBanSi cho cả nhóm.
+    /// Đồng bộ quy tắc định giá phía Backend:
+    /// - Khách sỉ (Đại lý / Nhà hàng): áp GiaBanSi.
+    /// - Khách lẻ: áp GiaBanLe.
     /// </summary>
     public static void TinhLaiGiaTheoNhom(IList<DongGioHangDTO> gioHang, bool laKhachSi = false)
     {
-        Dictionary<string, decimal> tongKgTheoNhom = new(StringComparer.OrdinalIgnoreCase);
-
-        foreach (DongGioHangDTO dong in gioHang)
-        {
-            tongKgTheoNhom.TryGetValue(dong.MaNhom, out decimal hienTai);
-            tongKgTheoNhom[dong.MaNhom] = hienTai + dong.SoLuongKg;
-        }
-
         for (int i = 0; i < gioHang.Count; i++)
         {
             DongGioHangDTO dong = gioHang[i];
             dong.STT = i + 1;
-
-            decimal tongNhom = tongKgTheoNhom[dong.MaNhom];
-            bool datGiaSi = laKhachSi || (dong.NguongKgGiaSi.HasValue && tongNhom >= dong.NguongKgGiaSi.Value);
-
-            dong.DangApGiaSi = datGiaSi;
-            dong.DonGiaApDung = datGiaSi ? dong.GiaBanSi : dong.GiaBanLe;
-            dong.ThanhTien = Math.Round(dong.SoLuongKg * dong.DonGiaApDung, 0, MidpointRounding.AwayFromZero);
+            dong.DangApGiaSi = laKhachSi;
+            dong.DonGiaApDung = laKhachSi ? dong.GiaBanSi : dong.GiaBanLe;
+            dong.ThanhTien = TinhTienDong(dong.SoLuongKg, dong.DonGiaApDung);
         }
     }
 

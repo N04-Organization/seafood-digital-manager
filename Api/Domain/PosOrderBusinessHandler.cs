@@ -18,7 +18,6 @@ public static class PosOrderBusinessHandler
         public int MaMH { get; set; }
         public string TenMH { get; set; } = string.Empty;
         public int MaNhom { get; set; }
-        public decimal? NguongKgGiaSi { get; set; }
         public decimal SoLuongTon { get; set; }
         public decimal GiaBanSi { get; set; }
         public decimal GiaBanLe { get; set; }
@@ -59,9 +58,16 @@ public static class PosOrderBusinessHandler
 
         try
         {
-            await VoucherAndLedgerHelper.EnsureUserActiveAsync(
-                conn, tx, maNV,
-                "Tài khoản người lập hóa đơn không hợp lệ hoặc đã bị khóa.", ct);
+            string? vaiTro = await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
+                "SELECT VaiTro FROM dbo.NguoiDung WHERE MaND = @MaND AND TrangThai = 1;",
+                new { MaND = maNV },
+                transaction: tx,
+                cancellationToken: ct));
+
+            if (string.IsNullOrEmpty(vaiTro))
+            {
+                throw new BusinessException("BUSINESS_RULE_50043", "Tài khoản người lập hóa đơn không hợp lệ hoặc đã bị khóa.", 400);
+            }
 
             string? loaiKH = await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
                 "SELECT LoaiKhachHang FROM dbo.KhachHang WHERE MaKH = @MaKH AND TrangThai = 1;",
@@ -99,10 +105,9 @@ public static class PosOrderBusinessHandler
             int[] maMHs = request.ChiTiet.Select(x => x.MaMH).OrderBy(id => id).ToArray();
 
             const string loadProductsSql = """
-                SELECT mh.MaMH, mh.TenMH, mh.MaNhom, nh.NguongKgGiaSi,
+                SELECT mh.MaMH, mh.TenMH, mh.MaNhom,
                        mh.SoLuongTon, mh.GiaBanSi, mh.GiaBanLe, mh.GiaVonBinhQuan, mh.TrangThai
                 FROM dbo.MatHang mh WITH (UPDLOCK, HOLDLOCK)
-                INNER JOIN dbo.NhomHang nh ON mh.MaNhom = nh.MaNhom
                 WHERE mh.MaMH IN @MaMHs
                 ORDER BY mh.MaMH;
                 """;
@@ -116,17 +121,12 @@ public static class PosOrderBusinessHandler
                 throw new BusinessException("RESOURCE_NOT_FOUND", "Một hoặc nhiều mặt hàng không tồn tại trong hệ thống.", 404);
             }
 
-            // 2. Tính giá niêm yết hoàn toàn trên Backend (tự động nhảy giá sỉ theo đối tác hoặc ngưỡng tổng kg theo NhomHang)
-            var tongKgTheoNhom = request.ChiTiet
-                .GroupBy(item => productMap[item.MaMH].MaNhom)
-                .ToDictionary(g => g.Key, g => g.Sum(x => x.SoLuong));
-
+            // 2. Tính giá niêm yết từng dòng hoàn toàn trên Backend (Giá lẻ / Giá sỉ theo loại khách)
             var pricedLines = new List<PricedLine>(request.ChiTiet.Count);
             foreach (HoaDonItemRequest item in request.ChiTiet.OrderBy(x => x.MaMH))
             {
                 ProductPricingRow prod = productMap[item.MaMH];
-                bool apDungGiaSi = laKhachSi
-                    || (prod.NguongKgGiaSi.HasValue && tongKgTheoNhom[prod.MaNhom] >= prod.NguongKgGiaSi.Value);
+                bool apDungGiaSi = laKhachSi;
 
                 decimal donGiaBan = apDungGiaSi ? prod.GiaBanSi : prod.GiaBanLe;
                 string loaiGiaApDung = apDungGiaSi ? "GiaSi" : "GiaLe";
@@ -169,17 +169,25 @@ public static class PosOrderBusinessHandler
                         400);
                 }
 
-                string httt = hinhThucTT ?? string.Empty;
-                bool hopLe =
-                    (httt == "GhiNo" && daThanhToan == 0)
-                    || ((httt is "TienMat" or "VietQR") && daThanhToan > 0);
-
-                if (!hopLe)
+                if (tongTien == 0m)
                 {
-                    throw new BusinessException(
-                        "BUSINESS_RULE_50051",
-                        "Hình thức thanh toán không khớp với số tiền thanh toán ngay.",
-                        400);
+                    daThanhToan = 0m;
+                    hinhThucTT = null;
+                }
+                else
+                {
+                    string httt = hinhThucTT ?? string.Empty;
+                    bool hopLe =
+                        (httt == "GhiNo" && daThanhToan == 0)
+                        || ((httt is "TienMat" or "VietQR") && daThanhToan > 0);
+
+                    if (!hopLe)
+                    {
+                        throw new BusinessException(
+                            "BUSINESS_RULE_50051",
+                            "Hình thức thanh toán không khớp với số tiền thanh toán ngay.",
+                            400);
+                    }
                 }
             }
 

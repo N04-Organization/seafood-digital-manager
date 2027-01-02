@@ -74,7 +74,7 @@ public static class CatalogBusinessHandler
 
         if (request.NguongKgGiaSi is <= 0)
         {
-            throw new BusinessException("INVALID_WHOLESALE_THRESHOLD", "Ngưỡng kg giá sỉ phải lớn hơn 0 (hoặc để trống).", 400);
+            throw new BusinessException("INVALID_WHOLESALE_THRESHOLD", "Ngưỡng kg phải lớn hơn 0 (hoặc để trống).", 400);
         }
 
         await conn.OpenAsync(ct);
@@ -282,6 +282,119 @@ public static class CatalogBusinessHandler
         if (rows == 0)
         {
             throw new BusinessException("RESOURCE_NOT_FOUND", "Mặt hàng không tồn tại.", 404);
+        }
+    }
+
+    public static async Task<DeleteMatHangResponse> DeleteMatHangAsync(
+        SqlConnection conn,
+        int maChuSoHuu,
+        int maMH,
+        CancellationToken ct = default)
+    {
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
+        try
+        {
+            await VoucherAndLedgerHelper.EnsureOwnerActiveAsync(
+                conn, tx, maChuSoHuu,
+                "Chỉ Chủ sở hữu mới có quyền xóa mặt hàng.", ct);
+
+            const string lockProductSql = """
+                SELECT MaSKU, SoLuongTon
+                FROM dbo.MatHang WITH (UPDLOCK, ROWLOCK)
+                WHERE MaMH = @MaMH;
+                """;
+
+            var product = await conn.QuerySingleOrDefaultAsync<(string MaSKU, decimal SoLuongTon)>(
+                new CommandDefinition(lockProductSql, new { MaMH = maMH }, transaction: tx, cancellationToken: ct));
+
+            if (string.IsNullOrEmpty(product.MaSKU))
+                throw new BusinessException("RESOURCE_NOT_FOUND", "Mặt hàng không tồn tại.", 404);
+
+            // LichSuBangGia is excluded because creating a product always inserts an initial price row
+            const string hasRefsSql = """
+                SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.ChiTietHoaDon       WHERE MaMH = @MaMH)
+                              OR EXISTS (SELECT 1 FROM dbo.ChiTietThuMua       WHERE MaMH = @MaMH)
+                              OR EXISTS (SELECT 1 FROM dbo.XuLyHangHoan        WHERE MaMHDich = @MaMH)
+                              OR EXISTS (SELECT 1 FROM dbo.ChiTietDieuChinhTon WHERE MaMH = @MaMH OR MaMHDich = @MaMH)
+                              OR EXISTS (SELECT 1 FROM dbo.TheKho              WHERE MaMH = @MaMH)
+                            THEN 1 ELSE 0 END;
+                """;
+
+            int hasRefs = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition(hasRefsSql, new { MaMH = maMH }, transaction: tx, cancellationToken: ct));
+
+            if (hasRefs == 0 && product.SoLuongTon == 0m)
+            {
+                await conn.ExecuteAsync(new CommandDefinition(
+                    """
+                    EXEC sys.sp_set_session_context @key = N'ALLOW_DELETE_UNUSED_PRODUCT', @value = 1;
+                    DELETE FROM dbo.LichSuBangGia WHERE MaMH = @MaMH;
+                    EXEC sys.sp_set_session_context @key = N'ALLOW_DELETE_UNUSED_PRODUCT', @value = NULL;
+                    DELETE FROM dbo.MatHang WHERE MaMH = @MaMH;
+                    """,
+                    new { MaMH = maMH }, transaction: tx, cancellationToken: ct));
+                await tx.CommitAsync(ct);
+                return new DeleteMatHangResponse(true, $"Đã xóa vĩnh viễn mặt hàng {product.MaSKU}.");
+            }
+
+            await conn.ExecuteAsync(new CommandDefinition(
+                "UPDATE dbo.MatHang SET TrangThai = 0 WHERE MaMH = @MaMH;",
+                new { MaMH = maMH }, transaction: tx, cancellationToken: ct));
+            await tx.CommitAsync(ct);
+            return new DeleteMatHangResponse(
+                false,
+                $"Mặt hàng {product.MaSKU} đã phát sinh giao dịch hoặc còn tồn kho nên không thể xóa vĩnh viễn.\nHệ thống đã tự động chuyển sang trạng thái Ngừng kinh doanh.");
+        }
+        catch
+        {
+            await tx.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    public static async Task<string> DeleteNhomHangAsync(
+        SqlConnection conn,
+        int maChuSoHuu,
+        int maNhom,
+        CancellationToken ct = default)
+    {
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
+        try
+        {
+            await VoucherAndLedgerHelper.EnsureOwnerActiveAsync(
+                conn, tx, maChuSoHuu,
+                "Chỉ Chủ sở hữu mới có quyền xóa nhóm hàng.", ct);
+
+            string? tenNhom = await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
+                "SELECT TenNhom FROM dbo.NhomHang WITH (UPDLOCK, ROWLOCK) WHERE MaNhom = @MaNhom;",
+                new { MaNhom = maNhom }, transaction: tx, cancellationToken: ct));
+
+            if (string.IsNullOrEmpty(tenNhom))
+                throw new BusinessException("RESOURCE_NOT_FOUND", "Nhóm hàng không tồn tại.", 404);
+
+            int soMatHang = await conn.ExecuteScalarAsync<int>(new CommandDefinition(
+                "SELECT COUNT(1) FROM dbo.MatHang WHERE MaNhom = @MaNhom;",
+                new { MaNhom = maNhom }, transaction: tx, cancellationToken: ct));
+
+            if (soMatHang > 0)
+                throw new BusinessException(
+                    "CATEGORY_IN_USE",
+                    $"Không thể xóa nhóm \"{tenNhom}\" vì vẫn còn {soMatHang} mặt hàng thuộc nhóm này. Vui lòng chuyển các mặt hàng sang nhóm khác trước.",
+                    409);
+
+            await conn.ExecuteAsync(new CommandDefinition(
+                "DELETE FROM dbo.NhomHang WHERE MaNhom = @MaNhom;",
+                new { MaNhom = maNhom }, transaction: tx, cancellationToken: ct));
+
+            await tx.CommitAsync(ct);
+            return tenNhom;
+        }
+        catch
+        {
+            await tx.RollbackAsync(CancellationToken.None);
+            throw;
         }
     }
 

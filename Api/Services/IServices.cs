@@ -6,6 +6,7 @@ public interface IAuthService
 {
     Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken ct = default);
     Task ChangePasswordAsync(int maND, string username, ChangePasswordRequest request, CancellationToken ct = default);
+    Task<bool> IsUserActiveAsync(int maND, CancellationToken ct = default);
 }
 
 public interface ICatalogService
@@ -15,11 +16,13 @@ public interface ICatalogService
 
     Task<IReadOnlyList<NhomHangDto>> GetNhomHangAsync(CancellationToken ct = default);
     Task<int> SaveNhomHangAsync(int maChuSoHuu, SaveNhomHangRequest request, CancellationToken ct = default);
+    Task DeleteNhomHangAsync(int maChuSoHuu, int maNhom, CancellationToken ct = default);
 
     Task<IReadOnlyList<MatHangPosDto>> GetMatHangPosAsync(string? keyword, int? maNhom, CancellationToken ct = default);
     Task<IReadOnlyList<MatHangAdminDto>> GetMatHangAdminAsync(string? keyword, int? maNhom, bool? trangThai, CancellationToken ct = default);
     Task<int> CreateMatHangAsync(int maChuSoHuu, CreateMatHangRequest request, CancellationToken ct = default);
     Task UpdateMatHangAsync(int maChuSoHuu, int maMH, UpdateMatHangRequest request, CancellationToken ct = default);
+    Task<DeleteMatHangResponse> DeleteMatHangAsync(int maChuSoHuu, int maMH, CancellationToken ct = default);
     Task UpdatePriceAsync(int maChuSoHuu, int maMH, UpdatePriceRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<LichSuBangGiaDto>> GetLichSuBangGiaAsync(int maMH, CancellationToken ct = default);
 
@@ -76,7 +79,7 @@ public interface IFinanceService
     Task<IReadOnlyList<PhieuThuDto>> GetReceiptsAsync(DateTime? fromDate, DateTime? toDate, int? maKH, byte? trangThai, CancellationToken ct = default);
     Task<IReadOnlyList<PhieuChiDto>> GetPaymentsAsync(DateTime? fromDate, DateTime? toDate, int? maNCC, byte? trangThai, CancellationToken ct = default);
     Task<IReadOnlyList<VietQRChuaDoiSoatDto>> GetUnreconciledVietQrAsync(CancellationToken ct = default);
-    Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, CancellationToken ct = default);
+    Task<IReadOnlyList<SoCongNoDto>> GetDebtLedgerAsync(int? maKH, int? maNCC, int top, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default);
     Task<IReadOnlyList<LoiNhuanGopHoaDonDto>> GetGrossProfitByOrderAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct = default);
     Task<IReadOnlyList<BaoCaoPnLNgayDto>> GetDailyPnLAsync(DateTime? fromDate, DateTime? toDate, CancellationToken ct = default);
     Task<IReadOnlyList<TopMatHangBanChayDto>> GetTopProductsReportAsync(DateTime? fromDate, DateTime? toDate, int top, CancellationToken ct = default);

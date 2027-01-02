@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Dapper;
 using Microsoft.IdentityModel.Tokens;
 using Seafood.Api.Common;
 using Seafood.Api.Domain;
@@ -9,17 +10,23 @@ using Seafood.Shared.Contracts;
 
 namespace Seafood.Api.Infrastructure;
 
-public sealed class SpAuthService : IAuthService
+public sealed class SqlAuthService : IAuthService
 {
     private readonly IDbConnectionFactory _dbFactory;
     private readonly IAuditLogService _audit;
     private readonly IConfiguration _config;
+    private readonly UserActiveStatusCache _userStatusCache;
 
-    public SpAuthService(IDbConnectionFactory dbFactory, IAuditLogService audit, IConfiguration config)
+    public SqlAuthService(
+        IDbConnectionFactory dbFactory,
+        IAuditLogService audit,
+        IConfiguration config,
+        UserActiveStatusCache userStatusCache)
     {
         _dbFactory = dbFactory;
         _audit = audit;
         _config = config;
+        _userStatusCache = userStatusCache;
     }
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
@@ -28,6 +35,7 @@ public sealed class SpAuthService : IAuthService
         try
         {
             var user = await AuthSystemReportHandler.AuthenticateAsync(conn, request, ct);
+            _userStatusCache.Set(user.MaND, true);
             var (token, expiresAt) = GenerateJwtToken(user);
 
             return new LoginResponse(
@@ -68,10 +76,28 @@ public sealed class SpAuthService : IAuthService
             ct);
     }
 
+    public async Task<bool> IsUserActiveAsync(int maND, CancellationToken ct = default)
+    {
+        if (_userStatusCache.TryGet(maND, out bool cachedActive))
+            return cachedActive;
+
+        await using var conn = _dbFactory.CreateConnection();
+        bool active = await conn.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(1) FROM dbo.NguoiDung WHERE MaND = @MaND AND TrangThai = 1;",
+            new { MaND = maND },
+            cancellationToken: ct)) > 0;
+
+        _userStatusCache.Set(maND, active);
+        return active;
+    }
+
     private (string Token, DateTime ExpiresAtUtc) GenerateJwtToken(AuthSystemReportHandler.AuthUserRecord user)
     {
         var jwtSection = _config.GetSection("Jwt");
-        var key = jwtSection["Key"] ?? throw new InvalidOperationException("Thiếu cấu hình Jwt:Key.");
+        var key = Environment.GetEnvironmentVariable("SEAFOOD_JWT_KEY");
+        if (string.IsNullOrWhiteSpace(key))
+            key = jwtSection["Key"] ?? throw new InvalidOperationException("Thiếu cấu hình Jwt:Key.");
+
         var issuer = jwtSection["Issuer"] ?? "SeafoodDigitalManager.Api";
         var audience = jwtSection["Audience"] ?? "SeafoodDigitalManager.Clients";
         var expireMinutes = int.TryParse(jwtSection["ExpireMinutes"], out var mins) ? mins : 480;

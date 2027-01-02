@@ -63,45 +63,45 @@ IF NOT EXISTS (SELECT 1 FROM dbo.NguoiDung WHERE TenDangNhap = 'nv_nghiviec')
 -- 3. Tạo danh mục Kho bể lưu cua (04 bể)
 DECLARE @MaBe_Thit INT, @MaBe_Gach INT, @MaBe_Com INT, @MaBe_ThanhLy INT;
 
-IF NOT EXISTS (SELECT 1 FROM dbo.KhoBe WHERE TenBe = N'Bể 1 - Cua Thịt (Y1/Y2/Tứ)')
+IF NOT EXISTS (SELECT 1 FROM dbo.KhoBe WHERE TenBe = N'Bể 1')
     EXEC dbo.usp_LuuKhoBe_ChuSoHuu
-        @TenBe = N'Bể 1 - Cua Thịt (Y1/Y2/Tứ)',
-        @MoTa  = N'Bể nước mặn tuần hoàn oxy mạnh cho cua thịt sống',
+        @TenBe = N'Bể 1',
+        @MoTa  = N'Bể nước mặn tuần hoàn oxy mạnh',
         @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaBe_Out = @MaBe_Thit OUTPUT;
 ELSE
-    SELECT @MaBe_Thit = MaBe FROM dbo.KhoBe WHERE TenBe = N'Bể 1 - Cua Thịt (Y1/Y2/Tứ)';
+    SELECT @MaBe_Thit = MaBe FROM dbo.KhoBe WHERE TenBe = N'Bể 1';
 
-IF NOT EXISTS (SELECT 1 FROM dbo.KhoBe WHERE TenBe = N'Bể 2 - Cua Gạch Son')
+IF NOT EXISTS (SELECT 1 FROM dbo.KhoBe WHERE TenBe = N'Bể 2')
     EXEC dbo.usp_LuuKhoBe_ChuSoHuu
-        @TenBe = N'Bể 2 - Cua Gạch Son',
-        @MoTa  = N'Bể riêng nhiệt độ mát cho cua gạch đầy',
+        @TenBe = N'Bể 2',
+        @MoTa  = N'Bể nước mặn tuần hoàn',
         @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaBe_Out = @MaBe_Gach OUTPUT;
 ELSE
-    SELECT @MaBe_Gach = MaBe FROM dbo.KhoBe WHERE TenBe = N'Bể 2 - Cua Gạch Son';
+    SELECT @MaBe_Gach = MaBe FROM dbo.KhoBe WHERE TenBe = N'Bể 2';
 
-IF NOT EXISTS (SELECT 1 FROM dbo.KhoBe WHERE TenBe = N'Bể 3 - Cua Cốm Đặc Sản')
+IF NOT EXISTS (SELECT 1 FROM dbo.KhoBe WHERE TenBe = N'Bể 3')
     EXEC dbo.usp_LuuKhoBe_ChuSoHuu
-        @TenBe = N'Bể 3 - Cua Cốm Đặc Sản',
-        @MoTa  = N'Bể VIP lưu cua cốm hai da và hàng tuyển chọn',
+        @TenBe = N'Bể 3',
+        @MoTa  = N'Bể nước mặn tuần hoàn',
         @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaBe_Out = @MaBe_Com OUTPUT;
 ELSE
-    SELECT @MaBe_Com = MaBe FROM dbo.KhoBe WHERE TenBe = N'Bể 3 - Cua Cốm Đặc Sản';
+    SELECT @MaBe_Com = MaBe FROM dbo.KhoBe WHERE TenBe = N'Bể 3';
 
-IF NOT EXISTS (SELECT 1 FROM dbo.KhoBe WHERE TenBe = N'Bể 4 - Cua Ngộp / Thanh Lý')
+IF NOT EXISTS (SELECT 1 FROM dbo.KhoBe WHERE TenBe = N'Bể 4')
     EXEC dbo.usp_LuuKhoBe_ChuSoHuu
-        @TenBe = N'Bể 4 - Cua Ngộp / Thanh Lý',
-        @MoTa  = N'Thùng đá / bể tách riêng cua yếu, rụng càng cần xuất nhanh',
+        @TenBe = N'Bể 4',
+        @MoTa  = N'Bể chứa tách riêng',
         @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaBe_Out = @MaBe_ThanhLy OUTPUT;
 ELSE
-    SELECT @MaBe_ThanhLy = MaBe FROM dbo.KhoBe WHERE TenBe = N'Bể 4 - Cua Ngộp / Thanh Lý';
+    SELECT @MaBe_ThanhLy = MaBe FROM dbo.KhoBe WHERE TenBe = N'Bể 4';
 
--- 4. Tạo danh mục Nhóm hàng cua (04 nhóm kèm Ngưỡng kg hưởng giá sỉ)
+-- 4. Tạo danh mục Nhóm hàng cua (04 nhóm; giữ cột NguongKgGiaSi để mở rộng về sau)
 DECLARE @MaNhom_Thit INT, @MaNhom_Gach INT, @MaNhom_Com INT, @MaNhom_ThanhLy INT;
 
 IF NOT EXISTS (SELECT 1 FROM dbo.NhomHang WHERE TenNhom = N'Cua Thịt')
     EXEC dbo.usp_LuuNhomHang_ChuSoHuu
         @TenNhom = N'Cua Thịt', @NguongKgGiaSi = 5.000,
-        @MoTa = N'Khách lẻ mua cộng dồn từ 5kg nhóm Cua Thịt tự động hưởng giá sỉ',
+        @MoTa = N'Nhóm Cua Thịt tươi sống các cỡ Y1, Y2, Y Tứ',
         @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_Thit OUTPUT;
 ELSE
     SELECT @MaNhom_Thit = MaNhom FROM dbo.NhomHang WHERE TenNhom = N'Cua Thịt';
@@ -109,7 +109,7 @@ ELSE
 IF NOT EXISTS (SELECT 1 FROM dbo.NhomHang WHERE TenNhom = N'Cua Gạch')
     EXEC dbo.usp_LuuNhomHang_ChuSoHuu
         @TenNhom = N'Cua Gạch', @NguongKgGiaSi = 3.000,
-        @MoTa = N'Khách lẻ mua cộng dồn từ 3kg nhóm Cua Gạch tự động hưởng giá sỉ',
+        @MoTa = N'Nhóm Cua Gạch son loại 1, loại 2',
         @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_Gach OUTPUT;
 ELSE
     SELECT @MaNhom_Gach = MaNhom FROM dbo.NhomHang WHERE TenNhom = N'Cua Gạch';
@@ -125,10 +125,8 @@ ELSE
 IF NOT EXISTS (SELECT 1 FROM dbo.NhomHang WHERE TenNhom = N'Cua Thanh Lý / Ngộp')
     EXEC dbo.usp_LuuNhomHang_ChuSoHuu
         @TenNhom = N'Cua Thanh Lý / Ngộp', @NguongKgGiaSi = NULL,
-        @MoTa = N'Cua yếu, rụng càng bán thanh lý nhanh trong ngày (không tự đổi giá sỉ theo kg)',
+        @MoTa = N'Cua yếu, rụng càng bán thanh lý nhanh trong ngày',
         @TrangThai = 1, @MaChuSoHuu = @MaAdmin, @MaNhom_Out = @MaNhom_ThanhLy OUTPUT;
-ELSE
-    SELECT @MaNhom_ThanhLy = MaNhom FROM dbo.NhomHang WHERE TenNhom = N'Cua Thanh Lý / Ngộp';
 
 -- 5. Tạo 08 Mặt hàng cua (SKU) & tự động ghi mốc giá ban đầu vào LichSuBangGia
 DECLARE @MaMH_ThitY1 INT, @MaMH_ThitY2 INT, @MaMH_ThitTu INT,

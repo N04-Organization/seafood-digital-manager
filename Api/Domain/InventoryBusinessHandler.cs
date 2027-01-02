@@ -19,7 +19,13 @@ public static class InventoryBusinessHandler
         public decimal GiaVonBinhQuan { get; set; }
         public decimal GiaThuMua { get; set; }
         public bool TrangThai { get; set; }
+        public string TenNhom { get; set; } = string.Empty;
     }
+
+    private static bool LaNhomThanhLy(string? tenNhom) =>
+        !string.IsNullOrWhiteSpace(tenNhom)
+        && (tenNhom.Contains("Thanh lý", StringComparison.CurrentCultureIgnoreCase)
+            || tenNhom.Contains("Ngộp", StringComparison.CurrentCultureIgnoreCase));
 
     public static async Task<string> AdjustStockAsync(
         SqlConnection conn,
@@ -274,10 +280,12 @@ public static class InventoryBusinessHandler
                 "Chỉ Chủ sở hữu mới có quyền chuyển mã thanh lý.", ct);
 
             const string lockProductsSql = """
-                SELECT MaMH, SoLuongTon, GiaVonBinhQuan, GiaThuMua, TrangThai
-                FROM dbo.MatHang WITH (UPDLOCK, HOLDLOCK)
-                WHERE MaMH IN @MaMHs
-                ORDER BY MaMH;
+                SELECT mh.MaMH, mh.SoLuongTon, mh.GiaVonBinhQuan, mh.GiaThuMua, mh.TrangThai,
+                       ISNULL(nh.TenNhom, N'') AS TenNhom
+                FROM dbo.MatHang mh WITH (UPDLOCK, HOLDLOCK)
+                LEFT JOIN dbo.NhomHang nh ON nh.MaNhom = mh.MaNhom
+                WHERE mh.MaMH IN @MaMHs
+                ORDER BY mh.MaMH;
                 """;
 
             var productMap = (await conn.QueryAsync<ProductInventoryRow>(new CommandDefinition(
@@ -300,6 +308,22 @@ public static class InventoryBusinessHandler
                 throw new BusinessException(
                     "BUSINESS_RULE_50083",
                     "Tồn kho mặt hàng gốc không đủ để chuyển mã thanh lý.",
+                    400);
+            }
+
+            if (LaNhomThanhLy(mhGoc.TenNhom))
+            {
+                throw new BusinessException(
+                    "BUSINESS_RULE_50084",
+                    "Mặt hàng gốc phải là hàng tươi sống, không thể chuyển từ mã thanh lý.",
+                    400);
+            }
+
+            if (!LaNhomThanhLy(mhDich.TenNhom))
+            {
+                throw new BusinessException(
+                    "BUSINESS_RULE_50085",
+                    "Mặt hàng đích bắt buộc phải thuộc nhóm thanh lý / cua ngộp.",
                     400);
             }
 

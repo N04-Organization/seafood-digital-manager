@@ -5,8 +5,10 @@ using System.Windows;
 
 namespace GUI.DTO;
 
-public class SanPhamPOSDTO
+public class SanPhamPOSDTO : INotifyPropertyChanged
 {
+    private bool _dangCheDoBanSi;
+
     public int MaMH { get; set; }
     public string MaSKU { get; set; } = string.Empty;
     public string TenSKU { get; set; } = string.Empty;
@@ -22,11 +24,26 @@ public class SanPhamPOSDTO
     public string KhoBeMacDinh { get; set; } = string.Empty;
     public string MauNhomHex { get; set; } = "#0070F4";
 
-    public string MoTaGiaSi => NguongKgGiaSi.HasValue
-        ? $"Sỉ ≥ {NguongKgGiaSi.Value:0.#}kg: {GiaBanSi:N0}"
-        : $"Sỉ ĐL: {GiaBanSi:N0}";
+    public bool DangCheDoBanSi
+    {
+        get => _dangCheDoBanSi;
+        set
+        {
+            if (_dangCheDoBanSi == value) return;
+            _dangCheDoBanSi = value;
+            OnPropertyChanged(nameof(DangCheDoBanSi));
+            OnPropertyChanged(nameof(GiaHienThi));
+        }
+    }
+
+    public decimal GiaHienThi => DangCheDoBanSi ? GiaBanSi : GiaBanLe;
 
     public string TonKhoHienThi => $"{SoLuongTon:0.#} kg";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged(string propertyName)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
 
 public class DongGioHangDTO : INotifyPropertyChanged
@@ -35,6 +52,7 @@ public class DongGioHangDTO : INotifyPropertyChanged
     private string _tenSKU = string.Empty;
     private string _tenNhom = string.Empty;
     private decimal _soLuongKg;
+    private decimal _soLuongTon;
     private decimal _donGiaApDung;
     private bool _dangApGiaSi;
     private decimal _thanhTien;
@@ -69,8 +87,28 @@ public class DongGioHangDTO : INotifyPropertyChanged
     public decimal SoLuongKg
     {
         get => _soLuongKg;
-        set => SetField(ref _soLuongKg, value);
+        set
+        {
+            if (SetField(ref _soLuongKg, value))
+            {
+                OnPropertyChanged(nameof(CoTheTangSoLuong));
+            }
+        }
     }
+
+    public decimal SoLuongTon
+    {
+        get => _soLuongTon;
+        set
+        {
+            if (SetField(ref _soLuongTon, value))
+            {
+                OnPropertyChanged(nameof(CoTheTangSoLuong));
+            }
+        }
+    }
+
+    public bool CoTheTangSoLuong => SoLuongKg < SoLuongTon;
 
     public decimal DonGiaApDung
     {
@@ -145,7 +183,7 @@ public class DongHoaDonInDTO
     public decimal ThanhTien { get; set; }
     public bool DangApGiaSi { get; set; }
 
-    public string SoLuongHienThi => $"{SoLuongKg:0.###} kg";
+    public string SoLuongHienThi => $"{SoLuongKg:0.###}";
     public string DonGiaHienThi => $"{DonGiaApDung:N0}";
     public string ThanhTienHienThi => $"{ThanhTien:N0}";
 }

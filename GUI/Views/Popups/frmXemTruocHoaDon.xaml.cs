@@ -29,18 +29,19 @@ public partial class frmXemTruocHoaDon : Window
         lbl_KhachHangIn.Text = $"Khách hàng: {h.TenKH}";
         lbl_NgayLapIn.Text = $"Ngày lập: {h.NgayLap:dd/MM/yyyy HH:mm}";
         lbl_LoaiDonIn.Text = $"Loại đơn: {(h.LoaiDon == "BanSi" ? "Bán sỉ (Giao hàng)" : "Bán lẻ tại quầy")}";
-        lbl_NhanVienIn.Text = $"Nhân viên: {h.TenNV}";
+        lbl_NhanVienIn.Text = $"Người lập phiếu: {h.TenNV}";
         lbl_GhiChuIn.Text = string.IsNullOrWhiteSpace(h.GhiChu) ? string.Empty : $"Ghi chú: {h.GhiChu}";
         lbl_GhiChuIn.Visibility = string.IsNullOrWhiteSpace(h.GhiChu) ? Visibility.Collapsed : Visibility.Visible;
 
         string tenHttt = h.HinhThucTT switch
         {
             "TienMat" => "Tiền mặt",
-            "VietQR" => "Chuyển khoản (VietQR)",
+            "VietQR" => "Chuyển khoản",
             "ChuyenKhoan" => "Chuyển khoản",
             "GhiNo" => "Ghi nợ",
             _ => string.IsNullOrWhiteSpace(h.HinhThucTT) ? "Chưa chốt" : h.HinhThucTT
         };
+
         lbl_ThanhToanIn.Text = $"Hình thức thanh toán: {tenHttt}";
         lbl_DaTraConNoIn.Text = $"Đã thanh toán: {h.DaThanhToan:N0} VNĐ  •  Còn nợ: {h.ConNo:N0} VNĐ";
         lbl_TongTienIn.Text = $"Tổng tiền: {h.TongTien:N0} VNĐ";

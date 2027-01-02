@@ -26,6 +26,7 @@ public static class KhoDuLieuChung
     public static int SoDonBanLeHomNay { get; private set; }
     public static int SoDonBanSiHomNay { get; private set; }
     public static int SoDonSiDangGiao { get; private set; }
+    public static List<HoaDonChoXuLyDto> DsDonSiDangGiao { get; private set; } = new();
     public static int PhienBanDuLieu { get; private set; }
 
     private static DateTime _lanNapCuoiUtc = DateTime.MinValue;
@@ -49,6 +50,7 @@ public static class KhoDuLieuChung
         SoDonBanLeHomNay = 0;
         SoDonBanSiHomNay = 0;
         SoDonSiDangGiao = 0;
+        DsDonSiDangGiao = new();
         _lanNapCuoiUtc = DateTime.MinValue;
         PhienBanDuLieu++;
         DuLieuThayDoi?.Invoke();
@@ -146,7 +148,10 @@ public static class KhoDuLieuChung
                 GiaVonBinhQuan = p.GiaVonBinhQuan,
                 GiaBanSi = p.GiaBanSi,
                 GiaBanLe = p.GiaBanLe,
-                PhanLoaiHang = p.TenNhom.Contains("Thanh lý", StringComparison.OrdinalIgnoreCase) ? "Ngộp / Thanh lý" : "Tươi sống",
+                PhanLoaiHang = (p.TenNhom.Contains("Thanh lý", StringComparison.CurrentCultureIgnoreCase)
+                    || p.TenNhom.Contains("Ngộp", StringComparison.CurrentCultureIgnoreCase))
+                    ? "Ngộp / Thanh lý"
+                    : "Tươi sống",
                 DangKinhDoanh = p.TrangThai
             }).ToList();
         }
@@ -174,7 +179,10 @@ public static class KhoDuLieuChung
                 GiaVonBinhQuan = 0m,
                 GiaBanSi = p.GiaBanSi,
                 GiaBanLe = p.GiaBanLe,
-                PhanLoaiHang = p.TenNhom.Contains("Thanh lý", StringComparison.OrdinalIgnoreCase) ? "Ngộp / Thanh lý" : "Tươi sống",
+                PhanLoaiHang = (p.TenNhom.Contains("Thanh lý", StringComparison.CurrentCultureIgnoreCase)
+                    || p.TenNhom.Contains("Ngộp", StringComparison.CurrentCultureIgnoreCase))
+                    ? "Ngộp / Thanh lý"
+                    : "Tươi sống",
                 DangKinhDoanh = true
             }).ToList();
         }
@@ -195,7 +203,8 @@ public static class KhoDuLieuChung
         }).ToList();
 
         List<HoaDonChoXuLyDto> pending = tPending.Result;
-        SoDonSiDangGiao = pending.Count(x => x.TrangThai == 1);
+        DsDonSiDangGiao = pending.Where(x => x.TrangThai == 1).OrderByDescending(x => x.NgayLap).ToList();
+        SoDonSiDangGiao = DsDonSiDangGiao.Count;
 
         DsHoanHang = pending
             .Where(x => x.TrangThai == 2)
@@ -287,25 +296,29 @@ public static class KhoDuLieuChung
     public static int TinhTongSoCanhBao()
         => DsCanhBaoTon.Count + LayDanhSachChoDuyetHoanHang().Count;
 
-    /// <summary>Biểu đồ giá trị tồn bể / cơ cấu theo nhóm hàng từ dữ liệu thực SQL Server.</summary>
+    /// <summary>Biểu đồ giá trị tồn kho (tính theo Giá vốn bình quân, đồng bộ với Báo cáo) theo nhóm hàng.</summary>
     public static List<DoanhThuNhomDTO> LayThongKeDoanhThuTheoNhom()
     {
         List<(NhomHangDTO Nhom, decimal TongGiaTri, decimal TongKg)> nhomStats = DsNhomHang.Select(nhom =>
         {
             var spNhom = DsMatHang.Where(m => m.MaNhomId == nhom.MaNhomId && m.DangKinhDoanh).ToList();
             decimal tongKg = spNhom.Sum(m => m.SoLuongTon);
-            decimal tongGiaTri = spNhom.Sum(m => Math.Round(m.SoLuongTon * m.GiaBanSi, 0));
+            decimal tongGiaTri = SessionContext.IsOwner
+                ? spNhom.Sum(m => Math.Round(m.SoLuongTon * m.GiaVonBinhQuan, 0))
+                : 0m;
             return (nhom, tongGiaTri, tongKg);
         }).ToList();
 
-        decimal maxVal = Math.Max(1m, nhomStats.Select(x => x.TongGiaTri).DefaultIfEmpty(1m).Max());
+        bool dungKg = !SessionContext.IsOwner;
+        decimal maxVal = Math.Max(1m, nhomStats.Select(x => dungKg ? x.TongKg : x.TongGiaTri).DefaultIfEmpty(1m).Max());
         List<DoanhThuNhomDTO> ketQua = new();
 
         foreach (var (nhom, giaTri, kg) in nhomStats)
         {
             int idx = Math.Abs(nhom.MaNhomId) % BangMauNhom.Length;
-            double width = giaTri <= 0m ? 0d : Math.Max(12d, (double)(giaTri / maxVal) * 260d);
-            double tyLe = giaTri <= 0m ? 0d : Math.Clamp((double)(giaTri / maxVal) * 100d, 3d, 100d);
+            decimal metric = dungKg ? kg : giaTri;
+            double width = metric <= 0m ? 0d : Math.Max(12d, (double)(metric / maxVal) * 260d);
+            double tyLe = metric <= 0m ? 0d : Math.Clamp((double)(metric / maxVal) * 100d, 3d, 100d);
 
             ketQua.Add(new DoanhThuNhomDTO
             {
@@ -320,6 +333,8 @@ public static class KhoDuLieuChung
             });
         }
 
-        return ketQua.OrderByDescending(x => x.DoanhThu).ToList();
+        return dungKg
+            ? ketQua.OrderByDescending(x => x.TongKgDaBan).ToList()
+            : ketQua.OrderByDescending(x => x.DoanhThu).ToList();
     }
 }

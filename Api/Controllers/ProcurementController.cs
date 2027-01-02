@@ -39,7 +39,8 @@ public sealed class ProcurementController : ControllerBase
         {
             DateTime ngay = request.NgayNhap.Value.Date;
             if (ngay > DateTime.Today || ngay < DateTime.Today.AddDays(-7))
-                return BadRequest(new { message = "Chỉ được nhập bù phiếu thu mua trong vòng 7 ngày gần nhất và không được chọn ngày tương lai." });
+                throw new BusinessException("BUSINESS_RULE_50025",
+                    "Chỉ được nhập bù phiếu thu mua trong vòng 7 ngày gần nhất và không được chọn ngày tương lai.", 400);
         }
 
         return Ok(await _procurement.CreateAsync(User.GetUserId(), request, ct));
